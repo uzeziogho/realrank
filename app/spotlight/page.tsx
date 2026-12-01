@@ -55,6 +55,12 @@ export default async function SpotlightPage({ searchParams }: { searchParams: Se
         <p className="mt-3 text-sm">
           <SlotsLine slotsLeft={slotsLeft} nextOpens={nextOpens} />
         </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          RealRank is DR 34 under Ahrefs&apos; new DR4 (Dec 2026), up from 11.{" "}
+          <Link href="/blog/ahrefs-dr4-rewards-real-traffic" className="underline-offset-2 hover:underline">
+            Why it rose
+          </Link>
+        </p>
       </div>
 
       <AudienceProof />

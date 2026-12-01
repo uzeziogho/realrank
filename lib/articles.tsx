@@ -27,6 +27,7 @@ export const articles: Article[] = [
     description:
       "Ahrefs' new DR4 model, rolling out December 1, 2026, weights backlinks by the real organic traffic of the linking site — and launch directories are getting hammered. Here's what changed, why the badge-swap SEO play is losing its value, and what we found measuring organic traffic across indie sites.",
     date: "2026-11-08",
+    updated: "2026-12-01",
     keywords: [
       "ahrefs dr4",
       "domain rating update",
@@ -160,6 +161,21 @@ export const articles: Article[] = [
           The era of winning DR by volume is ending on December 1. The era of winning it by being a
           site people actually visit never does.{" "}
           <Link href="/state-of-indie-organic-traffic">See the numbers for yourself →</Link>
+        </p>
+        <h2>Update, December 1: what DR4 did to RealRank</h2>
+        <p>
+          DR4 is live, and we promised to be honest about our own number. RealRank&apos;s Domain
+          Rating went <strong>from 11 to 34</strong>. That fits everything above: under DR4, links only
+          count for much when they come from sites people actually visit, and about half of all
+          domains stopped counting. A site whose links come from genuinely trafficked pages moves up
+          when the noise drops out.
+        </p>
+        <p>
+          The usual caveats apply. DR is a third-party score, not a Google ranking factor, so it
+          doesn&apos;t change our traffic by itself, and it may still shift while the new model settles.
+          What it does mean for makers: an <Link href="/submit">owner-verified listing</Link> on
+          RealRank is a followed link from a site whose authority rose under DR4, while many launch
+          directories&apos; fell.
         </p>
       </>
     ),
