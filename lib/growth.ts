@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -107,9 +108,8 @@ export async function getGrowth(): Promise<Growth> {
       countRows("published_sites", (q) => q.eq("is_active", true)),
       countRows("profiles"),
       countRows("listed_sites", (q) => q.eq("is_active", true).eq("owner_verified", true)),
-      createServiceClient().from("published_sites").select("user_id"),
+      fetchAll((from, to) => createServiceClient().from("published_sites").select("user_id, id").order("id").range(from, to)),
     ]);
-    if (owners.error) throw owners.error;
 
     return {
       available: true,
@@ -122,7 +122,7 @@ export async function getGrowth(): Promise<Growth> {
         new Date(now - (GROWTH_WEEKS - i) * 7 * DAY_MS).toISOString().slice(0, 10),
       ),
       verifiedListings: verified,
-      accountsWithSite: new Set((owners.data ?? []).map((r) => r.user_id)).size,
+      accountsWithSite: new Set(owners.map((r) => r.user_id)).size,
     };
   } catch (err) {
     console.error("[growth] read failed:", err);

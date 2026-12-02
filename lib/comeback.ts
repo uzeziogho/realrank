@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -355,20 +356,30 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
   const today = now.toISOString().slice(0, 10);
 
   // ── Load everything once ────────────────────────────────────────────────
-  const [{ sites }, board, statesRes, unsubRes, listedRes, visitsWeek, visitsAll] = await Promise.all([
+  const [{ sites }, board, statesRes, unsubRows, listings, visitsWeek, visitsAll] = await Promise.all([
     getActiveSites(),
     getLeaderboardData("momentum"),
-    supabase.from("owner_email_state").select("*"),
-    supabase.from("email_unsubscribes").select("email"),
-    supabase.from("listed_sites").select("host, display_name, submitter_email, owner_verified, spotlight_until").eq("is_active", true),
+    // Whole-table reads are paged past Supabase's 1,000-row cap.
+    fetchAll((from, to) => supabase.from("owner_email_state").select("*").order("site_id").range(from, to)).then(
+      (data) => ({ data, error: null }),
+      (error: { message?: string }) => ({ data: null, error: { message: error?.message ?? String(error) } }),
+    ),
+    fetchAll((from, to) => supabase.from("email_unsubscribes").select("email").order("email").range(from, to)),
+    fetchAll((from, to) =>
+      supabase
+        .from("listed_sites")
+        .select("host, display_name, submitter_email, owner_verified, spotlight_until, id")
+        .eq("is_active", true)
+        .order("id")
+        .range(from, to),
+    ),
     getOutboundClicks(7),
     getOutboundClicks(),
   ]);
   if (statesRes.error) return { ...report, skipped: `owner_email_state unreadable — run supabase/migrations/20261120_comeback_emails.sql (${statesRes.error.message})` };
 
   const states = new Map((statesRes.data ?? []).map((s) => [s.site_id, s]));
-  const unsubscribed = new Set((unsubRes.data ?? []).map((r) => r.email.trim().toLowerCase()));
-  const listings = listedRes.data ?? [];
+  const unsubscribed = new Set(unsubRows.map((r) => r.email.trim().toLowerCase()));
   const listingByHost = new Map(listings.map((l) => [l.host, l]));
 
   const ranked = board.organic.filter((r) => !r.pending);

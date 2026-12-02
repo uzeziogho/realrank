@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { randomUUID } from "node:crypto";
 import { unstable_cache, revalidateTag } from "next/cache";
@@ -138,12 +139,15 @@ async function findNameClash(
 ): Promise<NameClash | null> {
   const key = nameKey(name);
   if (!key) return null;
-  const [{ data: listed, error: e1 }, { data: board, error: e2 }] = await Promise.all([
-    supabase.from("listed_sites").select("host, display_name").eq("is_active", true),
-    supabase.from("published_sites").select("site_url, display_name").eq("is_active", true),
+  // Every active name, paged past Supabase's 1,000-row cap.
+  const [listed, board] = await Promise.all([
+    fetchAll((from, to) =>
+      supabase.from("listed_sites").select("host, display_name").eq("is_active", true).order("id").range(from, to),
+    ),
+    fetchAll((from, to) =>
+      supabase.from("published_sites").select("site_url, display_name").eq("is_active", true).order("id").range(from, to),
+    ),
   ]);
-  if (e1) throw e1;
-  if (e2) throw e2;
   for (const r of listed ?? []) {
     if (r.host !== ownHost && nameKey(r.display_name) === key) return { displayName: r.display_name, host: r.host };
   }
@@ -455,28 +459,63 @@ export async function createListing(
 }
 
 
-/** Active listings, newest first (verified pinned above unverified). */
-export const getListedSites = unstable_cache(
-  async (): Promise<Listing[]> => {
-    if (!isSupabaseConfigured()) return [];
-    try {
-      const supabase = createServiceClient();
-      const { data, error } = await supabase
-        .from("listed_sites")
-        .select("*")
-        .eq("is_active", true)
-        .order("owner_verified", { ascending: false })
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map(toListing);
-    } catch (err) {
-      console.error("[listed] read failed:", err);
-      return [];
-    }
+/**
+ * Listing columns the directory, roundups and sitemap use. The long `details`
+ * text is left out (only the listing's own page shows it, and that page reads
+ * its row directly), which keeps each cached page small.
+ */
+const LIST_COLUMNS =
+  "id, host, site_url, display_name, tagline, description, category, alternative_to, pricing, platforms, owner_verified, created_at, spotlight_started_at, spotlight_until";
+
+/** Rows per cached page: well under both Supabase's row cap and Vercel's 2 MB cache limit. */
+const LIST_PAGE = 500;
+
+/**
+ * Active listings from row `from`, cached on its own so no single cache entry
+ * grows without bound. Keyed by row offset (not page number), so the loader
+ * below can advance by however many rows Supabase actually returned.
+ */
+const readListedPage = unstable_cache(
+  async (from: number): Promise<Listing[]> => {
+    const { data, error } = await createServiceClient()
+      .from("listed_sites")
+      .select(LIST_COLUMNS)
+      .eq("is_active", true)
+      .order("owner_verified", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true }) // unique tiebreaker, so pages never overlap
+      .range(from, from + LIST_PAGE - 1);
+    if (error) throw error;
+    return (data ?? []).map((row) => toListing(row as unknown as ListedSite));
   },
-  ["listed-sites-v1"],
+  ["listed-sites-page-v2"],
   { revalidate: 300, tags: [LISTED_TAG] },
 );
+
+/**
+ * Every active listing, newest first (verified pinned above unverified), read
+ * in pages so the directory never silently stops at Supabase's 1,000-row cap.
+ */
+export async function getListedSites(): Promise<Listing[]> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    const out: Listing[] = [];
+    const seen = new Set<string>();
+    // Advance by the rows actually returned, and stop on an empty page, so a
+    // lower server-side row cap can never cut the directory short.
+    for (let from = 0; ; ) {
+      const rows = await readListedPage(from);
+      if (rows.length === 0) break;
+      // Pages refresh independently, so a row can briefly sit on two of them.
+      for (const r of rows) if (!seen.has(r.host)) (seen.add(r.host), out.push(r));
+      from += rows.length;
+    }
+    return out;
+  } catch (err) {
+    console.error("[listed] read failed:", err);
+    return [];
+  }
+}
 
 /** One active listing by host, or null. */
 export async function getListingByHost(host: string): Promise<Listing | null> {

@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -324,11 +325,17 @@ export async function getTrafficBreakdown(days = 30): Promise<TrafficBreakdown> 
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - days);
     const supabase = createServiceClient();
-    const { data, error } = await supabase
-      .from("site_traffic_breakdown")
-      .select("dimension, label, hits")
-      .gte("day", since.toISOString().slice(0, 10));
-    if (error) throw error;
+    // One row per day × dimension × label: paged past the 1,000-row cap.
+    const data = await fetchAll((from, to) =>
+      supabase
+        .from("site_traffic_breakdown")
+        .select("dimension, label, hits, day")
+        .gte("day", since.toISOString().slice(0, 10))
+        .order("day")
+        .order("dimension")
+        .order("label")
+        .range(from, to),
+    );
 
     const buckets: Record<string, Map<string, number>> = {
       source: new Map(),
@@ -511,27 +518,37 @@ export async function getConnectFunnel(days = 30): Promise<ConnectFunnel> {
  * listing can be shown as proof its listing did something, so see
  * VISITS_FLOOR (lib/config.ts) before putting a number on a page.
  */
-export async function getOutboundClicks(days?: number): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  if (!isSupabaseConfigured()) return out;
-  try {
+/**
+ * Per-host totals, paged past Supabase's 1,000-row cap (one row per host per
+ * day adds up fast) and cached for 10 minutes so the directory doesn't re-read
+ * every row on each visit. Returned as pairs: Maps don't survive the cache.
+ */
+const readOutboundTotals = unstable_cache(
+  async (days: number | null): Promise<[string, number][]> => {
     const supabase = createServiceClient();
-    let query = supabase.from("site_outbound_clicks").select("host, hits");
+    const sinceDay =
+      days === null ? null : new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const rows = await fetchAll((from, to) => {
+      let q = supabase.from("site_outbound_clicks").select("host, hits, day");
+      if (sinceDay) q = q.gte("day", sinceDay);
+      return q.order("host").order("day").range(from, to);
+    });
+    const totals = new Map<string, number>();
+    for (const r of rows) totals.set(r.host, (totals.get(r.host) ?? 0) + Number(r.hits));
+    return [...totals];
+  },
+  ["outbound-totals-v1"],
+  { revalidate: 600 },
+);
+
+export async function getOutboundClicks(days?: number): Promise<Map<string, number>> {
+  if (!isSupabaseConfigured()) return new Map();
+  try {
     // `days` omitted = all-time cumulative; a number narrows to a rolling window.
-    if (typeof days === "number") {
-      const since = new Date();
-      since.setUTCDate(since.getUTCDate() - days);
-      query = query.gte("day", since.toISOString().slice(0, 10));
-    }
-    const { data, error } = await query;
-    if (error) throw error;
-    for (const r of data ?? []) {
-      out.set(r.host, (out.get(r.host) ?? 0) + Number(r.hits));
-    }
-    return out;
+    return new Map(await readOutboundTotals(typeof days === "number" ? days : null));
   } catch (err) {
     console.error("[data] outbound clicks read failed:", err);
-    return out;
+    return new Map();
   }
 }
 
@@ -681,7 +698,10 @@ const readBoardRaw = unstable_cache(
   async (): Promise<{ sites: PublishedSite[]; slots: SponsoredSlot[] }> => {
     const supabase = createServiceClient();
     const [sitesRes, slotsRes] = await Promise.all([
-      supabase.from("published_sites").select("*").eq("is_active", true),
+      fetchAll((from, to) => supabase.from("published_sites").select("*").eq("is_active", true).order("id").range(from, to)).then(
+        (data) => ({ data, error: null }),
+        (error) => ({ data: null, error }),
+      ),
       supabase.from("sponsored_slots").select("*").eq("is_active", true),
     ]);
     if (sitesRes.error) throw sitesRes.error;

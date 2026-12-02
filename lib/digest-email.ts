@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -104,23 +105,26 @@ export async function digestRecipients(includeListings: boolean): Promise<string
   try {
     const supabase = createServiceClient();
 
-    const { data: waiting, error: wErr } = await supabase.from("waitlist").select("email");
-    if (wErr) throw wErr;
+    // Whole-table reads, paged past Supabase's 1,000-row cap.
+    const waiting = await fetchAll((from, to) => supabase.from("waitlist").select("email, id").order("id").range(from, to));
 
     const emails = new Set<string>();
-    for (const r of waiting ?? []) {
+    for (const r of waiting) {
       const e = (r.email ?? "").trim().toLowerCase();
       if (e) emails.add(e);
     }
 
     if (includeListings) {
-      const { data: listed, error: lErr } = await supabase
-        .from("listed_sites")
-        .select("submitter_email")
-        .eq("is_active", true)
-        .not("submitter_email", "is", null);
-      if (lErr) throw lErr;
-      for (const r of listed ?? []) {
+      const listed = await fetchAll((from, to) =>
+        supabase
+          .from("listed_sites")
+          .select("submitter_email, id")
+          .eq("is_active", true)
+          .not("submitter_email", "is", null)
+          .order("id")
+          .range(from, to),
+      );
+      for (const r of listed) {
         const e = (r.submitter_email ?? "").trim().toLowerCase();
         if (e) emails.add(e);
       }
@@ -128,11 +132,8 @@ export async function digestRecipients(includeListings: boolean): Promise<string
 
     if (emails.size === 0) return [];
 
-    const { data: out, error: oErr } = await supabase
-      .from("email_unsubscribes")
-      .select("email");
-    if (oErr) throw oErr;
-    for (const r of out ?? []) emails.delete((r.email ?? "").trim().toLowerCase());
+    const out = await fetchAll((from, to) => supabase.from("email_unsubscribes").select("email").order("email").range(from, to));
+    for (const r of out) emails.delete((r.email ?? "").trim().toLowerCase());
 
     return [...emails];
   } catch (err) {
