@@ -121,7 +121,7 @@ export async function setSiteActive(formData: FormData): Promise<void> {
 
 /**
  * Add one of the user's verified board sites to the open directory, already
- * owner-verified (Search Console proved it), so it can book a Spotlight.
+ * owner-verified (Search Console proved it): the checkmark and a followed link.
  * Ownership is checked here: the published site must belong to this user.
  */
 export async function addToDirectory(formData: FormData): Promise<void> {
@@ -147,7 +147,7 @@ export async function addToDirectory(formData: FormData): Promise<void> {
   if (!result.ok) {
     redirect(`/dashboard?directory=${result.code === "name_taken" ? "name_taken" : "error"}#directory`);
   }
-  // Straight to booking: the listing is verified, so the Spotlight page shows "Ready to book".
+  // Straight to booking: the Spotlight page shows "Ready to book" for the new listing.
   redirect(`/spotlight?host=${encodeURIComponent(result.host)}`);
 }
 

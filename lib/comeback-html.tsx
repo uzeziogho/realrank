@@ -3,7 +3,7 @@ import "server-only";
 import { render } from "@react-email/components";
 import { WeeklyReportEmail } from "@/emails/weekly-report";
 import { TopAlertEmail } from "@/emails/top-alert";
-import { nudgeParts, type HtmlRenderers, type OwnerSiteLine } from "@/lib/comeback";
+import { nudgeParts, type HtmlRenderers, type LaunchLine, type OwnerSiteLine } from "@/lib/comeback";
 import { benchmarkText, opportunityText } from "@/lib/insights";
 import { siteConfig } from "@/lib/config";
 
@@ -16,7 +16,7 @@ import { siteConfig } from "@/lib/config";
 const dateLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 export const comebackHtml: HtmlRenderers = {
-  async weekly(lines: OwnerSiteLine[], unsub: string, now: Date) {
+  async weekly(lines: OwnerSiteLine[], unsub: string, now: Date, launches: LaunchLine[] = []) {
     const lead = lines.filter((l) => l.rank !== null).sort((a, b) => a.rank! - b.rank!)[0];
     const benchmarks = Object.fromEntries(
       lines.filter((l) => l.benchmark).map((l) => [l.siteId, benchmarkText(l.benchmark!)]),
@@ -31,6 +31,7 @@ export const comebackHtml: HtmlRenderers = {
         nudge={lead ? nudgeParts(lead) : null}
         benchmarks={benchmarks}
         opportunity={opp ? { siteName: lead.name, ...opp, href: `${siteConfig.url}/dashboard/leaks` } : null}
+        launches={launches.map((l) => ({ name: l.name, tagline: l.tagline, href: `${siteConfig.url}/listed/${l.host}` }))}
         unsubscribeUrl={unsub}
       />,
     );

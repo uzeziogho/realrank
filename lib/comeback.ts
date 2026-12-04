@@ -12,6 +12,7 @@ import { siteSlug } from "@/lib/site";
 import { formatCompact, formatGrowth } from "@/lib/utils";
 import { benchmarkFor, benchmarkText, opportunityText, topOpportunity, type Benchmark, type Opportunity } from "@/lib/insights";
 import { getTitleRewrite } from "@/lib/title-rewrites";
+import { getLiveBoosts } from "@/lib/listed";
 
 /**
  * Comeback emails — reasons to return after the first visit:
@@ -190,8 +191,25 @@ function nudge(s: OwnerSiteLine): string {
  * React Email's renderer can't be imported into server components, so this
  * module never imports it (see lib/comeback-html.tsx).
  */
+/** A Launch boost featured in the Monday emails (labelled "Sponsored"). */
+export interface LaunchLine {
+  host: string;
+  name: string;
+  tagline: string | null;
+}
+
+/** Plain-text "Launching this week" block, or nothing. */
+function launchesText(launches: LaunchLine[]): string[] {
+  if (launches.length === 0) return [];
+  return [
+    "Launching this week (Sponsored):",
+    ...launches.map((l) => `  ${l.name}${l.tagline ? ` · ${l.tagline}` : ""}\n  ${url(`/listed/${l.host}`)}`),
+    "",
+  ];
+}
+
 export interface HtmlRenderers {
-  weekly(lines: OwnerSiteLine[], unsub: string, now: Date): Promise<string>;
+  weekly(lines: OwnerSiteLine[], unsub: string, now: Date, launches?: LaunchLine[]): Promise<string>;
   top(line: OwnerSiteLine, from: number | null, unsub: string): Promise<string>;
 }
 
@@ -199,7 +217,7 @@ function footer(reason: string, unsub: string): string {
   return `\n—\n${reason}\nUnsubscribe: ${unsub}`;
 }
 
-export function composeOwnerWeekly(lines: OwnerSiteLine[], unsub: string): { subject: string; text: string } {
+export function composeOwnerWeekly(lines: OwnerSiteLine[], unsub: string, launches: LaunchLine[] = []): { subject: string; text: string } {
   const ranked = lines.filter((l) => l.rank !== null).sort((a, b) => a.rank! - b.rank!);
   const waiting = lines.filter((l) => l.rank === null);
   const lead = ranked[0];
@@ -239,6 +257,7 @@ export function composeOwnerWeekly(lines: OwnerSiteLine[], unsub: string): { sub
       : []),
     nudge(lead),
     "",
+    ...launchesText(launches),
     `The full board: ${url("/leaderboard")}`,
     footer(`You're getting this because you connected Search Console to ${siteConfig.name}: one email a week, plus a note when your rank jumps.`, unsub),
   ].join("\n");
@@ -283,18 +302,20 @@ export interface ListingLine {
   spotlightUntil: string | null;
 }
 
-export function composeListingWeekly(items: ListingLine[], unsub: string): { subject: string; text: string } {
+export function composeListingWeekly(items: ListingLine[], unsub: string, launches: LaunchLine[] = []): { subject: string; text: string } {
   const week = items.reduce((n, i) => n + i.week, 0);
   const subject =
     items.length === 1
       ? `${items[0].name} got ${week} visit${week === 1 ? "" : "s"} from ${siteConfig.name} this week`
       : `Your listings got ${week} visits from ${siteConfig.name} this week`;
   const blocks = items.map((i) => {
-    const next = !i.verified
-      ? `  Verify you own it for a followed link and Spotlight access: ${url(`/listed/${i.host}/edit`)}`
-      : i.spotlightUntil && Date.parse(i.spotlightUntil) > Date.now()
-        ? `  Spotlight live until ${day(i.spotlightUntil)}.`
-        : `  Want more? A Spotlight puts it at the top of the directory for ${SPOTLIGHT.days} days (${SPOTLIGHT.price}): ${url(`/spotlight?host=${encodeURIComponent(i.host)}`)}`;
+    const live = i.spotlightUntil && Date.parse(i.spotlightUntil) > Date.now();
+    const next = live
+      ? `  Spotlight live until ${day(i.spotlightUntil!)}.`
+      : [
+          `  Want more? A Spotlight puts it at the top of the directory for ${SPOTLIGHT.days} days (${SPOTLIGHT.price}): ${url(`/spotlight?host=${encodeURIComponent(i.host)}`)}`,
+          ...(!i.verified ? [`  Add the badge to verify you own it and earn a followed link (free): ${url(`/listed/${i.host}#verify`)}`] : []),
+        ].join("\n");
     return [`${i.name} (${i.host})`, `  ${i.week} visit${i.week === 1 ? "" : "s"} this week · ${formatCompact(i.total)} since it was listed`, next].join("\n");
   });
   const text = [
@@ -305,6 +326,8 @@ export function composeListingWeekly(items: ListingLine[], unsub: string): { sub
     `These are real clicks from ${siteConfig.name}, tagged ?ref=${new URL(siteConfig.url).hostname}, so you can find them in your own analytics.`,
     "",
     `Want a verified, ranked spot on the leaderboard too? Connect Search Console (read-only, free): ${url("/login")}`,
+    "",
+    ...launchesText(launches),
     footer(`You're getting this because you listed a project on ${siteConfig.name}. It only arrives in weeks your listing gets visits.`, unsub),
   ].join("\n");
   return { subject, text };
@@ -463,6 +486,10 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
     await supabase.from("owner_email_state").upsert({ site_id: siteId, ...patch, updated_at: now.toISOString() }, { onConflict: "site_id" });
   };
 
+  // Launch boosts running now are featured (labelled) in both Monday emails.
+  const launches: LaunchLine[] = weeklyRun ? await getLiveBoosts(now) : [];
+  const launchesFor = (ownHosts: string[]) => launches.filter((l) => !ownHosts.includes(l.host));
+
   // ── 1. Owner weekly report ──────────────────────────────────────────────
   const weeklyUsers = new Set<string>();
   const weeklyEmails = new Set<string>();
@@ -484,9 +511,10 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
       }
       const unsub = unsubFor(to);
       if (!unsub) continue;
+      const featured = launchesFor(lines.map((l) => l.host));
       const mail = {
-        ...composeOwnerWeekly(lines, unsub),
-        html: opts.html ? await opts.html.weekly(lines, unsub, now) : undefined,
+        ...composeOwnerWeekly(lines, unsub, featured),
+        html: opts.html ? await opts.html.weekly(lines, unsub, now, featured) : undefined,
         designed: true,
       };
       const ok = await deliver("owner_weekly", to, userId, week, mail, unsub);
@@ -565,7 +593,7 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
       const unsub = unsubFor(to);
       if (!unsub) continue;
       items.sort((a, b) => b.week - a.week);
-      await deliver("listing_weekly", to, to, week, composeListingWeekly(items, unsub), unsub);
+      await deliver("listing_weekly", to, to, week, composeListingWeekly(items, unsub, launchesFor(items.map((i) => i.host))), unsub);
     }
   }
 

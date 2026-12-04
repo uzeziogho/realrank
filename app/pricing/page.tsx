@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConnectCTA } from "@/components/connect-cta";
 import { TrackedLink } from "@/components/tracked-link";
 import { siteConfig } from "@/lib/config";
-import { SPOTLIGHT } from "@/lib/spotlight";
+import { SPOTLIGHT, LAUNCH_BOOST } from "@/lib/spotlight";
 import { SPONSOR } from "@/lib/sponsor";
 
 const SPONSOR_PRICE = SPONSOR.price;
@@ -13,7 +13,7 @@ const SPONSOR_CONTACT = siteConfig.email.sponsors;
 
 export const metadata: Metadata = {
   title: "Pricing — listing and ranking are free",
-  description: `${siteConfig.name} is free to list on and free to rank on — rank is earned with verified Google Search Console clicks. Money only buys clearly labelled visibility (Spotlight, ${SPOTLIGHT.price}; sponsor slot, ${SPONSOR_PRICE}/month), never a rank, a verified mark or a followed link.`,
+  description: `${siteConfig.name} is free to list on and free to rank on — rank is earned with verified Google Search Console clicks. Money only buys clearly labelled visibility (Spotlight, ${SPOTLIGHT.price}; Launch boost, ${LAUNCH_BOOST.price}; sponsor slot, ${SPONSOR_PRICE}/month), never a rank, a verified mark or a followed link.`,
   alternates: { canonical: "/pricing" },
 };
 
@@ -69,7 +69,7 @@ export default function PricingPage() {
           cta={<ConnectCTA label="Get a verified rank — free" source="pricing" className="w-full" />}
         />
 
-        {/* Spotlight — paid visibility, owner-verified listings */}
+        {/* Spotlight — paid visibility for any listing (or the Launch boost) */}
         <Tier
           id="spotlight"
           icon={<Sparkles className="size-5" />}
@@ -78,10 +78,11 @@ export default function PricingPage() {
           cadence={`once · ${SPOTLIGHT.days} days`}
           blurb="Top of the directory, its category page and the homepage."
           features={[
-            "For owner-verified listings",
+            "For any listed project",
             "Labelled “Sponsored” — never affects rank",
             `Only ${SPOTLIGHT.slots} slots at a time`,
             "See the clicks it sent you afterwards",
+            `Launch boost, ${LAUNCH_BOOST.price}: adds the Monday emails and a post on X`,
           ]}
           cta={
             <Button asChild size="lg" variant="outline" className="w-full">
@@ -147,14 +148,19 @@ export default function PricingPage() {
           Google Search Console (read-only) so we can measure your real clicks. No subscription,
           no card.
         </Faq>
+        <Faq q="Do I need to verify my listing to book a Spotlight?">
+          No. Any listed project can book one. Verification is separate and free: add the badge (or connect Search
+          Console) to get the checkmark and a followed link. Money never buys either.
+        </Faq>
         <Faq q="Can I pay to rank higher?">
           No. The ranking is decided entirely by verified organic momentum. Money buys clearly
           labelled visibility, never a position on the board.
         </Faq>
         <Faq q="What is Spotlight?">
           {SPOTLIGHT.days} days at the top of the directory, your category page and the homepage for{" "}
-          {SPOTLIGHT.price}, labelled &ldquo;Sponsored&rdquo;. It&apos;s for owner-verified listings only, there are
-          only {SPOTLIGHT.slots} slots at a time — if they&apos;re all taken, your {SPOTLIGHT.days} days start at the
+          {SPOTLIGHT.price}, labelled &ldquo;Sponsored&rdquo;. Any listed project can book it. The Launch boost (
+          {LAUNCH_BOOST.price}) adds a labelled feature in the Monday emails and a post from {siteConfig.name} on X.
+          There are only {SPOTLIGHT.slots} slots at a time — if they&apos;re all taken, your {SPOTLIGHT.days} days start at the
           first free one — and afterwards you get an email with exactly how many clicks it sent you.{" "}
           <Link href="/spotlight" className="text-primary hover:underline">Book a Spotlight</Link>.
         </Faq>

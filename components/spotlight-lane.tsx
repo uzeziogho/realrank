@@ -13,7 +13,7 @@ import type { RankedSite } from "@/lib/types";
  *
  *  - Earned: the fastest-growing verified site this week (the momentum board's
  *    #1 — last 7 days vs the prior 21), free, because it grew.
- *  - Paid: owner-verified listings that booked a Spotlight, marked "Sponsored",
+ *  - Paid: listings that booked a Spotlight or Launch boost, marked "Sponsored",
  *    with rel="sponsored" links.
  *  - An open-slot card while slots remain, so the offer is discoverable.
  *
@@ -97,8 +97,8 @@ function OpenSlotCard() {
         <Plus className="size-4 text-primary" /> Spotlight slot open
       </span>
       <p className="text-muted-foreground">
-        Owner-verified projects can take this spot for {SPOTLIGHT.days} days — {SPOTLIGHT.price}, labelled, with
-        results you can check.
+        Any listed project can take this spot for {SPOTLIGHT.days} days: {SPOTLIGHT.price}, labelled, with results
+        you can check.
       </p>
       <Link href="/spotlight" className="text-sm font-medium text-primary hover:underline">
         Book a Spotlight →

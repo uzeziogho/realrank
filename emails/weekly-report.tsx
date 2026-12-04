@@ -18,6 +18,8 @@ export interface WeeklyReportProps {
   benchmarks?: Record<string, string>;
   /** The week's biggest Search Console opportunity for the lead site. */
   opportunity?: { siteName: string; headline: string; detail: string; titles?: string[]; href: string } | null;
+  /** Launch boosts running this week: a labelled "Sponsored" block. */
+  launches?: { name: string; tagline: string | null; href: string }[];
   unsubscribeUrl: string;
 }
 
@@ -102,6 +104,25 @@ function RankCard({ s, siteUrl, benchmark }: { s: OwnerSiteLine; siteUrl: string
   );
 }
 
+/** Paid Launch boosts, labelled "Sponsored" and kept apart from the report itself. */
+export function LaunchesBlock({ launches }: { launches: { name: string; tagline: string | null; href: string }[] }) {
+  return (
+    <Section style={{ border: `1px solid ${brand.line}`, borderRadius: 12, padding: "14px 18px", marginTop: 20 }}>
+      <Text style={{ margin: 0, fontSize: 11, letterSpacing: "0.06em", textTransform: "uppercase", color: brand.muted }}>
+        Launching this week · Sponsored
+      </Text>
+      {launches.map((l) => (
+        <Text key={l.href} style={{ margin: "10px 0 0", fontSize: 14, lineHeight: "20px", color: brand.ink }}>
+          <Link href={l.href} style={{ color: brand.ink, fontWeight: 600, textDecoration: "underline" }}>
+            {l.name}
+          </Link>
+          {l.tagline ? <span style={{ color: brand.muted }}> · {l.tagline}</span> : null}
+        </Text>
+      ))}
+    </Section>
+  );
+}
+
 export function WeeklyReportEmail({
   siteUrl,
   siteName,
@@ -110,6 +131,7 @@ export function WeeklyReportEmail({
   nudge,
   benchmarks = {},
   opportunity = null,
+  launches = [],
   unsubscribeUrl,
 }: WeeklyReportProps) {
   const ranked = sites.filter((s) => s.rank !== null).sort((a, b) => a.rank! - b.rank!);
@@ -190,6 +212,8 @@ export function WeeklyReportEmail({
           <CtaButton href={nudge.href}>{nudge.label}</CtaButton>
         </Section>
       )}
+
+      {launches.length > 0 && <LaunchesBlock launches={launches} />}
 
       <Text style={{ margin: "22px 0 0", fontSize: 13 }}>
         <Link href={`${siteUrl}/leaderboard`} style={{ color: brand.green, fontWeight: 600, textDecoration: "none" }}>

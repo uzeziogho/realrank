@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { createListing, normalizeHost, checkNameAvailable } from "@/lib/listed";
+import { createListing, normalizeHost, checkNameAvailable, getListedSites } from "@/lib/listed";
+import { SPOTLIGHT, LAUNCH_BOOST, spotlightAvailability, spotlightCheckoutUrl } from "@/lib/spotlight";
 import { isBlockedCountry } from "@/lib/geo";
 import { sendEmail, listingConfirmationEmail } from "@/lib/email";
 import { offTopicReason } from "@/lib/offtopic";
@@ -117,7 +118,12 @@ export async function POST(req: Request) {
       });
       await sendEmail({ to: email, subject, text, html });
     }
-    return NextResponse.json({ ok: true, host: result.host, ownerVerified: result.ownerVerified });
+    return NextResponse.json({
+      ok: true,
+      host: result.host,
+      ownerVerified: result.ownerVerified,
+      offer: result.host ? await spotlightOffer(result.host) : null,
+    });
   }
 
   const status =
@@ -135,4 +141,30 @@ export async function POST(req: Request) {
                 ? 502
                 : 400;
   return NextResponse.json({ ok: false, error: result.error, code: result.code }, { status });
+}
+
+/**
+ * The Spotlight offer shown on the "You're listed" screen, the moment a maker
+ * cares most about being seen: direct checkout links (so it's one click to
+ * pay), live slot availability, and how many projects joined this week (why a
+ * new listing doesn't stay at the top for long). Null on any error.
+ */
+async function spotlightOffer(host: string) {
+  try {
+    const all = await getListedSites();
+    const { slotsLeft, nextOpens } = spotlightAvailability(all);
+    const now = Date.now();
+    const joined = all.filter((l) => now - Date.parse(l.createdAt) <= 7 * 86_400_000).length;
+    return {
+      spotlightUrl: spotlightCheckoutUrl(host),
+      boostUrl: spotlightCheckoutUrl(host, "boost"),
+      joinedThisWeek: joined + 1, // the cached directory may not include this listing yet
+      slotsLeft,
+      nextOpens,
+      terms: { days: SPOTLIGHT.days, slots: SPOTLIGHT.slots, spotlight: SPOTLIGHT.price, boost: LAUNCH_BOOST.price },
+    };
+  } catch (err) {
+    console.error("[list] spotlight offer failed:", err);
+    return null;
+  }
 }

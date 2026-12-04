@@ -1,6 +1,7 @@
 import "server-only";
 
 import { siteConfig } from "@/lib/config";
+import { SPOTLIGHT, LAUNCH_BOOST } from "@/lib/spotlight";
 
 /**
  * Shared transactional email transport (Resend HTTP API).
@@ -119,6 +120,9 @@ export function listingConfirmationEmail(opts: { displayName: string; host: stri
     `Connect Google Search Console — free — to get a verified, ranked spot on the momentum board:`,
     `${base}/pricing`,
     "",
+    `Want visitors this week? A Spotlight keeps it at the top of the directory, its category and the homepage for ${SPOTLIGHT.days} days (${SPOTLIGHT.price}, or the ${LAUNCH_BOOST.price} Launch boost with the Monday emails and a post on X). Labelled Sponsored, never affects rank:`,
+    `${base}/spotlight?host=${encodeURIComponent(host)}`,
+    "",
     "—",
     `${siteConfig.name}`,
     base,
@@ -139,6 +143,7 @@ export function listingConfirmationEmail(opts: { displayName: string; host: stri
             <a href="${claimUrl}" style="display:inline-block;padding:11px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">Claim the verified checkmark &rarr;</a>
           </td></tr></table>
           <p style="margin:0 0 20px;font-size:14px;line-height:1.55;color:#6b7280;">Proving you own the site earns a <strong style="color:#374151;">followed link</strong> back to you. Want a ranked spot too? Connect Google Search Console — it's free — and verified momentum ranks you on the board.</p>
+          <p style="margin:0 0 20px;font-size:14px;line-height:1.55;color:#6b7280;">Want visitors this week? A <a href="${base}/spotlight?host=${encodeURIComponent(host)}" style="color:#2563eb;text-decoration:none;font-weight:600;">Spotlight</a> keeps it at the top of the directory, its category and the homepage for ${SPOTLIGHT.days} days: ${SPOTLIGHT.price}, or the ${LAUNCH_BOOST.price} Launch boost with the Monday emails and a post on X. Labelled Sponsored, never affects rank.</p>
         </td></tr>
         <tr><td style="padding:16px 28px 28px;border-top:1px solid #f0f1f3;">
           <p style="margin:0;font-size:12px;line-height:1.5;color:#9ca3af;">You're getting this because ${escapeHtml(displayName)} was just submitted to <a href="${base}" style="color:#9ca3af;">${escapeHtml(siteConfig.name)}</a>. If that wasn't you, you can ignore this email.</p>

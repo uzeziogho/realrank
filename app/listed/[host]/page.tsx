@@ -13,7 +13,7 @@ import { VisitsChain } from "@/components/visits-chain";
 import { VerifyListing } from "@/components/verify-listing";
 import { ShareListing } from "@/components/share-listing";
 import { TrackedLink } from "@/components/tracked-link";
-import { SPOTLIGHT, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
+import { SPOTLIGHT, LAUNCH_BOOST, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { ListingCard } from "@/components/listing-card";
 import { getListingByHost, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
@@ -73,7 +73,9 @@ export default async function ListingProfilePage({ params }: { params: Params })
   const spotlightQueued = isSpotlightQueued(listing);
   // Booking never dead-ends: with every slot taken it queues for the first free one.
   const { slotsLeft, nextOpens } = spotlightAvailability(allListings);
-  const checkout = listing.ownerVerified && !spotlightLive && !spotlightQueued ? spotlightCheckoutUrl(listing.host) : null;
+  const canBook = !spotlightLive && !spotlightQueued;
+  const checkout = canBook ? spotlightCheckoutUrl(listing.host) : null;
+  const boostCheckout = canBook ? spotlightCheckoutUrl(listing.host, "boost") : null;
   const visits = visitsMap.get(listing.host) ?? 0;
   const sameCategory = listing.category
     ? allListings.filter((l) => l.host !== listing.host && l.category === listing.category)
@@ -283,11 +285,6 @@ export default async function ListingProfilePage({ params }: { params: Params })
                 </Link>
                 .
               </>
-            ) : !listing.ownerVerified ? (
-              <>
-                Verify ownership below to unlock {SPOTLIGHT.days} days at the top of the directory for {SPOTLIGHT.price},
-                labelled &ldquo;Sponsored&rdquo; and never affecting rank.
-              </>
             ) : spotlightQueued ? (
               <>
                 Booked. Your {SPOTLIGHT.days} days start{" "}
@@ -296,7 +293,8 @@ export default async function ListingProfilePage({ params }: { params: Params })
               </>
             ) : (
               <>
-                {SPOTLIGHT.days} days at the top of the directory, its category and the homepage. Labelled
+                {SPOTLIGHT.days} days at the top of the directory, its category and the homepage for {SPOTLIGHT.price}, or{" "}
+                {LAUNCH_BOOST.price} with the Launch boost (adds the Monday emails and a post on X). Labelled
                 &ldquo;Sponsored&rdquo;, never affects rank.{" "}
                 {nextOpens
                   ? `All ${SPOTLIGHT.slots} slots are taken; book now and it starts ${shortDate(nextOpens)}.`
@@ -304,13 +302,24 @@ export default async function ListingProfilePage({ params }: { params: Params })
               </>
             )}
           </p>
-          {listing.ownerVerified && !spotlightLive && !spotlightQueued && (
-            checkout ? (
-              <Button asChild size="sm" className="shrink-0">
-                <TrackedLink event="spotlight_checkout_click" label={listing.host} href={checkout}>
-                  Spotlight for {SPOTLIGHT.price}
-                </TrackedLink>
-              </Button>
+          {canBook && (
+            checkout || boostCheckout ? (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {checkout && (
+                  <Button asChild size="sm" variant="outline">
+                    <TrackedLink event="spotlight_checkout_click" label={listing.host} href={checkout}>
+                      Spotlight {SPOTLIGHT.price}
+                    </TrackedLink>
+                  </Button>
+                )}
+                {boostCheckout && (
+                  <Button asChild size="sm">
+                    <TrackedLink event="boost_checkout_click" label={listing.host} href={boostCheckout}>
+                      Launch boost {LAUNCH_BOOST.price}
+                    </TrackedLink>
+                  </Button>
+                )}
+              </div>
             ) : (
               <Button asChild size="sm" variant="outline" className="shrink-0">
                 <TrackedLink

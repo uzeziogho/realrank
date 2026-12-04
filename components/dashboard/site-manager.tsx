@@ -100,7 +100,7 @@ export function SiteManager({
             </div>
 
             {/* Directory + Spotlight. Search Console already proved ownership,
-                so one click lists it as owner-verified and unlocks Spotlight. */}
+                so one click lists it as owner-verified (checkmark + followed link). */}
             {site.is_active && (
               <DirectoryRow siteId={site.id} host={hostname(site.site_url).toLowerCase()} status={directory[hostname(site.site_url).toLowerCase()]} />
             )}
@@ -174,7 +174,7 @@ function DirectoryRow({ siteId, host, status }: { siteId: string; host: string; 
         you own it.
       </span>
       <SubmitButton className="bg-primary text-primary-foreground hover:opacity-90" pendingText="Adding…">
-        <Sparkles className="size-3.5" /> {status ? "Verify listing & unlock Spotlight" : "Add to directory & unlock Spotlight"}
+        <Sparkles className="size-3.5" /> {status ? "Verify listing (free followed link)" : "Add to directory, verified"}
       </SubmitButton>
     </form>
   );

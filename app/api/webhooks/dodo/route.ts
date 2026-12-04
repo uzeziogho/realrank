@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { activateSpotlight, getListingByHost, normalizeHost, refundSpotlightPayment } from "@/lib/listed";
-import { SPOTLIGHT } from "@/lib/spotlight";
+import { SPOTLIGHT, planName, type SpotlightPlan } from "@/lib/spotlight";
+import { siteConfig } from "@/lib/config";
 import { applySubscriptionEvent, type SubscriptionData } from "@/lib/placements";
 import { alertOwner, sendSpotlightConfirmation } from "@/lib/placement-emails";
 import { logWebhook } from "@/lib/admin-log";
@@ -154,16 +155,17 @@ async function handle(req: Request, ctx: DeliveryContext): Promise<NextResponse>
     const paymentId = data.payment_id ?? id;
     const host = typeof meta.host === "string" ? normalizeHost(meta.host) : null;
     const customerEmail = data.customer?.email ?? null;
+    const plan: SpotlightPlan = meta.plan === "boost" ? "boost" : "spotlight";
     if (!host) {
       console.error("[dodo] spotlight payment without a valid host", paymentId);
       await alertOwner(
-        "Spotlight payment needs manual activation",
-        `A Spotlight payment (${paymentId}, ${customerEmail ?? "no email"}) arrived without a listing host in its metadata.\nStart it from /admin/placements, or: npm run spotlight:activate -- <host>`,
+        `${planName(plan)} payment needs manual activation`,
+        `A ${planName(plan)} payment (${paymentId}, ${customerEmail ?? "no email"}) arrived without a listing host in its metadata.\nStart it from /admin/placements, or: npm run spotlight:activate -- <host>`,
       );
       return NextResponse.json({ ok: true, needsManual: true });
     }
 
-    const result = await activateSpotlight(host, paymentId, SPOTLIGHT.days, { customerEmail });
+    const result = await activateSpotlight(host, paymentId, SPOTLIGHT.days, { customerEmail, plan });
     if (!result.ok) {
       console.error("[dodo] spotlight activation failed", host, paymentId, result.error);
       ctx.error = result.error;
@@ -185,12 +187,33 @@ async function handle(req: Request, ctx: DeliveryContext): Promise<NextResponse>
       await sendSpotlightConfirmation(customerEmail, {
         name: listing?.displayName ?? host,
         host,
+        plan,
         start: result.start,
         until: result.until,
         queued: result.queued,
         // An existing run that started earlier was extended by this payment.
         extended: !result.queued && Date.parse(result.start) < Date.now() - 60_000,
       });
+      if (plan === "boost") {
+        // The boost's X post is done by hand: hand over a ready-to-post draft.
+        const name = listing?.displayName ?? host;
+        const pitch = listing?.tagline ? ` ${listing.tagline}` : "";
+        await alertOwner(
+          `Launch boost: post ${name} on X`,
+          [
+            `${name} (${host}) bought a Launch boost${result.queued ? `. Its run starts ${result.start.slice(0, 10)}` : " and is live now"}.`,
+            "",
+            "Post this from the RealRank X account during the run (edit freely, keep the Sponsored label):",
+            "",
+            `Launching this week: ${name}.${pitch}`,
+            `${siteConfig.url}/listed/${host}`,
+            "#Sponsored",
+            "",
+            "It's also featured in Monday's emails automatically.",
+          ].join("\n"),
+          "money",
+        );
+      }
     }
     return NextResponse.json({
       ok: true,

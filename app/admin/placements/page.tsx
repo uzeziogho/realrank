@@ -141,6 +141,7 @@ export default async function PlacementsAdminPage() {
                       <ul className="mt-1 text-xs text-muted-foreground">
                         {s.payments.map((p) => (
                           <li key={p.payment_id}>
+                            {p.plan === "boost" && <span className="mr-1 font-medium text-primary">Launch boost ·</span>}
                             {p.payment_id} · {p.days}d · {fmt(p.starts_at)} → {fmt(p.ends_at)}
                             {p.refunded_at && <span className="ml-1 font-medium text-danger">refunded {fmt(p.refunded_at)}</span>}
                           </li>
@@ -170,12 +171,18 @@ export default async function PlacementsAdminPage() {
         <details className="mt-3 rounded-xl border border-dashed border-border p-4 text-sm">
           <summary className="cursor-pointer font-medium">Start a Spotlight by hand</summary>
           <p className="mt-2 text-muted-foreground">
-            For a payment that didn&apos;t come through, or a comp. Owner-verified listings only; queues if every slot is
-            taken.
+            For a payment that didn&apos;t come through, or a comp. Any active listing; queues if every slot is taken. A
+            Launch boost is also featured in Monday&apos;s emails.
           </p>
           <form action={grantSpotlightAction} className="mt-3 flex flex-wrap items-end gap-2">
             <Field label="Host"><input name="host" required placeholder="example.com" className={input} /></Field>
             <Field label="Days"><input name="days" type="number" min={1} max={90} defaultValue={SPOTLIGHT.days} className={cn(input, "w-20")} /></Field>
+            <Field label="Plan">
+              <select name="plan" defaultValue="spotlight" className={input}>
+                <option value="spotlight">Spotlight</option>
+                <option value="boost">Launch boost</option>
+              </select>
+            </Field>
             <Field label="Buyer email (optional)"><input name="email" type="email" className={input} /></Field>
             <button className={btn}>Start</button>
           </form>

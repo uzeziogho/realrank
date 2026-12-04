@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, Check, ArrowRight, ChevronDown } from "lucide-react";
+import { Loader2, Check, ArrowRight, ChevronDown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/copy-field";
 import { VerifyListing } from "@/components/verify-listing";
@@ -19,6 +19,17 @@ import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 type Phase = "form" | "done";
+
+/** The Spotlight offer /api/list returns with a new listing (see spotlightOffer there). */
+interface SpotlightOffer {
+  spotlightUrl: string | null;
+  boostUrl: string | null;
+  joinedThisWeek: number;
+  slotsLeft: number;
+  nextOpens: string | null;
+  /** Offer terms from lib/spotlight.ts, so the prices are never duplicated here. */
+  terms: { days: number; slots: number; spotlight: string; boost: string };
+}
 
 /** Keep in step with DESC_MIN in lib/listed.ts — the server enforces it too. */
 const DESC_MIN = 100;
@@ -39,6 +50,7 @@ export function SubmitForm() {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [host, setHost] = useState<string>("");
   const [name, setName] = useState<string>("");
+  const [offer, setOffer] = useState<SpotlightOffer | null>(null);
   // Inline "name already taken" hint, checked when the name field loses focus.
   const [nameTaken, setNameTaken] = useState<string | null>(null);
 
@@ -100,7 +112,13 @@ export function SubmitForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { ok: boolean; host?: string | null; error?: string; code?: string };
+      const data = (await res.json()) as {
+        ok: boolean;
+        host?: string | null;
+        error?: string;
+        code?: string;
+        offer?: SpotlightOffer | null;
+      };
       if (!res.ok || !data.ok) {
         setError(data.error ?? "Something went wrong. Please try again.");
         setErrorCode(data.code ?? null);
@@ -110,6 +128,7 @@ export function SubmitForm() {
       track("listing_created", data.host ?? undefined);
       setHost(data.host ?? "");
       setName(payload.name);
+      setOffer(data.offer ?? null);
       setPhase("done");
     } catch {
       setError("Couldn't reach the server. Please try again.");
@@ -118,7 +137,7 @@ export function SubmitForm() {
   }
 
   if (phase === "done") {
-    return <ListedSuccess host={host} name={name} />;
+    return <ListedSuccess host={host} name={name} offer={offer} />;
   }
 
   return (
@@ -314,7 +333,7 @@ export function SubmitForm() {
   );
 }
 
-function ListedSuccess({ host, name }: { host: string; name: string }) {
+function ListedSuccess({ host, name, offer }: { host: string; name: string; offer: SpotlightOffer | null }) {
   const permalink = `${siteConfig.url}/listed/${host}`;
   const badge = `<a href="${permalink}" target="_blank" rel="noopener">Listed on ${siteConfig.name} →</a>`;
 
@@ -337,7 +356,10 @@ function ListedSuccess({ host, name }: { host: string; name: string }) {
         </Link>
       </div>
 
-      {/* Peak intent: the moment they've listed is when they're likeliest to share. */}
+      {/* Peak intent: the moment they've listed is when being seen matters most. */}
+      {host && <SpotlightOfferCard host={host} name={name || host} offer={offer} />}
+
+      {/* ...and when they're likeliest to share. */}
       {host && (
         <div>
           <p className="text-sm font-medium">Tell people you&apos;re listed</p>
@@ -348,14 +370,6 @@ function ListedSuccess({ host, name }: { host: string; name: string }) {
       {/* Badge → verify ownership (optional). The same panel the listing page
           shows, so an owner who comes back later finds it in both places. */}
       <VerifyListing host={host} />
-      <p className="-mt-3 text-center text-xs text-muted-foreground">
-        Your listing shows a <span className="font-semibold text-primary">New</span> badge at the top of the directory
-        for its first week. To stay at the top after that, verified listings can book a{" "}
-        <Link href={host ? `/spotlight?host=${encodeURIComponent(host)}` : "/spotlight"} onClick={() => track("spotlight_click", "listed_success")} className="text-primary hover:underline">
-          Spotlight
-        </Link>{" "}
-        — 7 days for $25, labelled and never affecting rank.
-      </p>
 
       {/* Upgrade path */}
       <div className="rounded-xl border border-dashed border-primary/40 bg-primary/[0.05] p-5 text-center">
@@ -376,6 +390,73 @@ function ListedSuccess({ host, name }: { host: string; name: string }) {
           from a Search Console export — private, nothing saved.
         </p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The Spotlight offer, right after listing: why it matters (how many projects
+ * joined this week), two one-click checkouts, and the integrity line. Falls back
+ * to the booking page when checkout isn't configured or the offer didn't load.
+ */
+function SpotlightOfferCard({ host, name, offer }: { host: string; name: string; offer: SpotlightOffer | null }) {
+  const booking = `/spotlight?host=${encodeURIComponent(host)}`;
+  const OFFER = offer?.terms ?? null;
+  const spotlightHref = offer?.spotlightUrl ?? booking;
+  const boostHref = offer?.boostUrl ?? null;
+  const start = offer?.nextOpens
+    ? new Date(offer.nextOpens).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    : null;
+  return (
+    <div className="rounded-xl border border-primary/40 bg-primary/[0.05] p-5">
+      <p className="inline-flex items-center gap-2 font-semibold">
+        <Sparkles className="size-4 text-primary" /> Get {name} seen this week
+      </p>
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        {offer && offer.joinedThisWeek > 1
+          ? `${offer.joinedThisWeek} projects joined the directory in the last 7 days, so a new listing slides down fast. `
+          : "New listings slide down the directory as others join. "}
+        A Spotlight keeps {name} at the top of the directory, its category page and the homepage for{" "}
+        {OFFER ? `${OFFER.days} days` : "a week"}.
+      </p>
+      <div className={cn("mt-4 grid gap-3", boostHref && OFFER && "sm:grid-cols-2")}>
+        <div className="flex flex-col rounded-lg border border-border bg-card p-4">
+          <p className="flex items-baseline justify-between">
+            <span className="font-medium">Spotlight</span>
+            {OFFER && <span className="text-lg font-bold">{OFFER.spotlight}</span>}
+          </p>
+          <p className="mt-1 flex-1 text-xs text-muted-foreground">A week at the top, with the clicks it sends you.</p>
+          <Button asChild variant={boostHref && OFFER ? "outline" : "default"} className="mt-3 w-full">
+            <a href={spotlightHref} onClick={() => track(offer?.spotlightUrl ? "spotlight_checkout_click" : "spotlight_click", "listed_success")}>
+              {offer?.spotlightUrl && OFFER ? `Pay ${OFFER.spotlight}` : "Book a Spotlight"}
+            </a>
+          </Button>
+        </div>
+        {boostHref && OFFER && (
+          <div className="flex flex-col rounded-lg border border-primary/50 bg-card p-4 ring-1 ring-primary/30">
+            <p className="flex items-baseline justify-between">
+              <span className="font-medium">Launch boost</span>
+              <span className="text-lg font-bold">{OFFER.boost}</span>
+            </p>
+            <p className="mt-1 flex-1 text-xs text-muted-foreground">
+              The Spotlight, plus a feature in the Monday emails and a post from RealRank on X.
+            </p>
+            <Button asChild className="mt-3 w-full">
+              <a href={boostHref} onClick={() => track("boost_checkout_click", "listed_success")}>
+                Pay {OFFER.boost}
+              </a>
+            </Button>
+          </div>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        {start
+          ? `All slots are taken right now: book today and it starts ${start}. `
+          : offer
+            ? `${offer.slotsLeft} of ${offer.terms.slots} slots open now. `
+            : ""}
+        One payment, no subscription. Labelled &ldquo;Sponsored&rdquo;, never affects rank.
+      </p>
     </div>
   );
 }

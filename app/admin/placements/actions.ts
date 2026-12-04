@@ -25,7 +25,8 @@ export async function grantSpotlightAction(fd: FormData) {
   await requireAdmin();
   const host = normalizeHost(str(fd, "host"));
   const days = Math.min(90, Math.max(1, Number(str(fd, "days")) || 7));
-  if (host) await activateSpotlight(host, `admin-${Date.now()}`, days, { customerEmail: str(fd, "email") || null });
+  const plan = str(fd, "plan") === "boost" ? "boost" : "spotlight";
+  if (host) await activateSpotlight(host, `admin-${Date.now()}`, days, { customerEmail: str(fd, "email") || null, plan });
   done();
 }
 

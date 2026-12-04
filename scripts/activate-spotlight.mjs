@@ -43,13 +43,12 @@ const supabase = createClient(url, key, { auth: { persistSession: false, autoRef
 
 const { data: row, error } = await supabase
   .from("listed_sites")
-  .select("host, owner_verified, spotlight_started_at, spotlight_until")
+  .select("host, spotlight_started_at, spotlight_until")
   .eq("host", host)
   .eq("is_active", true)
   .maybeSingle();
 if (error) { console.error("✗ Read failed:", error.message); process.exit(1); }
 if (!row) { console.error(`✗ No active listing for ${host}.`); process.exit(1); }
-if (!row.owner_verified) { console.error(`✗ ${host} isn't owner-verified — Spotlight is for verified listings only.`); process.exit(1); }
 
 const now = Date.now();
 const end = row.spotlight_until ? Date.parse(row.spotlight_until) : 0;

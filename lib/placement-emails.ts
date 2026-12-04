@@ -2,7 +2,7 @@ import "server-only";
 
 import { sendEmail } from "@/lib/email";
 import { siteConfig } from "@/lib/config";
-import { SPOTLIGHT } from "@/lib/spotlight";
+import { SPOTLIGHT, type SpotlightPlan } from "@/lib/spotlight";
 import { SPONSOR } from "@/lib/sponsor";
 import { notifyAdmin } from "@/lib/admin-log";
 
@@ -44,8 +44,9 @@ export async function alertOwner(subject: string, text: string, kind: "info" | "
 
 export function sendSpotlightConfirmation(
   to: string | null | undefined,
-  p: { name: string; host: string; start: string; until: string; queued: boolean; extended: boolean },
+  p: { name: string; host: string; plan?: SpotlightPlan; start: string; until: string; queued: boolean; extended: boolean },
 ) {
+  const boost = p.plan === "boost";
   const when = p.queued
     ? `All ${SPOTLIGHT.slots} Spotlight slots were taken, so your run is booked for the first free one:\n  Starts: ${day(p.start)}\n  Ends:   ${day(p.until)}`
     : p.extended
@@ -53,12 +54,18 @@ export function sendSpotlightConfirmation(
       : `${p.name} is in the Spotlight now, until ${day(p.until)}.`;
   return send(
     to,
-    p.queued ? `Your Spotlight for ${p.name} is booked` : `Your Spotlight for ${p.name} is live`,
-    `Thanks for booking a Spotlight on ${siteConfig.name}.
+    p.queued ? `Your ${boost ? "Launch boost" : "Spotlight"} for ${p.name} is booked` : `Your ${boost ? "Launch boost" : "Spotlight"} for ${p.name} is live`,
+    `Thanks for booking a ${boost ? "Launch boost" : "Spotlight"} on ${siteConfig.name}.
 
 ${when}
 
-Where it shows: the Spotlight lane at the top of the directory, ${p.name}'s category page and the homepage — labelled "Sponsored". It never changes anyone's rank.
+Where it shows: the Spotlight lane at the top of the directory, ${p.name}'s category page and the homepage — labelled "Sponsored". It never changes anyone's rank.${
+      boost
+        ? `
+
+Launch boost extras: ${p.name} is featured in the Monday emails during your run (labelled "Sponsored"), and we'll post about it from RealRank on X.`
+        : ""
+    }
 
 See the visits it sends, as they come in:
 ${siteConfig.url}/listed/${p.host}/edit

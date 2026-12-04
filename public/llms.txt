@@ -12,7 +12,7 @@
 
 - Verified, not estimated: numbers come straight from each site's Google Search Console. Tools like SimilarWeb, Ahrefs and Semrush model traffic from panels and keyword data, which is often far off for small sites.
 - Read-only: RealRank requests one Google scope (webmasters.readonly). It cannot change settings, submit URLs or write anything.
-- Earned, not bought: rank comes only from verified clicks. Paid placements (Spotlight, Sponsor) are always labelled "Sponsored" and never change anyone's rank.
+- Earned, not bought: rank comes only from verified clicks. Paid placements (Spotlight, Launch boost, Sponsor) are always labelled "Sponsored" and never change anyone's rank, add a verified mark, or carry a followed link.
 - Free: listing a project, connecting Search Console, the leaderboard and every tool are free.
 - Earned links: every site verified through Search Console gets a followed link from its public RealRank profile; owner-verified directory listings get one too. Paid placements never do.
 - Refreshed daily from Search Console (which itself reports clicks with a 2 to 3 day delay).
@@ -30,7 +30,7 @@ Momentum compares a site's last 7 days of organic clicks against the prior 21 da
 - [Fastest-growing websites](https://www.realrank.lol/best/fastest-growing): The live list, plus monthly snapshots (for example /best/fastest-growing/2026-10).
 - [Weekly movers](https://www.realrank.lol/movers): Biggest climbers and newcomers.
 - [RealRank Index](https://www.realrank.lol/stats): Aggregate organic-traffic benchmark across verified sites.
-- [Pricing](https://www.realrank.lol/pricing): What is free, and the two labelled paid placements.
+- [Pricing](https://www.realrank.lol/pricing): What is free, and the labelled paid placements.
 - [Connect Search Console](https://www.realrank.lol/login): Claim a verified rank (read-only Google access).
 
 ## Free tools (no login)

@@ -5,7 +5,9 @@ import type { Listing } from "@/lib/listed";
  * Spotlight — RealRank's paid placement, built around the core rule: money buys
  * labelled visibility, never a rank, a "verified" mark, or a followed link.
  *
- *  - Owner-verified listings only (the owner proved the site is theirs).
+ *  - Open to every listed project. Verification is separate and earned (the
+ *    badge or Search Console): it brings the checkmark and the followed link,
+ *    and money never buys either.
  *  - A separate, labelled lane on the directory pages; never inserted into the
  *    ranked leaderboard and never touching anyone's momentum score.
  *  - Outbound links in the lane are rel="sponsored".
@@ -20,11 +22,31 @@ export const SPOTLIGHT = {
   slots: 3,
 } as const;
 
+/**
+ * Launch boost: a Spotlight run plus a labelled feature in the Monday emails
+ * and a post from RealRank's X account. Same slots, same rules.
+ */
+export const LAUNCH_BOOST = {
+  price: "$49",
+  days: SPOTLIGHT.days,
+  extras: ["Featured in the Monday emails, labelled “Sponsored”", "A post about it from RealRank on X"],
+} as const;
+
+export type SpotlightPlan = "spotlight" | "boost";
+
+export function planName(plan: SpotlightPlan): string {
+  return plan === "boost" ? "Launch boost" : "Spotlight";
+}
+
+export function planPrice(plan: SpotlightPlan): string {
+  return plan === "boost" ? LAUNCH_BOOST.price : SPOTLIGHT.price;
+}
+
 const DAY_MS = 86_400_000;
 
 /** A booked run: live now, or queued to start when a slot frees up. */
 function windowOf(l: Listing): { start: number; end: number } | null {
-  if (!l.ownerVerified || !l.spotlightUntil) return null;
+  if (!l.spotlightUntil) return null;
   const end = Date.parse(l.spotlightUntil);
   const start = l.spotlightStartedAt ? Date.parse(l.spotlightStartedAt) : end - SPOTLIGHT.days * DAY_MS;
   return { start, end };
@@ -94,18 +116,20 @@ export function spotlightAvailability(listings: Listing[], now = Date.now()): {
 }
 
 /**
- * Checkout link for spotlighting `host` (a Dodo static payment link set in
- * SPOTLIGHT_CHECKOUT_URL). The host travels as metadata so the payment webhook
- * knows which listing to activate, and the buyer is returned to their listing.
- * Server-only (reads the environment); null when checkout isn't configured.
+ * Checkout link for spotlighting `host` (a Dodo static payment link:
+ * SPOTLIGHT_CHECKOUT_URL, or LAUNCH_BOOST_CHECKOUT_URL for the boost). The host
+ * and plan travel as metadata so the payment webhook knows what to activate,
+ * and the buyer is returned to their listing. Server-only (reads the
+ * environment); null when that checkout isn't configured.
  */
-export function spotlightCheckoutUrl(host: string): string | null {
-  const raw = process.env.SPOTLIGHT_CHECKOUT_URL?.trim();
+export function spotlightCheckoutUrl(host: string, plan: SpotlightPlan = "spotlight"): string | null {
+  const raw = (plan === "boost" ? process.env.LAUNCH_BOOST_CHECKOUT_URL : process.env.SPOTLIGHT_CHECKOUT_URL)?.trim();
   if (!raw || !/^https:\/\//.test(raw)) return null;
   try {
     const u = new URL(raw);
     u.searchParams.set("quantity", "1");
     u.searchParams.set("metadata_kind", "spotlight");
+    u.searchParams.set("metadata_plan", plan);
     u.searchParams.set("metadata_host", host);
     u.searchParams.set("redirect_url", `${siteConfig.url}/listed/${host}?spotlight=success`);
     return u.toString();

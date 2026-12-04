@@ -405,6 +405,7 @@ export interface Database {
           ends_at: string;
           refunded_at: string | null;
           created_at: string;
+          plan: string;
         };
         Insert: {
           payment_id: string;
@@ -415,6 +416,7 @@ export interface Database {
           ends_at: string;
           refunded_at?: string | null;
           created_at?: string;
+          plan?: string;
         };
         Update: {
           payment_id?: string;
@@ -425,6 +427,7 @@ export interface Database {
           ends_at?: string;
           refunded_at?: string | null;
           created_at?: string;
+          plan?: string;
         };
         Relationships: [];
       };

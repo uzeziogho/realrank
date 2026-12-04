@@ -113,6 +113,7 @@ export async function getSetupCheck(): Promise<SetupItem[]> {
     ["sponsored_slots", "status", "20261115_paid_placements.sql"],
     ["webhook_events", "id", "20261116_webhook_log_and_notifications.sql"],
     ["admin_notifications", "id", "20261116_webhook_log_and_notifications.sql"],
+    ["spotlight_payments", "plan", "20261204_launch_boost.sql"],
   ];
   if (isSupabaseConfigured()) {
     try {
@@ -140,6 +141,7 @@ export async function getSetupCheck(): Promise<SetupItem[]> {
   items.push(
     { label: "DODO_WEBHOOK_SECRET is set", ok: env("DODO_WEBHOOK_SECRET"), fix: "Copy the signing secret from Dodo → Developer → Webhooks → your endpoint." },
     { label: "SPOTLIGHT_CHECKOUT_URL is set", ok: /^https:\/\//.test(process.env.SPOTLIGHT_CHECKOUT_URL?.trim() ?? ""), fix: "Full https:// payment link of the Spotlight product." },
+    { label: "LAUNCH_BOOST_CHECKOUT_URL is set", ok: /^https:\/\//.test(process.env.LAUNCH_BOOST_CHECKOUT_URL?.trim() ?? ""), fix: "Full https:// payment link of the $49 Launch boost product (one-time). Until it's set, only the $25 Spotlight is offered." },
     { label: "SPONSOR_CHECKOUT_URL is set", ok: /^https:\/\//.test(process.env.SPONSOR_CHECKOUT_URL?.trim() ?? ""), fix: "Full https:// payment link of the $49/month Sponsor subscription." },
     { label: "OWNER_EMAIL is set (alerts + admin access)", ok: env("OWNER_EMAIL"), fix: "Set it to the Google account email you sign in with." },
     {

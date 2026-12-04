@@ -180,7 +180,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: "Can I pay to rank higher on RealRank?",
-    a: "No. Rank comes only from verified clicks. RealRank sells two placements, a Spotlight at the top of the directory and a Sponsor row on the leaderboard, and both are always labelled Sponsored and never change anyone's rank.",
+    a: "No. Rank comes only from verified clicks. RealRank sells labelled placements: a Spotlight at the top of the directory (or a Launch boost, which adds the Monday emails and a post on X) and a Sponsor row on the leaderboard. All are labelled Sponsored and never change anyone's rank.",
   },
 ];
 

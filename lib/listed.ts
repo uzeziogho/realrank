@@ -8,7 +8,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { hostname } from "@/lib/utils";
 import { categories, siteConfig, PRICING_OPTIONS, PLATFORM_OPTIONS } from "@/lib/config";
 import { enrichListing } from "@/lib/listing-enrich";
-import { SPOTLIGHT, earliestSpotlightStart } from "@/lib/spotlight";
+import { SPOTLIGHT, earliestSpotlightStart, type SpotlightPlan } from "@/lib/spotlight";
 import type { ListedSite } from "@/lib/supabase/types";
 
 /**
@@ -770,6 +770,48 @@ export async function addBoardSiteToDirectory(input: {
 // Spotlight (paid, labelled directory placement) + periodic badge re-check
 // ---------------------------------------------------------------------------
 
+/** PostgREST / Postgres error for a column the database doesn't have yet. */
+function isMissingColumn(err: { code?: string; message?: string }): boolean {
+  return err.code === "PGRST204" || err.code === "42703" || /column .* does not exist|Could not find the .* column/i.test(err.message ?? "");
+}
+
+/**
+ * Launch boosts running now (the ones the Monday emails feature), newest
+ * first. Empty before the launch-boost migration or on any error.
+ */
+export async function getLiveBoosts(now = new Date()): Promise<{ host: string; name: string; tagline: string | null }[]> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    const supabase = createServiceClient();
+    const iso = now.toISOString();
+    const { data, error } = await supabase
+      .from("spotlight_payments")
+      .select("host, starts_at")
+      .eq("plan", "boost")
+      .is("refunded_at", null)
+      .lte("starts_at", iso)
+      .gt("ends_at", iso)
+      .order("starts_at", { ascending: false });
+    if (error) throw error;
+    const hosts = [...new Set((data ?? []).map((r) => r.host))];
+    if (hosts.length === 0) return [];
+    const { data: rows, error: lErr } = await supabase
+      .from("listed_sites")
+      .select("host, display_name, tagline")
+      .in("host", hosts)
+      .eq("is_active", true);
+    if (lErr) throw lErr;
+    const byHost = new Map((rows ?? []).map((r) => [r.host, r]));
+    return hosts
+      .map((h) => byHost.get(h))
+      .filter((r): r is NonNullable<typeof r> => Boolean(r))
+      .map((r) => ({ host: r.host, name: r.display_name, tagline: r.tagline }));
+  } catch (err) {
+    console.error("[listed] live boosts read failed:", err);
+    return [];
+  }
+}
+
 export type SpotlightActivation =
   | { ok: true; start: string; until: string; queued: boolean; alreadyApplied: boolean }
   /** permanent: retrying can never succeed (e.g. not owner-verified); otherwise transient. */
@@ -782,7 +824,9 @@ const SPOT_DAY_MS = 86_400_000;
  *
  *  - Idempotent per payment: the payment is recorded in spotlight_payments
  *    first (its id is the primary key), so a retried webhook changes nothing.
- *  - Owner-verified listings only — the same rule the checkout button enforces.
+ *  - Any active listing (verification is earned separately; money never buys it).
+ *  - The plan ("spotlight" or "boost") is recorded with the payment; the boost's
+ *    extras (Monday email feature, X post) read it from there.
  *  - Never more than SPOTLIGHT.slots live at once: when every slot is taken the
  *    run is queued to start at the first free slot (earliestSpotlightStart), so
  *    the buyer still gets their full run. Buying again while a run is live or
@@ -792,7 +836,7 @@ export async function activateSpotlight(
   host: string,
   paymentId: string | null,
   days: number,
-  opts: { customerEmail?: string | null } = {},
+  opts: { customerEmail?: string | null; plan?: SpotlightPlan } = {},
 ): Promise<SpotlightActivation> {
   if (!isSupabaseConfigured()) return { ok: false, error: "Database not configured.", permanent: false };
   const payId = paymentId || `manual-${Date.now()}`;
@@ -812,7 +856,6 @@ export async function activateSpotlight(
       .maybeSingle();
     if (error) throw error;
     if (!row) return { ok: false, error: `No active listing for ${host}.`, permanent: true };
-    if (!row.owner_verified) return { ok: false, error: `${host} isn't owner-verified.`, permanent: true };
 
     const now = Date.now();
     const currentEnd = row.spotlight_until ? Date.parse(row.spotlight_until) : 0;
@@ -827,7 +870,6 @@ export async function activateSpotlight(
         .from("listed_sites")
         .select("host, spotlight_started_at, spotlight_until")
         .eq("is_active", true)
-        .eq("owner_verified", true)
         .gt("spotlight_until", new Date(now).toISOString())
         .neq("host", host);
       if (oErr) throw oErr;
@@ -841,14 +883,20 @@ export async function activateSpotlight(
     const until = new Date(runStart + days * SPOT_DAY_MS).toISOString();
 
     // Record the payment first: the primary key makes a concurrent retry lose here.
-    const { error: insErr } = await supabase.from("spotlight_payments").insert({
+    const payment = {
       payment_id: payId,
       host,
       days,
       customer_email: opts.customerEmail ?? null,
       starts_at: new Date(runStart).toISOString(),
       ends_at: until,
-    });
+    };
+    let { error: insErr } = await supabase.from("spotlight_payments").insert({ ...payment, plan: opts.plan ?? "spotlight" });
+    if (insErr && isMissingColumn(insErr)) {
+      // Before the launch-boost migration: record the payment without its plan.
+      console.error("[listed] spotlight_payments.plan missing — run supabase/migrations/20261204_launch_boost.sql");
+      ({ error: insErr } = await supabase.from("spotlight_payments").insert(payment));
+    }
     if (insErr) {
       if ((insErr as { code?: string }).code === "23505") {
         return { ok: true, start: listingStart, until, queued: runStart > now, alreadyApplied: true };
@@ -940,12 +988,7 @@ export async function getStaleVerifiedHosts(limit: number): Promise<string[]> {
   }
 }
 
-/**
- * "deferred": the badge is gone but the listing has a paid Spotlight run (live
- * or queued), so it stays verified until the run ends — the buyer keeps what
- * they paid for — and is re-checked after.
- */
-export type BadgeRecheck = "kept" | "removed" | "deferred" | "unreachable" | "error";
+export type BadgeRecheck = "kept" | "removed" | "unreachable" | "error";
 
 /**
  * Re-check that an owner-verified listing still carries the RealRank badge, so
@@ -963,7 +1006,7 @@ export async function recheckBadge(host: string): Promise<BadgeRecheck> {
     // connected on the board. If it disconnects, fall back to the badge.
     const { data: row } = await supabase
       .from("listed_sites")
-      .select("status, spotlight_until")
+      .select("status")
       .eq("host", host)
       .maybeSingle();
     if (row?.status === GSC_VERIFIED) {
@@ -985,12 +1028,8 @@ export async function recheckBadge(host: string): Promise<BadgeRecheck> {
         .eq("host", host);
       return "kept";
     }
-    // Badge gone — but don't pull a paid Spotlight mid-run. Keep it verified
-    // until the run ends; the next check after that removes it.
-    if (row?.spotlight_until && Date.parse(row.spotlight_until) > Date.now()) {
-      await supabase.from("listed_sites").update({ badge_checked_at: nowIso }).eq("host", host);
-      return "deferred";
-    }
+    // Badge gone: the verified mark and followed link go with it. A paid
+    // Spotlight doesn't depend on verification, so it keeps running.
     const { error } = await supabase
       .from("listed_sites")
       .update({

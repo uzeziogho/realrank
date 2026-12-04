@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
       [SAMPLE_LINE, { ...SAMPLE_LINE, siteId: "sample-2", name: "Side Project", host: "side.dev", rank: null, prevRank: null }],
       unsub,
       new Date(),
+      [{ host: "example-launch.com", name: "Example Launch", tagline: "A Launch boost, shown as it appears on Mondays." }],
     );
   } else if (sp.get("sample") === "top") {
     html = await comebackHtml.top({ ...SAMPLE_LINE, rank: 1, nextUp: null, listed: true, growth: 0.92 }, 4, unsub);
