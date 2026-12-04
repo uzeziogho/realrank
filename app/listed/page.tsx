@@ -4,6 +4,7 @@ import { WeeklyActivity, joinedThisWeek } from "@/components/weekly-activity";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListingCard } from "@/components/listing-card";
+import { standingsByHost } from "@/lib/standings";
 import { BoardViews } from "@/components/board-views";
 import { DirectorySidebar } from "@/components/directory-sidebar";
 import { SpotlightLane } from "@/components/spotlight-lane";
@@ -77,6 +78,8 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   const { slotsLeft } = spotlightAvailability(all);
   const laneSpotlights = activeSpotlights(all).filter((l) => !active || l.category === active);
   const mover = board?.organic.find((s) => !s.pending) ?? null;
+  // Listings also verified on the board get a "#12 · +38%" chip.
+  const standings = standingsByHost(board?.organic);
 
   // Search → category → verified → added → sort. getListedSites() comes
   // verified-first; every sort here re-orders, and "Newest" is purely by date.
@@ -225,12 +228,14 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
                         {g.label}
                         <span className="tabular-nums text-muted-foreground/60">{g.items.length}</span>
                       </h2>
-                      <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+                      <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
                         {g.items.map((l) => (
                           <ListingCard
                             key={l.host}
                             listing={l}
                             visits={visits.get(l.host) ?? 0}
+                            standing={standings.get(l.host)}
+                            compact
                             priority={page === 1 && pageListings.indexOf(l) < 3}
                           />
                         ))}
@@ -239,9 +244,16 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
                   ))}
                 </div>
               ) : (
-                <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+                <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
                   {pageListings.map((l, i) => (
-                    <ListingCard key={l.host} listing={l} visits={visits.get(l.host) ?? 0} priority={page === 1 && i < 3} />
+                    <ListingCard
+                      key={l.host}
+                      listing={l}
+                      visits={visits.get(l.host) ?? 0}
+                      standing={standings.get(l.host)}
+                      compact
+                      priority={page === 1 && i < 3}
+                    />
                   ))}
                 </ul>
               )}
