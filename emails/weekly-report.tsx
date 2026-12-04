@@ -17,7 +17,7 @@ export interface WeeklyReportProps {
   /** Benchmark sentence per site id, e.g. "Growing faster than 72% of verified SaaS sites". */
   benchmarks?: Record<string, string>;
   /** The week's biggest Search Console opportunity for the lead site. */
-  opportunity?: { siteName: string; headline: string; detail: string; href: string } | null;
+  opportunity?: { siteName: string; headline: string; detail: string; titles?: string[]; href: string } | null;
   unsubscribeUrl: string;
 }
 
@@ -161,6 +161,21 @@ export function WeeklyReportEmail({
             {opportunity.headline}
           </Text>
           <Text style={{ margin: "6px 0 0", fontSize: 13, lineHeight: "20px", color: brand.muted }}>{opportunity.detail}</Text>
+          {opportunity.titles && opportunity.titles.length > 0 && (
+            <table cellPadding={0} cellSpacing={0} role="presentation" width="100%" style={{ marginTop: 8 }}>
+              <tbody>
+                {opportunity.titles.map((t) => (
+                  <tr key={t}>
+                    <td style={{ padding: "4px 0" }}>
+                      <div style={{ backgroundColor: "#f7f7f8", borderRadius: 8, padding: "8px 12px", fontSize: 14, fontWeight: 600, color: brand.ink }}>
+                        {t}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           <Text style={{ margin: "10px 0 0", fontSize: 13 }}>
             <Link href={opportunity.href} style={{ color: brand.green, fontWeight: 600, textDecoration: "none" }}>
               See all your opportunities →

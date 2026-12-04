@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Lightbulb, Users, ArrowRight, Loader2 } from "lucide-react";
 import { benchmarkFor, benchmarkText, opportunityText, topOpportunity } from "@/lib/insights";
+import { getTitleRewrite } from "@/lib/title-rewrites";
+import { CopyField } from "@/components/copy-field";
 import type { RankedSite } from "@/lib/types";
 
 /**
@@ -88,12 +90,31 @@ async function OpportunityCard({ userId, property, siteName }: { userId: string;
       </OpportunityShell>
     );
   }
+  // Under-clicked page-1 result: suggest titles (cached per site, search and week).
+  if (o.kind === "ctr") o.rewrite = await getTitleRewrite(userId, property, o);
   const t = opportunityText(o);
   return (
     <OpportunityShell>
       <p className="mt-1 text-xs text-muted-foreground">{siteName}</p>
       <p className="mt-2 font-medium">{t.headline}</p>
       <p className="mt-1 text-sm text-muted-foreground">{t.detail}</p>
+      {o.rewrite && (
+        <div className="mt-2">
+          {o.rewrite.titles.map((title) => (
+            <CopyField key={title} value={title} mono event="title_rewrite_copy" />
+          ))}
+          <p className="mt-3 text-xs font-medium text-muted-foreground">Meta description</p>
+          <CopyField value={o.rewrite.description} event="title_rewrite_copy" />
+          <p className="mt-3 text-xs text-muted-foreground">
+            {o.rewrite.why}{" "}
+            <a href={o.rewrite.page} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+              Open the page
+            </a>
+            . Suggestions are written by AI from your Search Console data and the page itself; check them before you
+            publish.
+          </p>
+        </div>
+      )}
     </OpportunityShell>
   );
 }

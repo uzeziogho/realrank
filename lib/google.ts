@@ -179,6 +179,36 @@ export async function fetchSearchAnalytics(
     .sort((a, b) => b.impressions - a.impressions);
 }
 
+/**
+ * The page that ranks best for one query (most impressions over the last
+ * `days`), for suggesting a better title for that exact page. Null if Search
+ * Console has no page for it.
+ */
+export async function fetchTopPageForQuery(
+  client: OAuth2Client,
+  siteUrl: string,
+  query: string,
+  days = 28,
+): Promise<string | null> {
+  const webmasters = google.webmasters({ version: "v3", auth: client });
+  const { startDate, endDate } = dateRange(days);
+  const res = await webmasters.searchanalytics.query({
+    siteUrl,
+    requestBody: {
+      startDate,
+      endDate,
+      dimensions: ["page"],
+      dimensionFilterGroups: [{ filters: [{ dimension: "query", operator: "equals", expression: query }] }],
+      searchType: "web",
+      dataState: "all",
+      rowLimit: 5,
+    },
+  });
+  const rows = (res.data.rows ?? []).sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0));
+  const page = rows[0]?.keys?.[0];
+  return page ? String(page) : null;
+}
+
 export interface SiteMetrics {
   clicks_7d: number;
   clicks_28d: number;

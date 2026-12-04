@@ -65,7 +65,12 @@ export default async function LeaksPage({
           </div>
         </div>
       ) : (
-        <LeaksPanel properties={properties} selected={selected!} leaks={leaks} />
+        <LeaksPanel
+          properties={properties}
+          selected={selected!}
+          leaks={leaks}
+          aiEnabled={Boolean(process.env.ANTHROPIC_API_KEY)}
+        />
       )}
     </DashFrame>
   );

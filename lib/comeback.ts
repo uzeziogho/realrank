@@ -11,6 +11,7 @@ import { SPOTLIGHT } from "@/lib/spotlight";
 import { siteSlug } from "@/lib/site";
 import { formatCompact, formatGrowth } from "@/lib/utils";
 import { benchmarkFor, benchmarkText, opportunityText, topOpportunity, type Benchmark, type Opportunity } from "@/lib/insights";
+import { getTitleRewrite } from "@/lib/title-rewrites";
 
 /**
  * Comeback emails — reasons to return after the first visit:
@@ -230,6 +231,8 @@ export function composeOwnerWeekly(lines: OwnerSiteLine[], unsub: string): { sub
           `This week's opportunity for ${lead.name}:`,
           opp.headline,
           opp.detail,
+          ...(opp.titles ?? []).map((t) => `  • ${t}`),
+          ...(opp.page ? [`Page: ${opp.page}`] : []),
           `More opportunities: ${url("/dashboard/leaks")}`,
           "",
         ]
@@ -473,7 +476,11 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
       // week's biggest opportunity. Only on real runs (it costs an API call).
       if (opts.opportunities) {
         const lead = lines.filter((l) => l.rank !== null).sort((a, b) => a.rank! - b.rank!)[0];
-        if (lead.property) lead.opportunity = await topOpportunity(userId, lead.property);
+        if (lead.property) {
+          lead.opportunity = await topOpportunity(userId, lead.property);
+          // Under-clicked page-1 result: add AI-suggested titles (cached for the week).
+          if (lead.opportunity?.kind === "ctr") lead.opportunity.rewrite = await getTitleRewrite(userId, lead.property, lead.opportunity);
+        }
       }
       const unsub = unsubFor(to);
       if (!unsub) continue;

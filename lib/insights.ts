@@ -3,6 +3,7 @@ import "server-only";
 import { getSearchLeaks, type LeakRow } from "@/lib/leaks";
 import { categoryLabel } from "@/lib/config";
 import type { RankedSite } from "@/lib/types";
+import type { TitleRewrite } from "@/lib/title-rewrites";
 
 /**
  * Two pieces of value only a verified board can give a site owner:
@@ -59,6 +60,8 @@ export interface Opportunity {
   expectedCtr: number;
   /** Extra clicks a month (28 days) if it's fixed. */
   clicks: number;
+  /** AI-suggested titles for the page, for under-clicked page-1 results. */
+  rewrite?: TitleRewrite | null;
 }
 
 function toOpportunity(kind: Opportunity["kind"], r: LeakRow): Opportunity {
@@ -92,9 +95,17 @@ export async function topOpportunity(userId: string, siteUrl: string): Promise<O
 
 const pct = (n: number) => `${(n * 100).toFixed(n < 0.1 ? 1 : 0).replace(/\.0$/, "")}%`;
 
-/** A headline and one concrete next step, in plain words. */
-export function opportunityText(o: Opportunity): { headline: string; detail: string } {
+/** A headline and one concrete next step, in plain words (plus suggested titles when we have them). */
+export function opportunityText(o: Opportunity): { headline: string; detail: string; titles?: string[]; page?: string } {
   const pos = Math.round(o.position);
+  if (o.kind === "ctr" && o.rewrite) {
+    return {
+      headline: `“${o.query}”: about ${o.clicks} more clicks a month from a better title`,
+      detail: `You rank around #${pos} for it and it was shown ${o.impressions.toLocaleString("en-US")} times in 28 days, but only ${pct(o.ctr)} clicked (about ${pct(o.expectedCtr)} is usual there). ${o.rewrite.currentTitle ? `The current title is “${o.rewrite.currentTitle}”. ` : ""}Try one of these:`,
+      titles: o.rewrite.titles,
+      page: o.rewrite.page,
+    };
+  }
   if (o.kind === "ctr") {
     return {
       headline: `“${o.query}”: about ${o.clicks} more clicks a month from a better title`,

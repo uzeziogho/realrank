@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MousePointerClick, Target, TrendingDown, ListOrdered } from "lucide-react";
 import { cn, formatCompact, hostname } from "@/lib/utils";
 import type { LeakRow, SearchLeaks } from "@/lib/leaks";
+import { SuggestTitlesRow } from "@/components/dashboard/suggest-titles-row";
 
 /** Format a 0–1 ratio as a percentage with one decimal (e.g. 2.3%). */
 function pct(ratio: number): string {
@@ -12,10 +13,13 @@ export function LeaksPanel({
   properties,
   selected,
   leaks,
+  aiEnabled = false,
 }: {
   properties: string[];
   selected: string;
   leaks: SearchLeaks | null;
+  /** Show "Suggest titles" on click-through leaks (needs the AI key on the server). */
+  aiEnabled?: boolean;
 }) {
   return (
     <div className="space-y-8">
@@ -88,6 +92,7 @@ export function LeaksPanel({
             title="Click-through leaks"
             subtitle="You rank on page 1 but earn far fewer clicks than the position usually gets — usually a weak title or meta description. Fix the snippet to recover the clicks."
             rows={leaks.ctrLeaks}
+            suggestFor={aiEnabled ? selected : undefined}
             emptyLabel="No significant click-through leaks — your page-1 snippets are pulling their weight."
             opportunityLabel="Recoverable"
           />
@@ -130,6 +135,7 @@ function LeakTable({
   rows,
   emptyLabel,
   opportunityLabel,
+  suggestFor,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -137,6 +143,8 @@ function LeakTable({
   rows: LeakRow[];
   emptyLabel: string;
   opportunityLabel: string;
+  /** Property to suggest titles for; adds a button per row when set. */
+  suggestFor?: string;
 }) {
   return (
     <div>
@@ -161,11 +169,13 @@ function LeakTable({
                 <th className="px-4 py-3 text-right font-medium">CTR</th>
                 <th className="px-4 py-3 text-right font-medium">Pos.</th>
                 <th className="px-4 py-3 text-right font-medium">{opportunityLabel}</th>
+                {suggestFor && <th className="px-4 py-3 text-right font-medium">Fix</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map((r) => (
-                <tr key={r.key} className="hover:bg-accent/40">
+              {rows.map((r) => {
+                const cells = (
+                  <>
                   <td className="max-w-[16rem] truncate px-4 py-3 font-medium text-foreground" title={r.key}>
                     {r.key}
                   </td>
@@ -184,8 +194,18 @@ function LeakTable({
                   <td className="px-4 py-3 text-right font-semibold tabular-nums text-primary">
                     +{formatCompact(r.opportunityClicks)}
                   </td>
-                </tr>
-              ))}
+                  </>
+                );
+                return suggestFor ? (
+                  <SuggestTitlesRow key={r.key} property={suggestFor} query={r.key} colSpan={7}>
+                    {cells}
+                  </SuggestTitlesRow>
+                ) : (
+                  <tr key={r.key} className="hover:bg-accent/40">
+                    {cells}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
