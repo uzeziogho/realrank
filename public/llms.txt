@@ -14,6 +14,7 @@
 - Read-only: RealRank requests one Google scope (webmasters.readonly). It cannot change settings, submit URLs or write anything.
 - Earned, not bought: rank comes only from verified clicks. Paid placements (Spotlight, Sponsor) are always labelled "Sponsored" and never change anyone's rank.
 - Free: listing a project, connecting Search Console, the leaderboard and every tool are free.
+- Earned links: every site verified through Search Console gets a followed link from its public RealRank profile; owner-verified directory listings get one too. Paid placements never do.
 - Refreshed daily from Search Console (which itself reports clicks with a 2 to 3 day delay).
 
 ## How the ranking works

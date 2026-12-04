@@ -99,7 +99,9 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
           {site.description && <p className="mt-2 text-sm text-muted-foreground">{site.description}</p>}
         </div>
         <Button asChild variant="outline">
-          <a href={siteHref(site.siteUrl)} target="_blank" rel="noopener nofollow">
+          {/* Followed on purpose: every profile here is a site whose owner proved it
+              with Search Console, so the link is earned, never bought. */}
+          <a href={siteHref(site.siteUrl)} target="_blank" rel="noopener">
             Visit site <ExternalLink className="size-4" />
           </a>
         </Button>
