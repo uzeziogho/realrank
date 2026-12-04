@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LeaksPanel } from "@/components/dashboard/leaks-panel";
 import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 import { getSearchLeaks } from "@/lib/leaks";
+import { titleRewritesEnabled } from "@/lib/title-rewrites";
 import { listUserProperties } from "@/lib/gsc-server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getOptionalUser, isOwner } from "@/lib/auth";
@@ -69,7 +70,7 @@ export default async function LeaksPage({
           properties={properties}
           selected={selected!}
           leaks={leaks}
-          aiEnabled={Boolean(process.env.ANTHROPIC_API_KEY)}
+          aiEnabled={titleRewritesEnabled()}
         />
       )}
     </DashFrame>

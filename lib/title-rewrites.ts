@@ -13,7 +13,7 @@ import { fetchTopPageForQuery } from "@/lib/google";
  * the page Search Console says ranks for the search, read its current title and
  * meta description, and ask Claude for three better titles and a description.
  *
- * Off without ANTHROPIC_API_KEY (returns null). Results are cached for a week
+ * Off unless TITLE_REWRITES_ENABLED=true and ANTHROPIC_API_KEY is set (returns null). Results are cached for a week
  * per property + search, so dashboard reloads and the Monday email reuse them.
  */
 
@@ -169,8 +169,13 @@ function weekKey(d = new Date()): string {
 }
 
 /** Suggested titles for one under-clicked search, or null. Never throws. */
+/** Paused by default (AI cost); switch on with TITLE_REWRITES_ENABLED=true. */
+export function titleRewritesEnabled(): boolean {
+  return process.env.TITLE_REWRITES_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+}
+
 export async function getTitleRewrite(userId: string, property: string, input: RewriteInput): Promise<TitleRewrite | null> {
-  if (!process.env.ANTHROPIC_API_KEY?.trim()) return null;
+  if (!titleRewritesEnabled()) return null;
   try {
     // Cached per site + search + week; the day-to-day numbers ride along but aren't part of the key.
     const cached = unstable_cache(
