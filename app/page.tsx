@@ -7,11 +7,10 @@ import { JustListed } from "@/components/just-listed";
 import { SpotlightLane } from "@/components/spotlight-lane";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
 import { getLeaderboardData, getOutboundClicks } from "@/lib/data";
-import { siteSlug } from "@/lib/site";
 import { getListedSites } from "@/lib/listed";
 import { BadgeMarquee } from "@/components/badge-marquee";
 import { siteConfig } from "@/lib/config";
-import { cn, formatCompact, formatGrowth, timeAgo } from "@/lib/utils";
+import { cn, formatCompact, timeAgo } from "@/lib/utils";
 
 // How many freshly-listed projects to preview under the board (verified-owner
 // listings sort first, so the head of the list is the highest-trust slice).
@@ -154,52 +153,65 @@ interface HeroStat {
   value: string;
   label: string;
   href: string;
-  /** Colour the value as growth. */
-  growth?: boolean;
 }
 
+/** Verified sites read as proof only once the board is this big; below it, the number undersells. */
+const BOARD_PROOF_FLOOR = 100;
+/** Visits sent below this say little. */
+const VISITS_PROOF_FLOOR = 100;
+
 /**
- * The four hero numbers, best first: how big the verified board is, who's
- * winning this week, what listing has done for makers, and how big the
- * directory is. A number that would read as weak (no mover yet, a handful of
- * visits, an empty directory) is left out rather than shown. (Founding spots
- * live in the pill above, so they're not repeated here.)
+ * The hero numbers that make a maker want to list, biggest first: how big the
+ * directory is, and the visits it has sent listed projects (the proof that
+ * listing works). Verified sites join once the board is big enough to read as
+ * proof. Weak numbers are left out rather than shown, and nothing here repeats
+ * the leaderboard right below it.
  */
 function heroStats(
   data: Awaited<ReturnType<typeof getLeaderboardData>>,
   listedCount: number,
   visits: Map<string, number>,
 ): HeroStat[] {
-  const ranked = data.organic.filter((s) => !s.pending);
-  const mover = ranked.reduce<(typeof ranked)[number] | null>((best, s) => (!best || s.growthRate > best.growthRate ? s : best), null);
+  const ranked = data.organic.filter((s) => !s.pending).length;
   const sent = [...visits.values()].reduce((a, b) => a + b, 0);
-  const out: HeroStat[] = [{ value: formatCompact(ranked.length), label: "verified sites ranked", href: "/leaderboard" }];
-  if (mover && mover.growthRate > 0) {
-    out.push({ value: formatGrowth(mover.growthRate), label: `${mover.displayName} · top mover this week`, href: `/site/${siteSlug(mover.siteUrl)}`, growth: true });
-  }
-  if (sent >= 100) out.push({ value: formatCompact(sent), label: "visits sent to listed projects", href: "/listed" });
+  const out: HeroStat[] = [];
   if (listedCount > 0) out.push({ value: formatCompact(listedCount), label: "projects in the directory", href: "/listed" });
-  return out.slice(0, 4);
+  if (sent >= VISITS_PROOF_FLOOR) out.push({ value: formatCompact(sent), label: "visits sent to listed projects", href: "/listed" });
+  if (ranked >= BOARD_PROOF_FLOOR) out.push({ value: formatCompact(ranked), label: "verified sites ranked", href: "/leaderboard" });
+  return out;
 }
 
 function HeroStats({ stats, updated }: { stats: HeroStat[]; updated: string | null }) {
+  if (stats.length === 0) return null;
+  const when = updated ? timeAgo(updated) : "daily";
   return (
     <div className="w-full max-w-2xl">
-      <ul className={cn("grid grid-cols-2 gap-2", stats.length >= 4 ? "sm:grid-cols-4" : stats.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      {/* Phones: one line, so the board starts higher on the screen. */}
+      <p className="text-sm text-muted-foreground sm:hidden">
+        {stats.map((s, i) => (
+          <span key={s.label}>
+            {i > 0 && " · "}
+            <Link href={s.href} className="hover:text-foreground">
+              <span className="font-semibold tabular-nums text-foreground">{s.value}</span> {s.label}
+            </Link>
+          </span>
+        ))}
+      </p>
+      <ul className={cn("hidden gap-2 sm:grid", stats.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {stats.map((s) => (
           <li key={s.label} className="min-w-0">
             <Link
               href={s.href}
               className="flex h-full flex-col rounded-xl border border-border bg-card/80 px-3 py-2.5 transition-colors hover:border-primary/40"
             >
-              <span className={cn("text-xl font-bold tabular-nums tracking-tight", s.growth && "text-success")}>{s.value}</span>
+              <span className="text-xl font-bold tabular-nums tracking-tight">{s.value}</span>
               <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">{s.label}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Live from verified Search Console data · updated {updated ? timeAgo(updated) : "daily"} ·{" "}
+      <p className="mt-2 hidden text-xs text-muted-foreground sm:block">
+        Live from {siteConfig.name} · updated {when} ·{" "}
         <Link href="/stats" className="font-medium text-primary hover:underline">
           more stats
         </Link>
