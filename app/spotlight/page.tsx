@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { SiteFavicon } from "@/components/site-favicon";
 import { TrackedLink } from "@/components/tracked-link";
 import { getListedSites, normalizeHost, type Listing } from "@/lib/listed";
-import { SPOTLIGHT, LAUNCH_BOOST, activeSpotlights, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
+import { PlanCompare } from "@/components/plan-compare";
+import { SPOTLIGHT, LAUNCH_BOOST, recommendedPlan, activeSpotlights, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { siteConfig } from "@/lib/config";
 import { getActiveSites } from "@/lib/data";
 import { hostname } from "@/lib/utils";
@@ -239,6 +240,8 @@ function ListingResult({
   const checkout = spotlightCheckoutUrl(listing.host);
   const boostCheckout = spotlightCheckoutUrl(listing.host, "boost");
   const when = nextOpens ? `from ${shortDate(nextOpens)}` : "today";
+  // New projects are nudged toward the Launch boost, established ones toward Spotlight.
+  const rec = recommendedPlan(listing.createdAt);
   return (
     <Result tone="primary" icon={<Sparkles className="size-5 text-primary" />} title="Ready to book">
       {head}
@@ -254,30 +257,31 @@ function ListingResult({
         You&apos;ll come back to your listing page with a confirmation.
       </p>
       {checkout || boostCheckout ? (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {checkout && (
-            <PlanOption
-              name="Spotlight"
-              price={SPOTLIGHT.price}
-              points={[`Top of the directory, ${listing.category ? "its category page" : "category pages"} and the homepage`, `${SPOTLIGHT.days} days, labelled "Sponsored"`]}
-            >
-              <Button asChild variant="outline" className="w-full">
-                <TrackedLink event="spotlight_checkout_click" label={listing.host} href={checkout}>
-                  Pay {SPOTLIGHT.price} &amp; book {when}
-                </TrackedLink>
-              </Button>
-            </PlanOption>
-          )}
-          {boostCheckout && (
-            <PlanOption name="Launch boost" price={LAUNCH_BOOST.price} highlighted points={["Everything in Spotlight", ...LAUNCH_BOOST.extras]}>
-              <Button asChild className="w-full">
-                <TrackedLink event="boost_checkout_click" label={listing.host} href={boostCheckout}>
-                  Pay {LAUNCH_BOOST.price} &amp; boost {when}
-                </TrackedLink>
-              </Button>
-            </PlanOption>
-          )}
-        </div>
+        <PlanCompare
+          className="mt-5"
+          recommended={rec}
+          recommendedLabel={rec === "boost" ? "Recommended: new project" : "Recommended: established project"}
+          ctas={{
+            ...(checkout && {
+              spotlight: (
+                <Button asChild variant={rec === "spotlight" ? "default" : "outline"} className="w-full">
+                  <TrackedLink event="spotlight_checkout_click" label={listing.host} href={checkout}>
+                    Pay {SPOTLIGHT.price} &amp; book {when}
+                  </TrackedLink>
+                </Button>
+              ),
+            }),
+            ...(boostCheckout && {
+              boost: (
+                <Button asChild variant={rec === "boost" ? "default" : "outline"} className="w-full">
+                  <TrackedLink event="boost_checkout_click" label={listing.host} href={boostCheckout}>
+                    Pay {LAUNCH_BOOST.price} &amp; boost {when}
+                  </TrackedLink>
+                </Button>
+              ),
+            }),
+          }}
+        />
       ) : (
         <Button asChild size="lg" variant="outline" className="mt-4 w-full sm:w-auto">
           <TrackedLink
@@ -299,35 +303,6 @@ function ListingResult({
         </p>
       )}
     </Result>
-  );
-}
-
-function PlanOption({
-  name,
-  price,
-  points,
-  highlighted = false,
-  children,
-}: {
-  name: string;
-  price: string;
-  points: readonly string[];
-  highlighted?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`flex flex-col rounded-lg border bg-card p-4 ${highlighted ? "border-primary/50 ring-1 ring-primary/30" : "border-border"}`}>
-      <p className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold text-foreground">{name}</span>
-        <span className="text-lg font-bold text-foreground">{price}</span>
-      </p>
-      <ul className="mt-2 flex flex-1 flex-col gap-1 text-xs">
-        {points.map((p) => (
-          <li key={p}>· {p}</li>
-        ))}
-      </ul>
-      <div className="mt-3">{children}</div>
-    </div>
   );
 }
 

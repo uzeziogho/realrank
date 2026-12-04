@@ -13,7 +13,7 @@ import { VisitsChain } from "@/components/visits-chain";
 import { VerifyListing } from "@/components/verify-listing";
 import { ShareListing } from "@/components/share-listing";
 import { TrackedLink } from "@/components/tracked-link";
-import { SPOTLIGHT, LAUNCH_BOOST, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
+import { SPOTLIGHT, LAUNCH_BOOST, recommendedPlan, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { ListingCard } from "@/components/listing-card";
 import { getListingByHost, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
@@ -76,6 +76,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
   const canBook = !spotlightLive && !spotlightQueued;
   const checkout = canBook ? spotlightCheckoutUrl(listing.host) : null;
   const boostCheckout = canBook ? spotlightCheckoutUrl(listing.host, "boost") : null;
+  const rec = recommendedPlan(listing.createdAt);
   const visits = visitsMap.get(listing.host) ?? 0;
   const sameCategory = listing.category
     ? allListings.filter((l) => l.host !== listing.host && l.category === listing.category)
@@ -293,9 +294,13 @@ export default async function ListingProfilePage({ params }: { params: Params })
               </>
             ) : (
               <>
-                {SPOTLIGHT.days} days at the top of the directory, its category and the homepage for {SPOTLIGHT.price}, or{" "}
-                {LAUNCH_BOOST.price} with the Launch boost (adds the Monday emails and a post on X). Labelled
+                {SPOTLIGHT.price} for {SPOTLIGHT.days} days at the top of the directory, its category and the homepage.
+                Launching? The {LAUNCH_BOOST.price} Launch boost adds our Monday emails and a post on X. Labelled
                 &ldquo;Sponsored&rdquo;, never affects rank.{" "}
+                <Link href="/pricing#compare" className="text-primary hover:underline">
+                  Compare
+                </Link>
+                .{" "}
                 {nextOpens
                   ? `All ${SPOTLIGHT.slots} slots are taken; book now and it starts ${shortDate(nextOpens)}.`
                   : `${slotsLeft} of ${SPOTLIGHT.slots} slots open.`}
@@ -306,14 +311,14 @@ export default async function ListingProfilePage({ params }: { params: Params })
             checkout || boostCheckout ? (
               <div className="flex shrink-0 flex-wrap gap-2">
                 {checkout && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button asChild size="sm" variant={rec === "spotlight" ? "default" : "outline"}>
                     <TrackedLink event="spotlight_checkout_click" label={listing.host} href={checkout}>
                       Spotlight {SPOTLIGHT.price}
                     </TrackedLink>
                   </Button>
                 )}
                 {boostCheckout && (
-                  <Button asChild size="sm">
+                  <Button asChild size="sm" variant={rec === "boost" ? "default" : "outline"}>
                     <TrackedLink event="boost_checkout_click" label={listing.host} href={boostCheckout}>
                       Launch boost {LAUNCH_BOOST.price}
                     </TrackedLink>

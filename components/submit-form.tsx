@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/copy-field";
 import { VerifyListing } from "@/components/verify-listing";
 import { ShareListing } from "@/components/share-listing";
+import { PlanCompare } from "@/components/plan-compare";
 import {
   categories,
   siteConfig,
@@ -416,39 +417,33 @@ function SpotlightOfferCard({ host, name, offer }: { host: string; name: string;
         {offer && offer.joinedThisWeek > 1
           ? `${offer.joinedThisWeek} projects joined the directory in the last 7 days, so a new listing slides down fast. `
           : "New listings slide down the directory as others join. "}
-        A Spotlight keeps {name} at the top of the directory, its category page and the homepage for{" "}
-        {OFFER ? `${OFFER.days} days` : "a week"}.
+        Keep {name} at the top of the directory, its category page and the homepage for{" "}
+        {OFFER ? `${OFFER.days} days` : "a week"}. Launching now? The Launch boost puts it in our emails and on X too.
       </p>
-      <div className={cn("mt-4 grid gap-3", boostHref && OFFER && "sm:grid-cols-2")}>
-        <div className="flex flex-col rounded-lg border border-border bg-card p-4">
-          <p className="flex items-baseline justify-between">
-            <span className="font-medium">Spotlight</span>
-            {OFFER && <span className="text-lg font-bold">{OFFER.spotlight}</span>}
-          </p>
-          <p className="mt-1 flex-1 text-xs text-muted-foreground">A week at the top, with the clicks it sends you.</p>
-          <Button asChild variant={boostHref && OFFER ? "outline" : "default"} className="mt-3 w-full">
-            <a href={spotlightHref} onClick={() => track(offer?.spotlightUrl ? "spotlight_checkout_click" : "spotlight_click", "listed_success")}>
-              {offer?.spotlightUrl && OFFER ? `Pay ${OFFER.spotlight}` : "Book a Spotlight"}
-            </a>
-          </Button>
-        </div>
-        {boostHref && OFFER && (
-          <div className="flex flex-col rounded-lg border border-primary/50 bg-card p-4 ring-1 ring-primary/30">
-            <p className="flex items-baseline justify-between">
-              <span className="font-medium">Launch boost</span>
-              <span className="text-lg font-bold">{OFFER.boost}</span>
-            </p>
-            <p className="mt-1 flex-1 text-xs text-muted-foreground">
-              The Spotlight, plus a feature in the Monday emails and a post from RealRank on X.
-            </p>
-            <Button asChild className="mt-3 w-full">
-              <a href={boostHref} onClick={() => track("boost_checkout_click", "listed_success")}>
-                Pay {OFFER.boost}
+      <PlanCompare
+        className="mt-5"
+        recommended="boost"
+        recommendedLabel="Recommended for new launches"
+        ctas={{
+          spotlight: (
+            <Button asChild variant={boostHref && OFFER ? "outline" : "default"} className="w-full">
+              <a href={spotlightHref} onClick={() => track(offer?.spotlightUrl ? "spotlight_checkout_click" : "spotlight_click", "listed_success")}>
+                {offer?.spotlightUrl && OFFER ? `Pay ${OFFER.spotlight}` : "Book a Spotlight"}
               </a>
             </Button>
-          </div>
-        )}
-      </div>
+          ),
+          ...(boostHref &&
+            OFFER && {
+              boost: (
+                <Button asChild className="w-full">
+                  <a href={boostHref} onClick={() => track("boost_checkout_click", "listed_success")}>
+                    Pay {OFFER.boost}
+                  </a>
+                </Button>
+              ),
+            }),
+        }}
+      />
       <p className="mt-3 text-xs text-muted-foreground">
         {start
           ? `All slots are taken right now: book today and it starts ${start}. `

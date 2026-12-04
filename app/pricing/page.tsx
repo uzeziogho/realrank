@@ -6,6 +6,7 @@ import { ConnectCTA } from "@/components/connect-cta";
 import { TrackedLink } from "@/components/tracked-link";
 import { siteConfig } from "@/lib/config";
 import { SPOTLIGHT, LAUNCH_BOOST } from "@/lib/spotlight";
+import { PlanCompare } from "@/components/plan-compare";
 import { SPONSOR } from "@/lib/sponsor";
 
 const SPONSOR_PRICE = SPONSOR.price;
@@ -82,11 +83,11 @@ export default function PricingPage() {
             "Labelled “Sponsored” — never affects rank",
             `Only ${SPOTLIGHT.slots} slots at a time`,
             "See the clicks it sent you afterwards",
-            `Launch boost, ${LAUNCH_BOOST.price}: adds the Monday emails and a post on X`,
+            `Launching? The ${LAUNCH_BOOST.price} Launch boost adds our Monday emails and a post on X`,
           ]}
           cta={
             <Button asChild size="lg" variant="outline" className="w-full">
-              <Link href="/spotlight">Book a Spotlight</Link>
+              <Link href="#compare">Compare the two plans</Link>
             </Button>
           }
         />
@@ -113,6 +114,30 @@ export default function PricingPage() {
           }
         />
       </div>
+
+      {/* Spotlight vs Launch boost: who each is for, and what's included. */}
+      <section id="compare" className="mt-12 scroll-mt-24">
+        <h2 className="text-center text-2xl font-semibold tracking-tight">Spotlight or Launch boost?</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted-foreground">
+          Both put your listing at the top of the directory for {SPOTLIGHT.days} days, labelled &ldquo;Sponsored&rdquo;.
+          The Launch boost also takes it beyond the site, to our emails and our X account.
+        </p>
+        <PlanCompare
+          className="mx-auto mt-6 max-w-3xl"
+          ctas={{
+            spotlight: (
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/spotlight">Book a Spotlight</Link>
+              </Button>
+            ),
+            boost: (
+              <Button asChild className="w-full">
+                <Link href="/spotlight">Book a Launch boost</Link>
+              </Button>
+            ),
+          }}
+        />
+      </section>
 
       {/* Coming soon: Archive (validation) — an optional add-on; ranking stays free. */}
       <Link

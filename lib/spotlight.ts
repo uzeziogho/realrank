@@ -34,6 +34,41 @@ export const LAUNCH_BOOST = {
 
 export type SpotlightPlan = "spotlight" | "boost";
 
+/**
+ * How the two plans are told apart, everywhere they're offered: who each is
+ * for, and a side-by-side list of what's included. One definition so the
+ * booking page, the "You're listed" screen and pricing always agree.
+ */
+export const PLAN_COPY: Record<SpotlightPlan, { name: string; price: string; bestFor: string; pitch: string }> = {
+  spotlight: {
+    name: "Spotlight",
+    price: SPOTLIGHT.price,
+    bestFor: "Best for a live project that wants steady visitors",
+    pitch: "A week at the top of the directory.",
+  },
+  boost: {
+    name: "Launch boost",
+    price: LAUNCH_BOOST.price,
+    bestFor: "Best for launch week, when you want something new noticed",
+    pitch: "The Spotlight, plus our emails and our X account.",
+  },
+};
+
+export const PLAN_FEATURES: { label: string; spotlight: boolean; boost: boolean }[] = [
+  { label: `Top of the directory, its category page and the homepage for ${SPOTLIGHT.days} days`, spotlight: true, boost: true },
+  { label: "A report of the clicks it sent you", spotlight: true, boost: true },
+  { label: "Featured in the Monday emails to site owners and makers", spotlight: false, boost: true },
+  { label: "A post about it from RealRank on X", spotlight: false, boost: true },
+];
+
+/** Listings this new are nudged toward the Launch boost; older ones toward Spotlight. */
+const LAUNCH_WINDOW_DAYS = 30;
+
+export function recommendedPlan(createdAt: string | null | undefined, now = Date.now()): SpotlightPlan {
+  if (!createdAt) return "boost";
+  return now - Date.parse(createdAt) <= LAUNCH_WINDOW_DAYS * DAY_MS ? "boost" : "spotlight";
+}
+
 export function planName(plan: SpotlightPlan): string {
   return plan === "boost" ? "Launch boost" : "Spotlight";
 }
