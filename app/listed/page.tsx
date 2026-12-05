@@ -12,13 +12,13 @@ import { Pagination } from "@/components/pagination";
 import { getListedSites } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
-import { categories, categoryLabel, siteConfig } from "@/lib/config";
+import { categories, categoryLabel, siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
 import { ADDED_FILTERS, addedCounts, addedWithin, groupByDate, parseAdded } from "@/lib/listing-dates";
 
 type SearchParams = Promise<{ category?: string; sort?: string; q?: string; verified?: string; page?: string; added?: string }>;
 
 /** Cards per page — 8 rows of 3 on desktop, short enough to scan on a phone. */
-const PAGE_SIZE = 24;
+const PAGE_SIZE = DIRECTORY_PAGE_SIZE;
 
 export async function generateMetadata({
   searchParams,

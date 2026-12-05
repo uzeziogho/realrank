@@ -10,7 +10,9 @@ export const maxDuration = 300;
 /**
  * Comeback emails (Vercel Cron, daily after the 06:00 refresh). Alerts go out
  * any day; the weekly owner and listing reports go out on Mondays. Sends
- * nothing until COMEBACK_EMAILS_ENABLED is "true" (see lib/comeback.ts).
+ * nothing until COMEBACK_EMAILS_ENABLED is "true" (see lib/comeback.ts). The
+ * one-time listing check-ins go out daily in batches once
+ * LISTING_CHECKIN_ENABLED is "true" too.
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -18,12 +20,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const report = await runComeback({ html: comebackHtml, opportunities: true });
-  const sent = report.sent.owner_weekly + report.sent.owner_alert + report.sent.listing_weekly;
+  const sent = report.sent.owner_weekly + report.sent.owner_alert + report.sent.listing_weekly + report.sent.listing_checkin;
   if (sent > 0 || report.failed > 0) {
     await notifyAdmin({
       kind: report.failed > 0 ? "warning" : "info",
       title: `Comeback emails: ${sent} sent${report.failed ? `, ${report.failed} failed` : ""}`,
-      body: `Weekly reports: ${report.sent.owner_weekly} · rank alerts: ${report.sent.owner_alert} · listing reports: ${report.sent.listing_weekly}`,
+      body: `Weekly reports: ${report.sent.owner_weekly} · rank alerts: ${report.sent.owner_alert} · listing reports: ${report.sent.listing_weekly} · listing check-ins: ${report.sent.listing_checkin} (${report.checkin.remaining} still due)`,
       link: "/admin/emails",
     });
   }

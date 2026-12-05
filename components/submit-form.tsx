@@ -216,7 +216,7 @@ export function SubmitForm() {
 
       {/* Email stays visible (optional): it's how a lister gets their link and
           verify steps, and the only way to reach them again. */}
-      <Field label="Email" hint="Optional — we'll send your permanent link and verify steps.">
+      <Field label="Email" hint="Optional — we'll send your permanent link, verify steps and occasional updates about your listing.">
         <input name="email" type="email" placeholder="you@company.com" className={inputClass} />
       </Field>
 

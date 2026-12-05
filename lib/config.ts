@@ -287,3 +287,6 @@ export const guideLinks: NavLink[] = [
  * that cuts both ways honestly. Counts come from getOutboundClicks (lib/data).
  */
 export const VISITS_FLOOR = 10;
+
+/** Listings per directory page (/listed). Shared so emails can say which page a listing is on. */
+export const DIRECTORY_PAGE_SIZE = 24;

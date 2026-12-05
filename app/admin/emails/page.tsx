@@ -18,6 +18,7 @@ const KIND_LABEL: Record<DraftKind, string> = {
   owner_weekly: "Weekly report (owner)",
   owner_alert: "Rank alert (owner)",
   listing_weekly: "Visits report (listing)",
+  listing_checkin: "One-time check-in (listing)",
 };
 
 async function recentSends() {
@@ -49,6 +50,8 @@ export default async function AdminEmailsPage() {
   ]);
   const totalSent = returns.rows.reduce((n, r) => n + r.sent, 0);
   const totalVisits = returns.rows.reduce((n, r) => n + r.visits, 0);
+  // Up to 5 drafts of each kind, so every email type can be read here.
+  const shown = (Object.keys(KIND_LABEL) as DraftKind[]).flatMap((k) => preview.drafts.filter((d) => d.kind === k).slice(0, 5));
   const counts = preview.drafts.reduce(
     (m, d) => ({ ...m, [d.kind]: (m[d.kind] ?? 0) + 1 }),
     {} as Partial<Record<DraftKind, number>>,
@@ -155,11 +158,46 @@ export default async function AdminEmailsPage() {
         </div>
       </section>
 
+      {/* The one-time listing check-in: switched on separately, sent in daily batches. */}
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold">One-time listing check-in</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          One email per lister, ever: their listing&apos;s visits and where it sits in the directory now, then the
+          Spotlight offer. Skips anyone who unsubscribed, listed in the last 7 days, already has a Spotlight, or got a
+          visits report this week. Plain text, replies come to you.
+        </p>
+        <div
+          className={cn(
+            "mt-4 rounded-xl border p-4 text-sm",
+            preview.checkin.enabled ? "border-success/30 bg-success/10" : "border-border bg-card",
+          )}
+        >
+          <p>
+            <span className="font-semibold tabular-nums">{preview.checkin.remaining}</span> addresses due one ·{" "}
+            {preview.checkin.daily} a day
+            {preview.checkin.remaining > 0 && (
+              <> · about {Math.ceil(preview.checkin.remaining / preview.checkin.daily)} days to reach everyone</>
+            )}
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            {preview.checkin.enabled ? (
+              <>Sending is on: the next batch goes out with tomorrow&apos;s 07:50 UTC run.</>
+            ) : (
+              <>
+                Off ({preview.checkin.reason}). Read the drafts below, then set <code>LISTING_CHECKIN_ENABLED=true</code>{" "}
+                in Vercel and redeploy. Optional: <code>LISTING_CHECKIN_DAILY</code> changes the batch size.
+              </>
+            )}
+          </p>
+        </div>
+      </section>
+
       <section className="mt-10">
         <h2 className="text-lg font-semibold">If Monday&apos;s run happened now</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {counts.owner_weekly ?? 0} weekly reports · {counts.owner_alert ?? 0} rank alerts ·{" "}
-          {counts.listing_weekly ?? 0} visits reports (listings with {LISTING_VISITS_FLOOR}+ visits this week)
+          {counts.listing_weekly ?? 0} visits reports (listings with {LISTING_VISITS_FLOOR}+ visits this week) ·{" "}
+          {counts.listing_checkin ?? 0} check-ins (the next batch)
           {preview.baselined > 0 && (
             <> · {preview.baselined} sites seen for the first time (their baseline is recorded on the first real run; no alert)</>
           )}
@@ -170,7 +208,7 @@ export default async function AdminEmailsPage() {
           </p>
         ) : (
           <div className="mt-4 flex flex-col gap-4">
-            {preview.drafts.slice(0, 15).map((d, i) => (
+            {shown.map((d, i) => (
               <details key={i} className="rounded-xl border border-border bg-card" open={i === 0}>
                 <summary className="cursor-pointer list-none p-4">
                   <span className="text-xs font-medium uppercase tracking-wide text-primary">{KIND_LABEL[d.kind]}</span>
@@ -192,8 +230,8 @@ export default async function AdminEmailsPage() {
                 </pre>
               </details>
             ))}
-            {preview.drafts.length > 15 && (
-              <p className="text-center text-xs text-muted-foreground">…and {preview.drafts.length - 15} more.</p>
+            {preview.drafts.length > shown.length && (
+              <p className="text-center text-xs text-muted-foreground">…and {preview.drafts.length - shown.length} more.</p>
             )}
           </div>
         )}

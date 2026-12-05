@@ -6,8 +6,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { emailConfig, sendEmail } from "@/lib/email";
 import { unsubUrl } from "@/lib/digest-email";
 import { attachSparklines, getActiveSites, getLeaderboardData, getOutboundClicks } from "@/lib/data";
-import { siteConfig } from "@/lib/config";
-import { SPOTLIGHT } from "@/lib/spotlight";
+import { siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
+import { SPOTLIGHT, LAUNCH_BOOST } from "@/lib/spotlight";
 import { siteSlug } from "@/lib/site";
 import { formatCompact, formatGrowth } from "@/lib/utils";
 import { benchmarkFor, benchmarkText, opportunityText, topOpportunity, type Benchmark, type Opportunity } from "@/lib/insights";
@@ -40,7 +40,26 @@ const ALERT_COOLDOWN_DAYS = 3;
 /** A listing report goes out only in weeks with at least this many visits. */
 export const LISTING_VISITS_FLOOR = 5;
 
-export type DraftKind = "owner_weekly" | "owner_alert" | "listing_weekly";
+export type DraftKind = "owner_weekly" | "owner_alert" | "listing_weekly" | "listing_checkin";
+
+/** Listing check-ins sent per day at most: keeps the domain's sending reputation safe. */
+const CHECKIN_DAILY_DEFAULT = 50;
+/** Listings newer than this saw the offer when they listed; they're skipped. */
+const CHECKIN_MIN_AGE_DAYS = 7;
+
+/**
+ * The one-time listing check-in: a note to people who listed a project,
+ * about their listing (visits sent, where it sits in the directory now) with
+ * the Spotlight offer second. Each address gets it once, ever. Off unless
+ * LISTING_CHECKIN_ENABLED is "true" (and the comeback emails are on).
+ */
+export function checkinStatus(): { enabled: boolean; reason: string | null; daily: number } {
+  const daily = Math.max(1, Math.min(500, Number(process.env.LISTING_CHECKIN_DAILY) || CHECKIN_DAILY_DEFAULT));
+  if (process.env.LISTING_CHECKIN_ENABLED?.trim() !== "true") return { enabled: false, reason: "LISTING_CHECKIN_ENABLED isn't \"true\"", daily };
+  const base = comebackStatus();
+  if (!base.enabled) return { enabled: false, reason: base.reason, daily };
+  return { enabled: true, reason: null, daily };
+}
 
 export interface Draft {
   kind: DraftKind;
@@ -64,6 +83,8 @@ export interface ComebackReport {
   /** Sites seen for the first time: baseline recorded, nothing sent. */
   baselined: number;
   drafts: Draft[];
+  /** Listing check-ins: addresses still due one, and how many go per day. */
+  checkin: { enabled: boolean; reason: string | null; remaining: number; daily: number };
 }
 
 // ── Return tracking ────────────────────────────────────────────────────────
@@ -77,6 +98,7 @@ export const EMAIL_SOURCES: Record<DraftKind, string> = {
   owner_weekly: "email-weekly",
   owner_alert: "email-alert",
   listing_weekly: "email-listing",
+  listing_checkin: "email-checkin",
 };
 
 const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -333,6 +355,62 @@ export function composeListingWeekly(items: ListingLine[], unsub: string, launch
   return { subject, text };
 }
 
+export interface CheckinLine {
+  host: string;
+  name: string;
+  listedAt: string;
+  /** All-time visits RealRank sent it. */
+  visits: number;
+  /** Page of the directory (newest first) it's on now. */
+  page: number;
+  verified: boolean;
+}
+
+/** The one-time check-in: their listing first, the offer second. Plain text, personal. */
+export function composeListingCheckin(
+  items: CheckinLine[],
+  ctx: { joinedThisWeek: number },
+  unsub: string,
+): { subject: string; text: string } {
+  const lead = items[0];
+  const subject =
+    lead.visits > 0
+      ? `${lead.name} on ${siteConfig.name}: ${formatCompact(lead.visits)} visit${lead.visits === 1 ? "" : "s"} so far`
+      : `${lead.name} on ${siteConfig.name}: a quick check-in`;
+  const where = (i: CheckinLine) =>
+    i.page <= 1 ? "It's on the first page of the directory." : `It's now on page ${i.page} of the directory.`;
+  const slid = items.some((i) => i.page > 1);
+  const blocks = items.map((i) =>
+    [
+      `${i.name} (${i.host})`,
+      `  Listed ${day(i.listedAt)} · ${i.visits > 0 ? `${formatCompact(i.visits)} visit${i.visits === 1 ? "" : "s"} sent so far` : "no visits sent yet"}`,
+      `  ${where(i)}`,
+      `  ${url(`/listed/${i.host}`)}`,
+      ...(!i.verified ? [`  Free: add the badge to get the verified checkmark and a followed link: ${url(`/listed/${i.host}#verify`)}`] : []),
+    ].join("\n"),
+  );
+  const text = [
+    "Hi,",
+    "",
+    `A quick check-in on your ${siteConfig.name} listing${items.length === 1 ? "" : "s"}. This is a one-off email, because you listed ${items.length === 1 ? "a project" : "projects"} with us.`,
+    "",
+    blocks.join("\n\n"),
+    "",
+    ...(slid && ctx.joinedThisWeek > 0
+      ? [`${ctx.joinedThisWeek} projects joined the directory in the last 7 days, so listings slide down fast.`, ""]
+      : []),
+    `To put ${lead.name} back at the top for ${SPOTLIGHT.days} days:`,
+    `  Spotlight, ${SPOTLIGHT.price}: the top of the directory, its category page and the homepage.`,
+    `  Launch boost, ${LAUNCH_BOOST.price}: the same, plus our Monday emails and a post on X. Best if you're relaunching.`,
+    `  Book: ${url(`/spotlight?host=${encodeURIComponent(lead.host)}`)}`,
+    "Both are labelled Sponsored and never affect anyone's rank.",
+    "",
+    "Questions? Just reply.",
+    footer(`You're getting this once because you listed a project on ${siteConfig.name}. You won't get another unless your listing starts getting regular visits.`, unsub),
+  ].join("\n");
+  return { subject, text };
+}
+
 // ── Running ────────────────────────────────────────────────────────────────
 
 /**
@@ -351,10 +429,11 @@ export async function runComeback(opts: { dryRun?: boolean; forceWeekly?: boolea
       skipped: `couldn't read the data: ${err instanceof Error ? err.message : String(err)}`,
       dryRun: opts.dryRun ?? false,
       weeklyRun: false,
-      sent: { owner_weekly: 0, owner_alert: 0, listing_weekly: 0 },
+      sent: { owner_weekly: 0, owner_alert: 0, listing_weekly: 0, listing_checkin: 0 },
       failed: 0,
       baselined: 0,
       drafts: [],
+      checkin: { ...checkinStatus(), remaining: 0 },
     };
   }
 }
@@ -369,10 +448,11 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
     skipped: null,
     dryRun,
     weeklyRun,
-    sent: { owner_weekly: 0, owner_alert: 0, listing_weekly: 0 },
+    sent: { owner_weekly: 0, owner_alert: 0, listing_weekly: 0, listing_checkin: 0 },
     failed: 0,
     baselined: 0,
     drafts: [],
+    checkin: { ...checkinStatus(), remaining: 0 },
   };
   if (!dryRun && !status.enabled) return { ...report, skipped: status.reason };
   if (!isSupabaseConfigured()) return { ...report, skipped: "Supabase isn't configured" };
@@ -394,7 +474,7 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
     fetchAll((from, to) =>
       supabase
         .from("listed_sites")
-        .select("host, display_name, submitter_email, owner_verified, spotlight_until, id")
+        .select("host, display_name, submitter_email, owner_verified, spotlight_until, created_at, id")
         .eq("is_active", true)
         .order("id")
         .range(from, to),
@@ -572,6 +652,7 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
   }
 
   // ── 3. Listing weekly report ────────────────────────────────────────────
+  const mailedToday = new Set<string>();
   if (weeklyRun) {
     const byEmail = new Map<string, ListingLine[]>();
     for (const l of listings) {
@@ -593,7 +674,67 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
       const unsub = unsubFor(to);
       if (!unsub) continue;
       items.sort((a, b) => b.week - a.week);
-      await deliver("listing_weekly", to, to, week, composeListingWeekly(items, unsub, launchesFor(items.map((i) => i.host))), unsub);
+      const ok = await deliver("listing_weekly", to, to, week, composeListingWeekly(items, unsub, launchesFor(items.map((i) => i.host))), unsub);
+      if (ok) mailedToday.add(to);
+    }
+  }
+
+  // ── 4. Listing check-in (once per address, ever) ──────────────────────
+  // Previews always compute it; real runs only when it's switched on.
+  if (dryRun || report.checkin.enabled) {
+    const nowMs = now.getTime();
+    const [already, recentWeekly] = await Promise.all([
+      fetchAll((from, to) => supabase.from("email_log").select("recipient, id").eq("kind", "listing_checkin").order("id").range(from, to)),
+      fetchAll((from, to) =>
+        supabase
+          .from("email_log")
+          .select("recipient, id")
+          .eq("kind", "listing_weekly")
+          .gte("sent_at", new Date(nowMs - 7 * DAY_MS).toISOString())
+          .order("id")
+          .range(from, to),
+      ),
+    ]);
+    const done = new Set(already.map((r) => r.recipient.trim().toLowerCase()));
+    // Heard from us in the last week (the visits report carries the offer too): not yet.
+    const recent = new Set(recentWeekly.map((r) => r.recipient.trim().toLowerCase()));
+
+    // Where each listing sits in the directory's default (newest-first) view.
+    const newestFirst = [...listings].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+    const pageOf = new Map(newestFirst.map((l, i) => [l.host, Math.floor(i / DIRECTORY_PAGE_SIZE) + 1]));
+    const joinedThisWeek = listings.filter((l) => nowMs - Date.parse(l.created_at) <= 7 * DAY_MS).length;
+
+    const byEmail = new Map<string, CheckinLine[]>();
+    for (const l of listings) {
+      const to = l.submitter_email?.trim().toLowerCase();
+      if (!to || unsubscribed.has(to) || done.has(to) || recent.has(to) || mailedToday.has(to) || weeklyEmails.has(to)) continue;
+      if (nowMs - Date.parse(l.created_at) < CHECKIN_MIN_AGE_DAYS * DAY_MS) continue;
+      if (l.spotlight_until && Date.parse(l.spotlight_until) > nowMs) continue; // already spotlighted or booked
+      const items = byEmail.get(to) ?? [];
+      items.push({
+        host: l.host,
+        name: l.display_name,
+        listedAt: l.created_at,
+        visits: visitsAll.get(l.host) ?? 0,
+        page: pageOf.get(l.host) ?? 1,
+        verified: l.owner_verified,
+      });
+      byEmail.set(to, items);
+    }
+    // Strongest story first: most visits sent, then the longest-listed.
+    const queue = [...byEmail.entries()]
+      .map(([to, items]) => {
+        items.sort((a, b) => b.visits - a.visits || (a.listedAt < b.listedAt ? -1 : 1));
+        return { to, items, visits: items.reduce((n, i) => n + i.visits, 0), oldest: items[items.length - 1].listedAt };
+      })
+      .sort((a, b) => b.visits - a.visits || (a.oldest < b.oldest ? -1 : 1));
+    report.checkin.remaining = queue.length;
+
+    for (const { to, items } of queue.slice(0, report.checkin.daily)) {
+      const unsub = unsubFor(to);
+      if (!unsub) continue;
+      const ok = await deliver("listing_checkin", to, to, "once", composeListingCheckin(items, { joinedThisWeek }, unsub), unsub);
+      if (ok && !dryRun) report.checkin.remaining--;
     }
   }
 
