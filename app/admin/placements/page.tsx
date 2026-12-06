@@ -142,6 +142,7 @@ export default async function PlacementsAdminPage() {
                         {s.payments.map((p) => (
                           <li key={p.payment_id}>
                             {p.plan === "boost" && <span className="mr-1 font-medium text-primary">Launch boost ·</span>}
+                            {p.payment_id.startsWith("rerun-") && <span className="mr-1 font-medium text-amber-600">Free re-run ·</span>}
                             {p.payment_id} · {p.days}d · {fmt(p.starts_at)} → {fmt(p.ends_at)}
                             {p.refunded_at && <span className="ml-1 font-medium text-danger">refunded {fmt(p.refunded_at)}</span>}
                           </li>

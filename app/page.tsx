@@ -126,6 +126,7 @@ export default async function HomePage() {
         <section className="border-t border-border/60">
           <div className="container py-10">
             <SpotlightLane
+              surface="home"
               spotlights={activeSpotlights(listed)}
               mover={data.organic.find((s) => !s.pending) ?? null}
               visits={outboundClicks}

@@ -179,6 +179,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
 
           {!q && all.length > 0 && (
             <SpotlightLane
+              surface={active ? "category" : "directory"}
               spotlights={laneSpotlights}
               mover={!active && !verified ? mover : null}
               visits={visits}

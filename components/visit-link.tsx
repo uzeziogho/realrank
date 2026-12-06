@@ -23,6 +23,8 @@ export function VisitLink({
   className,
   children,
   "aria-label": ariaLabel,
+  tabIndex,
+  "aria-hidden": ariaHidden,
 }: {
   href: string;
   host: string;
@@ -30,6 +32,8 @@ export function VisitLink({
   className?: string;
   children: ReactNode;
   "aria-label"?: string;
+  tabIndex?: number;
+  "aria-hidden"?: boolean;
 }) {
   return (
     <a
@@ -38,6 +42,8 @@ export function VisitLink({
       rel={rel}
       className={className}
       aria-label={ariaLabel}
+      tabIndex={tabIndex}
+      aria-hidden={ariaHidden}
       onClick={() => {
         track("outbound_click", host);
         countVisit(host);

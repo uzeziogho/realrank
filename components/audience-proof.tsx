@@ -1,32 +1,47 @@
-import { getSiteTrafficSeries, getOutboundClicks, getActiveSites } from "@/lib/data";
+import { getSiteTrafficSeries, getOutboundClicks, getActiveSites, getEventTotal } from "@/lib/data";
 import { getListedSites } from "@/lib/listed";
+import { countRecentRecipients } from "@/lib/comeback";
+import { lastSpotlightResult } from "@/lib/placements";
 import { formatCompact } from "@/lib/utils";
 
 /**
- * The numbers a buyer asks first — "who will see this?" — on the Spotlight and
- * Sponsor pages. All first-party: human visitors to RealRank (bots excluded),
- * visits RealRank sent to listed sites, and how many sites are on the board and
- * in the directory. Each figure shows only above its floor, so a quiet month
- * never undersells the page; with nothing above the floor, nothing renders.
+ * The numbers a buyer asks first ("who will see this?") on the Spotlight and
+ * Sponsor pages. All first-party and bots excluded:
+ *  - how often the Spotlight lane was seen (counted when it's on screen),
+ *    falling back to human visitors until that count has built up;
+ *  - visits RealRank sent to listed sites;
+ *  - projects listed by their founders (the audience a sponsor wants);
+ *  - founders RealRank emailed in the last 30 days;
+ *  - what the most recent Spotlight did, once there's one worth showing.
+ * Each figure shows only above its floor, so a quiet month never undersells the
+ * page; with nothing above the floor, nothing renders.
  */
 
-const FLOORS = { visitors: 500, visitsSent: 50, sites: 10 };
+const FLOORS = { laneViews: 500, visitors: 500, visitsSent: 50, sites: 10, emailed: 50, lastVisits: 15 };
 
 export async function AudienceProof({ className }: { className?: string }) {
-  const [series, sent, board, listed] = await Promise.all([
+  const [series, sent, board, listed, laneViews, emailed, last] = await Promise.all([
     getSiteTrafficSeries(30).catch(() => []),
     getOutboundClicks(30).catch(() => new Map<string, number>()),
     getActiveSites().catch(() => ({ sites: [], usingDummyData: false })),
     getListedSites().catch(() => []),
+    getEventTotal("lane_view", 30).catch(() => 0),
+    countRecentRecipients(30).catch(() => 0),
+    lastSpotlightResult().catch(() => null),
   ]);
   const visitors = series.reduce((n, d) => n + d.visitors, 0);
   const visitsSent = [...sent.values()].reduce((n, v) => n + v, 0);
   const sites = (board.usingDummyData ? 0 : board.sites.length) + listed.length;
 
   const stats = [
-    visitors >= FLOORS.visitors && { value: formatCompact(visitors), label: "visitors in the last 30 days" },
-    visitsSent >= FLOORS.visitsSent && { value: formatCompact(visitsSent), label: "visits sent to listed sites (30 days)" },
-    sites >= FLOORS.sites && { value: formatCompact(sites), label: "sites on the board and in the directory" },
+    laneViews >= FLOORS.laneViews
+      ? { value: formatCompact(laneViews), label: "times the Spotlight lane was seen (30 days)" }
+      : visitors >= FLOORS.visitors && { value: formatCompact(visitors), label: "visitors in the last 30 days" },
+    last && last.visits >= FLOORS.lastVisits
+      ? { value: formatCompact(last.visits), label: `visits the last Spotlight sent in ${last.days} days` }
+      : visitsSent >= FLOORS.visitsSent && { value: formatCompact(visitsSent), label: "visits sent to listed sites (30 days)" },
+    sites >= FLOORS.sites && { value: formatCompact(sites), label: "projects listed by their founders" },
+    emailed >= FLOORS.emailed && { value: formatCompact(emailed), label: "founders we emailed in the last 30 days" },
   ].filter(Boolean) as { value: string; label: string }[];
   if (stats.length === 0) return null;
 

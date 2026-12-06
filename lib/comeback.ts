@@ -743,6 +743,22 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
 
 // ── Returns ───────────────────────────────────────────────────────────────
 
+/** Distinct people RealRank emailed in the last `days` (any comeback email). 0 on error. */
+export async function countRecentRecipients(days = 30): Promise<number> {
+  if (!isSupabaseConfigured()) return 0;
+  try {
+    const supabase = createServiceClient();
+    const since = new Date(Date.now() - days * DAY_MS).toISOString();
+    const rows = await fetchAll((from, to) =>
+      supabase.from("email_log").select("recipient, id").gte("sent_at", since).order("id").range(from, to),
+    );
+    return new Set(rows.map((r) => r.recipient.trim().toLowerCase())).size;
+  } catch (err) {
+    console.error("[comeback] recipients count failed:", err);
+    return 0;
+  }
+}
+
 export interface EmailReturnRow {
   kind: DraftKind;
   source: string;

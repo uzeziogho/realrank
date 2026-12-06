@@ -69,17 +69,25 @@ Launch boost extras: ${p.name} is featured in the Monday emails during your run 
 
 See the visits it sends, as they come in:
 ${siteConfig.url}/listed/${p.host}/edit
+
+When it ends you'll get the results: how often it was seen and how many visits it sent. If it sends fewer than ${SPOTLIGHT.rerunFloor} visits, it runs again for free, automatically.
 ${signoff}`,
   );
 }
 
-export function sendSpotlightReminder(to: string | null | undefined, p: { name: string; host: string; until: string; visits: number }) {
+export function sendSpotlightReminder(
+  to: string | null | undefined,
+  p: { name: string; host: string; until: string; visits: number; shown?: number; pageViews?: number },
+) {
   return send(
     to,
     `Your Spotlight for ${p.name} ends ${day(p.until)}`,
     `A heads-up: ${p.name}'s Spotlight ends ${day(p.until)}.
 
-So far it has sent ${p.visits} visit${p.visits === 1 ? "" : "s"} to ${p.host} (counted on clicks from ${siteConfig.name}, tagged ?ref=${new URL(siteConfig.url).hostname}).
+So far:
+  Shown in the Spotlight lane: ${p.shown ?? 0} time${p.shown === 1 ? "" : "s"}
+  Views of its ${siteConfig.name} listing page: ${p.pageViews ?? 0}
+  Visits sent to ${p.host}: ${p.visits} (counted on clicks from ${siteConfig.name}, tagged ?ref=${new URL(siteConfig.url).hostname})
 
 Want to keep the spot? Another ${SPOTLIGHT.days} days is ${SPOTLIGHT.price} and starts the moment this run ends — no gap:
 ${siteConfig.url}/spotlight?host=${encodeURIComponent(p.host)}
@@ -91,8 +99,23 @@ ${signoff}`,
 
 export function sendSpotlightResults(
   to: string | null | undefined,
-  p: { name: string; host: string; days: number; during: number; before: number },
+  p: {
+    name: string;
+    host: string;
+    days: number;
+    during: number;
+    before: number;
+    shown?: number;
+    pageViews?: number;
+    /** Set when the run fell under the re-run floor and its free re-run was booked. */
+    rerun?: { start: string; until: string; queued: boolean } | null;
+  },
 ) {
+  const rerunText = p.rerun
+    ? `\n\nIt sent fewer than ${SPOTLIGHT.rerunFloor} visits, so as promised it runs again, free: ${
+        p.rerun.queued ? `your extra ${SPOTLIGHT.days} days start ${day(p.rerun.start)}, when a slot frees up` : `it's back in the Spotlight now`
+      }, until ${day(p.rerun.until)}. Nothing to do; we'll send the results after.`
+    : "";
   const change =
     p.before > 0
       ? `That's ${p.during >= p.before ? "up" : "down"} from ${p.before} in the ${p.days} days before it (${p.during >= p.before ? "+" : ""}${Math.round(((p.during - p.before) / p.before) * 100)}%).`
@@ -102,8 +125,10 @@ export function sendSpotlightResults(
     `Your Spotlight results for ${p.name}`,
     `${p.name}'s Spotlight has ended. Here's what it did, honestly counted:
 
-  Visits sent during the run (${p.days} days): ${p.during}
-  ${change}
+  Shown in the Spotlight lane: ${p.shown ?? 0} time${p.shown === 1 ? "" : "s"}
+  Views of its ${siteConfig.name} listing page: ${p.pageViews ?? 0}
+  Visits sent to ${p.host} during the run (${p.days} days): ${p.during}
+  ${change}${rerunText}
 
 These are clicks from ${siteConfig.name} to ${p.host} — they're tagged ?ref=${new URL(siteConfig.url).hostname}, so you can see the same visits in your own analytics.
 

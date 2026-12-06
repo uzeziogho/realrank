@@ -8,6 +8,7 @@ import { categoryLabel, VISITS_FLOOR } from "@/lib/config";
 import { formatCompact, cn } from "@/lib/utils";
 import type { Listing } from "@/lib/listed";
 import { formatGrowth, type Standing } from "@/lib/standings";
+import { ImpressionBeacon } from "@/components/impression-beacon";
 
 /**
  * A single directory listing ($0 tier). A browse-and-click card: a preview
@@ -59,8 +60,26 @@ export function ListingCard({
       )}
     >
       {/* The whole card links to the profile; the real links sit above on z-10,
-          and the focusable name link is the keyboard target. */}
-      <Link href={`/listed/${listing.host}`} aria-hidden tabIndex={-1} className="absolute inset-0 z-0" />
+          and the focusable name link is the keyboard target. A paid Spotlight
+          card opens the site itself (counted, rel="sponsored"): the buyer paid
+          for visitors, so a tap anywhere on the card should send one. */}
+      {sponsored ? (
+        <>
+          <VisitLink
+            href={listing.siteUrl}
+            host={listing.host}
+            rel="noopener sponsored"
+            aria-hidden
+            tabIndex={-1}
+            className="absolute inset-0 z-0"
+          >
+            <span className="sr-only">Visit {listing.displayName}</span>
+          </VisitLink>
+          <ImpressionBeacon event="spotlight_view" label={listing.host} />
+        </>
+      ) : (
+        <Link href={`/listed/${listing.host}`} aria-hidden tabIndex={-1} className="absolute inset-0 z-0" />
+      )}
 
       {/* Decorative: taps on the image fall through to the card link. */}
       <SitePreview

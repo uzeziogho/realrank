@@ -20,6 +20,12 @@ export const SPOTLIGHT = {
   price: "$25",
   days: 7,
   slots: 3,
+  /**
+   * The re-run promise: a paid run that sends fewer visits than this gets one
+   * more run free (once; a free re-run never earns another). Costs an unsold
+   * slot, not cash, and takes the risk out of a first booking.
+   */
+  rerunFloor: 10,
 } as const;
 
 /**
@@ -56,7 +62,8 @@ export const PLAN_COPY: Record<SpotlightPlan, { name: string; price: string; bes
 
 export const PLAN_FEATURES: { label: string; spotlight: boolean; boost: boolean }[] = [
   { label: `Top of the directory, its category page and the homepage for ${SPOTLIGHT.days} days`, spotlight: true, boost: true },
-  { label: "A report of the clicks it sent you", spotlight: true, boost: true },
+  { label: "A report of the views and visits it got you", spotlight: true, boost: true },
+  { label: `Fewer than ${SPOTLIGHT.rerunFloor} visits? It runs again, free`, spotlight: true, boost: true },
   { label: "Featured in the Monday emails to site owners and makers", spotlight: false, boost: true },
   { label: "A post about it from RealRank on X", spotlight: false, boost: true },
 ];

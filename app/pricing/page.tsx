@@ -186,7 +186,8 @@ export default function PricingPage() {
           {SPOTLIGHT.price}, labelled &ldquo;Sponsored&rdquo;. Any listed project can book it. The Launch boost (
           {LAUNCH_BOOST.price}) adds a labelled feature in the Monday emails and a post from {siteConfig.name} on X.
           There are only {SPOTLIGHT.slots} slots at a time — if they&apos;re all taken, your {SPOTLIGHT.days} days start at the
-          first free one — and afterwards you get an email with exactly how many clicks it sent you.{" "}
+          first free one — and afterwards you get an email with how many times it was seen and how many visits it sent you. If it sends
+          fewer than {SPOTLIGHT.rerunFloor} visits, it runs again for free.{" "}
           <Link href="/spotlight" className="text-primary hover:underline">Book a Spotlight</Link>.
         </Faq>
         <Faq q="How do sponsorships work?">

@@ -111,6 +111,7 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
 
       {listed.length > 0 && (
         <SpotlightLane
+          surface="category"
           spotlights={laneSpotlights}
           visits={visits}
           slotsLeft={slotsLeft}

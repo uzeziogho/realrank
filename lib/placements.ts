@@ -3,8 +3,9 @@ import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { LEADERBOARD_TAG, getHostClicksBetween } from "@/lib/data";
-import { LISTED_TAG } from "@/lib/listed";
+import { LEADERBOARD_TAG, getEventHitsBetween, getHostClicksBetween } from "@/lib/data";
+import { LISTED_TAG, activateSpotlight } from "@/lib/listed";
+import { SPOTLIGHT } from "@/lib/spotlight";
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
 import {
   alertOwner,
@@ -245,20 +246,44 @@ export async function applySubscriptionEvent(type: string, data: SubscriptionDat
 const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 /** The buyer to write to for a host: the latest non-refunded payment's email. */
-async function spotlightBuyer(supabase: ReturnType<typeof createServiceClient>, host: string): Promise<string | null> {
+/** The latest unrefunded payment behind a listing's Spotlight (its buyer and how it was paid). */
+async function latestSpotlightPayment(
+  supabase: ReturnType<typeof createServiceClient>,
+  host: string,
+): Promise<{ payment_id: string; customer_email: string | null } | null> {
   const { data } = await supabase
     .from("spotlight_payments")
-    .select("customer_email, refunded_at")
+    .select("payment_id, customer_email, refunded_at")
     .eq("host", host)
     .is("refunded_at", null)
     .order("created_at", { ascending: false })
     .limit(1);
-  return data?.[0]?.customer_email ?? null;
+  return data?.[0] ?? null;
+}
+
+async function spotlightBuyer(supabase: ReturnType<typeof createServiceClient>, host: string): Promise<string | null> {
+  return (await latestSpotlightPayment(supabase, host))?.customer_email ?? null;
+}
+
+/** A payment that was bought (not a comp, a hand-started run or a free re-run), so it qualifies for the re-run promise. */
+function isPaidPayment(paymentId: string): boolean {
+  return !/^(admin-|manual-|rerun-)/.test(paymentId);
+}
+
+/** Views a run got: times shown in the Spotlight lane, and views of the listing page. */
+async function spotlightViews(host: string, fromDay: string, toDay: string): Promise<{ shown: number; pageViews: number }> {
+  const [shown, pageViews] = await Promise.all([
+    getEventHitsBetween("spotlight_view", fromDay, toDay, host),
+    getEventHitsBetween("listing_view", fromDay, toDay, host),
+  ]);
+  return { shown, pageViews };
 }
 
 export interface SpotlightEmailRun {
   reminders: string[];
   results: string[];
+  /** Runs under the re-run floor that got their free re-run. */
+  reruns: string[];
   skippedNoEmail: string[];
 }
 
@@ -268,7 +293,7 @@ export interface SpotlightEmailRun {
  * for, so a run is never emailed twice and an extension gets its own pair.
  */
 export async function sendDueSpotlightEmails(): Promise<SpotlightEmailRun> {
-  const out: SpotlightEmailRun = { reminders: [], results: [], skippedNoEmail: [] };
+  const out: SpotlightEmailRun = { reminders: [], results: [], reruns: [], skippedNoEmail: [] };
   if (!isSupabaseConfigured()) return out;
   const supabase = createServiceClient();
   const now = Date.now();
@@ -288,8 +313,11 @@ export async function sendDueSpotlightEmails(): Promise<SpotlightEmailRun> {
       out.skippedNoEmail.push(l.host);
     } else {
       const start = l.spotlight_started_at ? Date.parse(l.spotlight_started_at) : now - 6 * DAY_MS;
-      const visits = await getHostClicksBetween(l.host, isoDay(start), isoDay(now));
-      await sendSpotlightReminder(to, { name: l.display_name, host: l.host, until: l.spotlight_until!, visits });
+      const [visits, views] = await Promise.all([
+        getHostClicksBetween(l.host, isoDay(start), isoDay(now)),
+        spotlightViews(l.host, isoDay(start), isoDay(now)),
+      ]);
+      await sendSpotlightReminder(to, { name: l.display_name, host: l.host, until: l.spotlight_until!, visits, ...views });
       out.reminders.push(l.host);
     }
     await supabase.from("listed_sites").update({ spotlight_reminded_for: l.spotlight_until }).eq("host", l.host);
@@ -306,21 +334,75 @@ export async function sendDueSpotlightEmails(): Promise<SpotlightEmailRun> {
     const start = Date.parse(l.spotlight_started_at);
     const end = Date.parse(l.spotlight_until!);
     if (end - start < DAY_MS) continue; // ended almost at once (e.g. refunded) — nothing to report
-    const to = await spotlightBuyer(supabase, l.host);
+    const payment = await latestSpotlightPayment(supabase, l.host);
+    const to = payment?.customer_email ?? null;
+    const days = Math.max(1, Math.round((end - start) / DAY_MS));
+    const [during, before, views] = await Promise.all([
+      getHostClicksBetween(l.host, isoDay(start), isoDay(end)),
+      getHostClicksBetween(l.host, isoDay(start - days * DAY_MS), isoDay(start - DAY_MS)),
+      spotlightViews(l.host, isoDay(start), isoDay(end)),
+    ]);
+    // The re-run promise: a paid run under the floor runs once more, free.
+    // Keyed on the paid payment, so it can only ever happen once per purchase.
+    let rerun: { start: string; until: string; queued: boolean } | null = null;
+    if (payment && isPaidPayment(payment.payment_id) && during < SPOTLIGHT.rerunFloor) {
+      const r = await activateSpotlight(l.host, `rerun-${payment.payment_id}`, SPOTLIGHT.days, { customerEmail: to, plan: "spotlight" });
+      if (r.ok) {
+        rerun = { start: r.start, until: r.until, queued: r.queued };
+        out.reruns.push(l.host);
+        if (!r.alreadyApplied) {
+          await alertOwner(
+            `Free Spotlight re-run: ${l.host}`,
+            `${l.display_name}'s Spotlight sent ${during} visit${during === 1 ? "" : "s"} (under the ${SPOTLIGHT.rerunFloor}-visit promise), so it runs again free${r.queued ? ` from ${r.start.slice(0, 10)}` : " now"} until ${r.until.slice(0, 10)}.`,
+            "info",
+          );
+        }
+      }
+    }
     if (!to) {
       out.skippedNoEmail.push(l.host);
     } else {
-      const days = Math.max(1, Math.round((end - start) / DAY_MS));
-      const [during, before] = await Promise.all([
-        getHostClicksBetween(l.host, isoDay(start), isoDay(end)),
-        getHostClicksBetween(l.host, isoDay(start - days * DAY_MS), isoDay(start - DAY_MS)),
-      ]);
-      await sendSpotlightResults(to, { name: l.display_name, host: l.host, days, during, before });
+      await sendSpotlightResults(to, { name: l.display_name, host: l.host, days, during, before, ...views, rerun });
       out.results.push(l.host);
     }
     await supabase.from("listed_sites").update({ spotlight_reported_for: l.spotlight_until }).eq("host", l.host);
   }
   return out;
+}
+
+/**
+ * The most recent finished Spotlight run (last 60 days) and what it did:
+ * visits sent and times shown. Shown on the booking pages as proof once it's
+ * worth showing; null otherwise.
+ */
+export async function lastSpotlightResult(): Promise<{ host: string; days: number; visits: number; shown: number } | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const supabase = createServiceClient();
+    const now = Date.now();
+    const { data } = await supabase
+      .from("spotlight_payments")
+      .select("host, starts_at, ends_at, refunded_at")
+      .is("refunded_at", null)
+      .lte("ends_at", iso(now))
+      .gt("ends_at", iso(now - 60 * DAY_MS))
+      .order("ends_at", { ascending: false })
+      .limit(5);
+    for (const r of data ?? []) {
+      const start = Date.parse(r.starts_at);
+      const end = Date.parse(r.ends_at);
+      if (end - start < DAY_MS) continue;
+      const [visits, shown] = await Promise.all([
+        getHostClicksBetween(r.host, isoDay(start), isoDay(end)),
+        getEventHitsBetween("spotlight_view", isoDay(start), isoDay(end), r.host),
+      ]);
+      return { host: r.host, days: Math.max(1, Math.round((end - start) / DAY_MS)), visits, shown };
+    }
+    return null;
+  } catch (err) {
+    console.error("[placements] last spotlight result failed:", err);
+    return null;
+  }
 }
 
 // ───────────────────────────────────────────────────────────────────────────

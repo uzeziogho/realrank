@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Sparkles, TrendingUp, Plus } from "lucide-react";
 import { ListingCard } from "@/components/listing-card";
+import { ImpressionBeacon } from "@/components/impression-beacon";
 import { SiteFavicon } from "@/components/site-favicon";
 import { SPOTLIGHT } from "@/lib/spotlight";
 import { siteSlug } from "@/lib/site";
@@ -25,8 +26,11 @@ export function SpotlightLane({
   mover,
   visits,
   slotsLeft,
+  surface,
   className,
 }: {
+  /** Where the lane is shown, for the "lane seen" count (home, directory, category). */
+  surface: "home" | "directory" | "category";
   spotlights: Listing[];
   mover?: RankedSite | null;
   visits?: Map<string, number>;
@@ -37,6 +41,7 @@ export function SpotlightLane({
 
   return (
     <section aria-labelledby="spotlight-heading" className={cn("flex flex-col gap-3", className)}>
+      <ImpressionBeacon event="lane_view" label={surface} />
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="spotlight-heading" className="inline-flex items-center gap-1.5 text-sm font-semibold">
           <Sparkles className="size-4 text-primary" /> Spotlight

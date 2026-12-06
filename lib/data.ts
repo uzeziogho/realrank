@@ -574,6 +574,33 @@ export async function getHostClicksBetween(host: string, fromDay: string, toDay:
   }
 }
 
+/**
+ * Hits of one named event (site_events) between two UTC days, inclusive;
+ * optionally for one label. Powers the per-Spotlight views in the results
+ * emails (spotlight_view, listing_view per host).
+ */
+export async function getEventHitsBetween(event: string, fromDay: string, toDay: string, label?: string): Promise<number> {
+  if (!isSupabaseConfigured()) return 0;
+  try {
+    const supabase = createServiceClient();
+    const rows = await fetchAll((from, to) => {
+      let q = supabase.from("site_events").select("hits, day, label").eq("event", event).gte("day", fromDay).lte("day", toDay);
+      if (label !== undefined) q = q.eq("label", label);
+      return q.order("day").order("label").range(from, to);
+    });
+    return rows.reduce((sum, r) => sum + Number(r.hits), 0);
+  } catch (err) {
+    console.error("[data] event hits read failed:", err);
+    return 0;
+  }
+}
+
+/** Hits of one named event over the last `days` days (all labels). */
+export async function getEventTotal(event: string, days: number): Promise<number> {
+  const now = Date.now();
+  return getEventHitsBetween(event, new Date(now - (days - 1) * 86_400_000).toISOString().slice(0, 10), new Date(now).toISOString().slice(0, 10));
+}
+
 export interface MoversData {
   /** Sites that gained rank since the previous refresh (largest gain first). */
   climbers: RankedSite[];

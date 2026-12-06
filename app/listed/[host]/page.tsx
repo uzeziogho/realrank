@@ -18,6 +18,7 @@ import { ListingCard } from "@/components/listing-card";
 import { getListingByHost, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
 import { SitePreview } from "@/components/site-preview";
+import { ImpressionBeacon } from "@/components/impression-beacon";
 import { standingsByHost, formatGrowth } from "@/lib/standings";
 import { formatCompact } from "@/lib/utils";
 import { categoryLabel, siteConfig, VISITS_FLOOR, PRICING_LABELS, PLATFORM_LABELS } from "@/lib/config";
@@ -121,6 +122,8 @@ export default async function ListingProfilePage({ params }: { params: Params })
   if (visits >= VISITS_FLOOR) facts.push({ label: "Visits sent", value: formatCompact(visits) });
   return (
     <div className="container max-w-3xl py-12">
+      {/* Views of this listing page: reported to Spotlight buyers alongside the visits sent. */}
+      <ImpressionBeacon event="listing_view" label={listing.host} onMount />
       <SoftwareApplicationJsonLd
         name={listing.displayName}
         description={listing.description}
