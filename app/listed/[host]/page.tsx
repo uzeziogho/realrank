@@ -262,7 +262,16 @@ export default async function ListingProfilePage({ params }: { params: Params })
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p>
             <span className="font-medium">Own {listing.host}?</span>{" "}
-            <span className="text-muted-foreground">Claim it to edit the description, pricing and details.</span>
+            <span className="text-muted-foreground">
+              Claim it to edit the description, pricing and details. Need help?{" "}
+              <a
+                href={`mailto:${siteConfig.email.support}?subject=${encodeURIComponent(`Listing: ${listing.host}`)}`}
+                className="text-primary hover:underline"
+              >
+                Contact support
+              </a>
+              .
+            </span>
           </p>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
             <Button asChild size="sm" variant="outline">

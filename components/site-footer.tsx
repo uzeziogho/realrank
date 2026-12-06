@@ -109,6 +109,16 @@ export function SiteFooter() {
                   Advertise or partner
                 </TrackedLink>
               </li>
+              <li>
+                <TrackedLink
+                  event="support_contact_click"
+                  label="footer"
+                  href={`mailto:${siteConfig.email.support}?subject=${encodeURIComponent(`${siteConfig.name} support`)}`}
+                  className="hover:text-foreground"
+                >
+                  Contact support
+                </TrackedLink>
+              </li>
               <li><Link href="/privacy" className="hover:text-foreground">Privacy</Link></li>
               <li><Link href="/terms" className="hover:text-foreground">Terms</Link></li>
             </ul>

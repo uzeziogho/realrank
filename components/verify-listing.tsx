@@ -71,6 +71,28 @@ export function VerifyListing({ host }: { host: string }) {
           {error && <p className="text-sm text-danger">{error}</p>}
         </div>
       )}
+
+      {/* Sites built in the browser (Base44, Lovable, Bolt, some Framer/Webflow
+          setups) add the badge with JavaScript, so it isn't in the HTML our
+          checker reads. Say how to fix that before they have to ask. */}
+      {!verified && (
+        <details className="mt-4 text-xs text-muted-foreground">
+          <summary className="cursor-pointer select-none hover:text-foreground">Badge added but not detected?</summary>
+          <p className="mt-2">
+            Our checker reads your homepage&apos;s HTML without running JavaScript. If your site is built in the browser
+            (for example Base44, Lovable or Bolt), put the badge in the page&apos;s static HTML, or ask your host to
+            prerender for our checker, which identifies itself as <code className="rounded bg-muted px-1">RealRankBot</code>.
+            Still stuck?{" "}
+            <a
+              href={`mailto:${siteConfig.email.support}?subject=${encodeURIComponent(`Badge check: ${host}`)}`}
+              className="text-primary hover:underline"
+            >
+              Email {siteConfig.email.support}
+            </a>
+            .
+          </p>
+        </details>
+      )}
     </div>
   );
 }
