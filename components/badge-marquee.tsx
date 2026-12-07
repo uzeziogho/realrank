@@ -267,6 +267,14 @@ const BADGES: Badge[] = [
     width: 160,
     height: 40,
   },
+  {
+    // The #v= fragment is domainrating.app's verification code: keep it exactly.
+    href: "https://domainrating.app/realrank.lol#v=f76f5ab382",
+    src: "https://domainrating.app/badge/realrank.lol.svg",
+    alt: "Domain Rating of realrank.lol",
+    width: 200,
+    height: 56,
+  },
 ];
 
 function BadgeGroup({
