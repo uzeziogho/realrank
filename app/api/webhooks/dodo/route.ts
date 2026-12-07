@@ -156,6 +156,8 @@ async function handle(req: Request, ctx: DeliveryContext): Promise<NextResponse>
     const host = typeof meta.host === "string" ? normalizeHost(meta.host) : null;
     const customerEmail = data.customer?.email ?? null;
     const plan: SpotlightPlan = meta.plan === "boost" ? "boost" : "spotlight";
+    // The visit's traffic source, carried through checkout (revenue attribution).
+    const source = typeof meta.source === "string" && meta.source.trim() ? meta.source.trim().slice(0, 64) : null;
     if (!host) {
       console.error("[dodo] spotlight payment without a valid host", paymentId);
       await alertOwner(
@@ -165,7 +167,7 @@ async function handle(req: Request, ctx: DeliveryContext): Promise<NextResponse>
       return NextResponse.json({ ok: true, needsManual: true });
     }
 
-    const result = await activateSpotlight(host, paymentId, SPOTLIGHT.days, { customerEmail, plan });
+    const result = await activateSpotlight(host, paymentId, SPOTLIGHT.days, { customerEmail, plan, source });
     if (!result.ok) {
       console.error("[dodo] spotlight activation failed", host, paymentId, result.error);
       ctx.error = result.error;

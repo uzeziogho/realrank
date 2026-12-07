@@ -16,7 +16,7 @@ import {
   PRICING_LABELS,
   PLATFORM_LABELS,
 } from "@/lib/config";
-import { track } from "@/lib/track";
+import { track, withSourceMeta } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 type Phase = "form" | "done";
@@ -427,7 +427,13 @@ function SpotlightOfferCard({ host, name, offer }: { host: string; name: string;
         ctas={{
           spotlight: (
             <Button asChild variant={boostHref && OFFER ? "outline" : "default"} className="w-full">
-              <a href={spotlightHref} onClick={() => track(offer?.spotlightUrl ? "spotlight_checkout_click" : "spotlight_click", "listed_success")}>
+              <a
+                href={spotlightHref}
+                onClick={(e) => {
+                  e.currentTarget.href = withSourceMeta(e.currentTarget.href);
+                  track(offer?.spotlightUrl ? "spotlight_checkout_click" : "spotlight_click", "listed_success");
+                }}
+              >
                 {offer?.spotlightUrl && OFFER ? `Pay ${OFFER.spotlight}` : "Book a Spotlight"}
               </a>
             </Button>
@@ -436,7 +442,13 @@ function SpotlightOfferCard({ host, name, offer }: { host: string; name: string;
             OFFER && {
               boost: (
                 <Button asChild className="w-full">
-                  <a href={boostHref} onClick={() => track("boost_checkout_click", "listed_success")}>
+                  <a
+                    href={boostHref}
+                    onClick={(e) => {
+                      e.currentTarget.href = withSourceMeta(e.currentTarget.href);
+                      track("boost_checkout_click", "listed_success");
+                    }}
+                  >
                     Pay {OFFER.boost}
                   </a>
                 </Button>

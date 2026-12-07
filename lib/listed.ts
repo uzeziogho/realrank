@@ -836,7 +836,7 @@ export async function activateSpotlight(
   host: string,
   paymentId: string | null,
   days: number,
-  opts: { customerEmail?: string | null; plan?: SpotlightPlan } = {},
+  opts: { customerEmail?: string | null; plan?: SpotlightPlan; source?: string | null } = {},
 ): Promise<SpotlightActivation> {
   if (!isSupabaseConfigured()) return { ok: false, error: "Database not configured.", permanent: false };
   const payId = paymentId || `manual-${Date.now()}`;
@@ -891,11 +891,14 @@ export async function activateSpotlight(
       starts_at: new Date(runStart).toISOString(),
       ends_at: until,
     };
-    let { error: insErr } = await supabase.from("spotlight_payments").insert({ ...payment, plan: opts.plan ?? "spotlight" });
+    let { error: insErr } = await supabase
+      .from("spotlight_payments")
+      .insert({ ...payment, plan: opts.plan ?? "spotlight", source: opts.source ?? null });
     if (insErr && isMissingColumn(insErr)) {
-      // Before the launch-boost migration: record the payment without its plan.
-      console.error("[listed] spotlight_payments.plan missing — run supabase/migrations/20261204_launch_boost.sql");
-      ({ error: insErr } = await supabase.from("spotlight_payments").insert(payment));
+      // Before the attribution migration: record it with the plan, without the source.
+      console.error("[listed] spotlight_payments.source missing — run supabase/migrations/20261207_revenue_attribution.sql");
+      ({ error: insErr } = await supabase.from("spotlight_payments").insert({ ...payment, plan: opts.plan ?? "spotlight" }));
+      if (insErr && isMissingColumn(insErr)) ({ error: insErr } = await supabase.from("spotlight_payments").insert(payment));
     }
     if (insErr) {
       if ((insErr as { code?: string }).code === "23505") {

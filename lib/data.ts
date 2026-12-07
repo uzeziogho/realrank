@@ -899,7 +899,9 @@ async function readEventRows(
       .range(from, from + EVENT_PAGE_SIZE - 1);
     if (error) throw error;
     const page = data ?? [];
-    out.push(...page.map((r) => ({ day: r.day, event: r.event, hits: Number(r.hits) })));
+    // Goal-by-source rows ("goal:<event>") double-count the feature events they
+    // mirror; they're read separately for revenue attribution.
+    out.push(...page.filter((r) => !r.event.startsWith("goal:")).map((r) => ({ day: r.day, event: r.event, hits: Number(r.hits) })));
     if (page.length < EVENT_PAGE_SIZE) return out;
   }
 }

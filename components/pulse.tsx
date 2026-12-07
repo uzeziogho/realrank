@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { deriveSource, isExternalReferrer } from "@/lib/traffic-source";
+import { rememberSessionSource, sessionSource } from "@/lib/track";
 
 /**
  * Fires the first-party traffic beacon on each page view (initial load and
@@ -18,6 +20,13 @@ export function Pulse() {
     // the visit (source / landing page / country / device). No PII.
     let payload = "{}";
     try {
+      // Remember where this visit came from (same rules as the server), so
+      // goals and payments later in the visit are credited to that source. A
+      // new campaign link or an arrival from another site starts a new source.
+      const utm = new URLSearchParams(window.location.search).get("utm_source") || "";
+      if (utm || isExternalReferrer(document.referrer) || sessionSource() === "unknown") {
+        rememberSessionSource(deriveSource(utm, document.referrer, navigator.userAgent, window.location.pathname));
+      }
       payload = JSON.stringify({
         path: window.location.pathname,
         ref: document.referrer || "",

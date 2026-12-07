@@ -370,6 +370,7 @@ export interface Database {
           last_event: string | null;
           last_event_at: string | null;
           created_at: string;
+          source: string | null;
         };
         Insert: {
           subscription_id: string;
@@ -381,6 +382,7 @@ export interface Database {
           last_event?: string | null;
           last_event_at?: string | null;
           created_at?: string;
+          source?: string | null;
         };
         Update: {
           subscription_id?: string;
@@ -392,6 +394,7 @@ export interface Database {
           last_event?: string | null;
           last_event_at?: string | null;
           created_at?: string;
+          source?: string | null;
         };
         Relationships: [];
       };
@@ -406,6 +409,7 @@ export interface Database {
           refunded_at: string | null;
           created_at: string;
           plan: string;
+          source: string | null;
         };
         Insert: {
           payment_id: string;
@@ -417,6 +421,7 @@ export interface Database {
           refunded_at?: string | null;
           created_at?: string;
           plan?: string;
+          source?: string | null;
         };
         Update: {
           payment_id?: string;
@@ -428,6 +433,7 @@ export interface Database {
           refunded_at?: string | null;
           created_at?: string;
           plan?: string;
+          source?: string | null;
         };
         Relationships: [];
       };

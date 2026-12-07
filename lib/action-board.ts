@@ -46,6 +46,19 @@ export interface SourceTrend {
   prev: number;
 }
 
+/** One source, DataFast-style: what it brought in over 30 days, and its trend this week. */
+export interface SourceRow {
+  label: string;
+  visits: number;
+  listings: number;
+  checkouts: number;
+  paid: number;
+  revenue: number;
+  /** Visits this week and last week. */
+  cur7: number;
+  prev7: number;
+}
+
 export interface Action {
   /** Higher first. */
   priority: number;
@@ -70,6 +83,16 @@ export interface ActionBoard {
   sources: SourceTrend[];
   /** Share of last 7 days' visits with no known source (the "Direct" rows). */
   unknownShare: number;
+  /** Revenue ÷ visitors over 30 days. */
+  revenuePerVisitor: number;
+  /** New listings ÷ visitors over 30 days. */
+  listingRate: number;
+  /** Visitors and revenue per day, last 30 days (oldest first). */
+  daily: { day: string; visitors: number; revenue: number }[];
+  /** Sources with visits, goals and revenue over 30 days. */
+  sourceRows: SourceRow[];
+  /** Revenue from payments made before source tracking existed (no source). */
+  unattributedRevenue: number;
   actions: Action[];
 }
 
@@ -80,7 +103,7 @@ async function paidBookings(supabase: ReturnType<typeof createServiceClient>, fr
   const rows = await fetchAll((a, b) =>
     supabase
       .from("spotlight_payments")
-      .select("payment_id, plan, refunded_at, created_at")
+      .select("payment_id, plan, refunded_at, created_at, source")
       .gte("created_at", new Date(from).toISOString())
       .lt("created_at", new Date(to).toISOString())
       .order("payment_id")
@@ -88,10 +111,12 @@ async function paidBookings(supabase: ReturnType<typeof createServiceClient>, fr
   );
   const paid = rows.filter((r) => !r.refunded_at && PAID(r.payment_id));
   const boosts = paid.filter((r) => r.plan === "boost").length;
+  const value = (r: { plan: string | null }) => (r.plan === "boost" ? dollars(LAUNCH_BOOST.price) : dollars(SPOTLIGHT.price));
   return {
     count: paid.length,
     boosts,
-    dollars: boosts * dollars(LAUNCH_BOOST.price) + (paid.length - boosts) * dollars(SPOTLIGHT.price),
+    dollars: sum(paid.map(value)),
+    rows: paid.map((r) => ({ day: r.created_at.slice(0, 10), source: (r as { source?: string | null }).source ?? null, value: value(r) })),
   };
 }
 
@@ -140,6 +165,11 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
     funnel: { laneViews: 0, bookingClicks: 0, checkoutClicks: 0, paid: 0, boosts: 0 },
     sources: [],
     unknownShare: 0,
+    revenuePerVisitor: 0,
+    listingRate: 0,
+    daily: [],
+    sourceRows: [],
+    unattributedRevenue: 0,
     actions: [],
   };
   if (!isSupabaseConfigured()) return empty;
@@ -151,7 +181,7 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
     const p7from = day(now - 13 * DAY_MS);
     const p7to = day(now - 7 * DAY_MS);
 
-    const [series, growth, revCur, revPrev, sent30, sent60, src7, srcPrev7, sponsors, setup, emailReturns, waiting, ...events] =
+    const [series, growth, revCur, revPrev, sent30, sent60, src7, srcPrev7, src30, goalRows, sponsors, setup, emailReturns, waiting, ...events] =
       await Promise.all([
         getSiteTrafficSeries(60),
         getGrowth(),
@@ -161,6 +191,18 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
         getOutboundClicks(60),
         sourcesBetween(supabase, d7, today),
         sourcesBetween(supabase, p7from, p7to),
+        sourcesBetween(supabase, d30, today),
+        fetchAll((a, b) =>
+          supabase
+            .from("site_events")
+            .select("event, label, hits, day")
+            .like("event", "goal:%")
+            .gte("day", d30)
+            .order("day")
+            .order("event")
+            .order("label")
+            .range(a, b),
+        ),
         supabase.from("sponsor_subscriptions").select("status, paid_through"),
         getSetupCheck(),
         getEmailReturns(30),
@@ -204,6 +246,42 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
     const total7 = sum([...src7.values()]);
     const unknown7 = sum([...src7.entries()].filter(([l]) => isDirect(l)).map(([, v]) => v));
     const unknownShare = total7 > 0 ? unknown7 / total7 : 0;
+
+    // ── Revenue-first views (as DataFast does): per day and per source ─────
+    const revenueByDay = new Map<string, number>();
+    for (const r of revCur.rows) revenueByDay.set(r.day, (revenueByDay.get(r.day) ?? 0) + r.value);
+    const daily = last.map((d) => ({ day: d.day, visitors: d.visitors, revenue: revenueByDay.get(d.day) ?? 0 }));
+
+    const rowsBySource = new Map<string, SourceRow>();
+    const row = (label: string) => {
+      let r = rowsBySource.get(label);
+      if (!r) {
+        r = { label, visits: 0, listings: 0, checkouts: 0, paid: 0, revenue: 0, cur7: src7.get(label) ?? 0, prev7: srcPrev7.get(label) ?? 0 };
+        rowsBySource.set(label, r);
+      }
+      return r;
+    };
+    for (const [label, hits] of src30) row(label).visits += hits;
+    for (const g of goalRows) {
+      const label = (g.label || "unknown").trim() || "unknown";
+      const hits = Number(g.hits);
+      if (g.event === "goal:listing_created") row(label).listings += hits;
+      else if (g.event.endsWith("_checkout_click")) row(label).checkouts += hits;
+    }
+    let unattributedRevenue = 0;
+    for (const r of revCur.rows) {
+      if (!r.source) {
+        unattributedRevenue += r.value;
+        continue;
+      }
+      const sr = row(r.source);
+      sr.paid += 1;
+      sr.revenue += r.value;
+    }
+    const sourceRows = [...rowsBySource.values()]
+      .filter((r) => r.visits > 0 || r.listings > 0 || r.checkouts > 0 || r.revenue > 0)
+      .sort((a, b) => b.revenue - a.revenue || b.listings - a.listings || b.visits - a.visits)
+      .slice(0, 15);
 
     // ── Actions ───────────────────────────────────────────────────────────
     const actions: Action[] = [];
@@ -270,8 +348,12 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
       }
     }
     // Rising and new sources: worth doing again. Falling ones: worth a look.
+    // A big source with 30 days of traffic and no conversion at all isn't worth "doing again".
+    const neverConverts = new Set(
+      sourceRows.filter((r) => r.visits >= 100 && r.listings === 0 && r.checkouts === 0 && r.revenue === 0).map((r) => r.label),
+    );
     const rising = sources
-      .filter((s) => !isDirect(s.label) && s.cur >= 10 && (s.prev === 0 || s.cur >= s.prev * 1.5))
+      .filter((s) => !isDirect(s.label) && !neverConverts.has(s.label) && s.cur >= 10 && (s.prev === 0 || s.cur >= s.prev * 1.5))
       .slice(0, 2);
     for (const s of rising) {
       actions.push({
@@ -292,6 +374,39 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
         kind: "watch",
         title: `${s.label} fell: ${s.cur} visits this week, down from ${s.prev}`,
         why: "Check the link still works and still points at RealRank. If it was a one-off post, plan the next one.",
+        href: "#sources",
+        cta: "See sources",
+      });
+    }
+    // Which sources convert (revenue-first): the best one deserves more effort,
+    // and a big one that never converts deserves a look.
+    const overallRate = visitors.cur > 0 ? listings.cur / visitors.cur : 0;
+    const converters = sourceRows
+      .filter((r) => !isDirect(r.label) && r.label !== "unknown" && r.visits >= 20 && (r.listings >= 3 || r.revenue > 0))
+      .map((r) => ({ r, rate: r.listings / r.visits }))
+      .sort((a, b) => b.r.revenue - a.r.revenue || b.rate - a.rate);
+    const best = converters[0];
+    if (best && (best.r.revenue > 0 || best.rate >= overallRate * 1.5)) {
+      actions.push({
+        // Revenue outranks traffic: a source that pays beats one that's merely rising.
+        priority: best.r.revenue > 0 ? 70 : 58,
+        kind: "grow",
+        title:
+          best.r.revenue > 0
+            ? `${best.r.label} brings paying customers: $${best.r.revenue} from ${best.r.visits} visits`
+            : `${best.r.label} converts best: ${best.r.listings} listings from ${best.r.visits} visits (${Math.round(best.rate * 100)}%)`,
+        why: "Visitors from here act, not just browse. Put more effort there this week: post again, update your listing on it, or ask for a feature.",
+        href: "#sources",
+        cta: "See sources",
+      });
+    }
+    const dud = sourceRows.find((r) => !isDirect(r.label) && r.label !== "unknown" && r.visits >= 100 && r.listings === 0 && r.checkouts === 0);
+    if (dud) {
+      actions.push({
+        priority: 45,
+        kind: "watch",
+        title: `${dud.label} sent ${dud.visits} visits and none of them converted`,
+        why: "Check where those visitors land (Landing pages, below) and whether that page asks them to list or book. If it's the wrong audience, spend your time elsewhere.",
         href: "#sources",
         cta: "See sources",
       });
@@ -354,6 +469,11 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
       funnel,
       sources: sources.slice(0, 10),
       unknownShare,
+      revenuePerVisitor: visitors.cur > 0 ? revCur.dollars / visitors.cur : 0,
+      listingRate: visitors.cur > 0 ? listings.cur / visitors.cur : 0,
+      daily,
+      sourceRows,
+      unattributedRevenue,
       actions: actions.slice(0, 5),
     };
   } catch (err) {

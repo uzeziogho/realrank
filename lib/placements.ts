@@ -142,7 +142,7 @@ export async function applySubscriptionEvent(type: string, data: SubscriptionDat
       if ((insErr as { code?: string }).code === "23505") return applySubscriptionEvent("subscription.renewed", data);
       throw insErr;
     }
-    const { error: bErr } = await supabase.from("sponsor_subscriptions").insert({
+    const billRow = {
       subscription_id: subId,
       slot_id: inserted.id,
       customer_email: email,
@@ -150,7 +150,13 @@ export async function applySubscriptionEvent(type: string, data: SubscriptionDat
       paid_through: iso(paidThrough),
       last_event: type,
       last_event_at: nowIso,
-    });
+    };
+    const source = typeof data.metadata?.source === "string" && data.metadata.source.trim() ? data.metadata.source.trim().slice(0, 64) : null;
+    let { error: bErr } = await supabase.from("sponsor_subscriptions").insert({ ...billRow, source });
+    // Before the attribution migration: record it without the source.
+    if (bErr && ((bErr as { code?: string }).code === "PGRST204" || (bErr as { code?: string }).code === "42703")) {
+      ({ error: bErr } = await supabase.from("sponsor_subscriptions").insert(billRow));
+    }
     if (bErr && (bErr as { code?: string }).code !== "23505") throw bErr;
 
     if (status === "created") {

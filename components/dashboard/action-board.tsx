@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Users, PlusCircle, DollarSign, MousePointerClick, AlertTriangle, TrendingUp, Eye, Wrench, Compass } from "lucide-react";
 import { StatTile } from "@/components/dash/stat-tile";
+import { VisitorsRevenueChart } from "@/components/dash/visitors-revenue-chart";
 import type { Action, ActionBoard as Board, Kpi } from "@/lib/action-board";
 import { cn, formatCompact } from "@/lib/utils";
 
@@ -28,6 +29,7 @@ export function ActionBoard({ board }: { board: Board }) {
           label="Visitors (30d)"
           value={formatCompact(board.visitors.cur)}
           sub="people, bots excluded"
+          spark={board.daily.map((d) => d.visitors)}
           delta={delta(board.visitors)}
           icon={<Users className="size-4" />}
         />
@@ -35,7 +37,7 @@ export function ActionBoard({ board }: { board: Board }) {
           color="blue"
           label="New listings (30d)"
           value={formatCompact(board.listings.cur)}
-          sub="top of the funnel"
+          sub={`${pct(board.listingRate)} of visitors list a project`}
           delta={delta(board.listings)}
           icon={<PlusCircle className="size-4" />}
         />
@@ -43,11 +45,9 @@ export function ActionBoard({ board }: { board: Board }) {
           color="amber"
           label="Revenue (30d)"
           value={`$${board.revenue.cur.toLocaleString("en-US")}`}
-          sub={
-            board.activeSponsors > 0
-              ? `+ $${board.sponsorMrr}/mo from ${board.activeSponsors} sponsor${board.activeSponsors === 1 ? "" : "s"}`
-              : "Spotlights + boosts, before fees"
-          }
+          sub={`$${board.revenuePerVisitor.toFixed(2)} per visitor${
+            board.activeSponsors > 0 ? ` · + $${board.sponsorMrr}/mo sponsors` : ""
+          }`}
           delta={delta(board.revenue)}
           icon={<DollarSign className="size-4" />}
         />
@@ -59,6 +59,17 @@ export function ActionBoard({ board }: { board: Board }) {
           delta={delta(board.visitsSent)}
           icon={<MousePointerClick className="size-4" />}
         />
+      </section>
+
+      <section>
+        <div className="mb-1 flex items-center gap-2">
+          <TrendingUp className="size-5 text-muted-foreground" />
+          <h3 className="text-lg font-semibold">Visitors and revenue · last 30 days</h3>
+        </div>
+        <p className="mb-4 text-sm text-muted-foreground">Revenue is paid Spotlights and Launch boosts, by the day they were paid.</p>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+          <VisitorsRevenueChart days={board.daily} />
+        </div>
       </section>
 
       <MoneyFunnelView board={board} />
@@ -185,44 +196,63 @@ function MoneyFunnelView({ board }: { board: Board }) {
   );
 }
 
+const pct = (r: number) => `${(r * 100).toFixed(r > 0 && r < 0.1 ? 1 : 0)}%`;
+
 function SourcesView({ board }: { board: Board }) {
+  const rows = board.sourceRows;
   return (
     <section id="sources" className="scroll-mt-24">
       <div className="mb-1 flex items-center gap-2">
         <Compass className="size-5 text-muted-foreground" />
-        <h3 className="text-lg font-semibold">Sources · this week vs last</h3>
+        <h3 className="text-lg font-semibold">Sources · what each one brings in</h3>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">
-        Visits per source, last 7 days against the 7 before. {Math.round(board.unknownShare * 100)}% of this week&apos;s
-        visits have no known source (the &ldquo;Direct&rdquo; rows); tag your links with <code>?utm_source=</code> to
-        name them.
+        Last 30 days, sorted by revenue. Listings, checkouts and revenue are credited to the source of the visit they
+        happened in. {pct(board.unknownShare)} of this week&apos;s visits have no known source (the &ldquo;Direct&rdquo;
+        rows); tag your links with <code>?utm_source=</code> to name them.
       </p>
-      {board.sources.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No visits recorded yet.</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[420px] text-sm">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 text-left font-medium">Source</th>
+                <th className="px-3 py-2 text-right font-medium">Visits</th>
+                <th className="px-3 py-2 text-right font-medium">Listings</th>
+                <th className="px-3 py-2 text-right font-medium">Checkouts</th>
+                <th className="px-3 py-2 text-right font-medium">Revenue</th>
+                <th className="px-3 py-2 text-right font-medium">$ / visit</th>
                 <th className="px-4 py-2 text-right font-medium">This week</th>
-                <th className="px-4 py-2 text-right font-medium">Last week</th>
-                <th className="px-4 py-2 text-right font-medium">Change</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {board.sources.map((s) => {
-                const change = s.prev === 0 ? (s.cur > 0 ? "new" : "—") : `${s.cur >= s.prev ? "+" : ""}${Math.round(((s.cur - s.prev) / s.prev) * 100)}%`;
-                const up = s.prev === 0 ? s.cur > 0 : s.cur > s.prev;
-                const down = s.prev > 0 && s.cur < s.prev;
+              {rows.map((s) => {
+                const change =
+                  s.prev7 === 0 ? (s.cur7 > 0 ? "new" : "—") : `${s.cur7 >= s.prev7 ? "+" : ""}${Math.round(((s.cur7 - s.prev7) / s.prev7) * 100)}%`;
+                const up = s.prev7 === 0 ? s.cur7 > 0 : s.cur7 > s.prev7;
+                const down = s.prev7 > 0 && s.cur7 < s.prev7;
                 return (
                   <tr key={s.label}>
-                    <td className="max-w-[16rem] truncate px-4 py-2" title={s.label}>
+                    <td className="max-w-[14rem] truncate px-4 py-2" title={s.label}>
                       {s.label}
                     </td>
-                    <td className="px-4 py-2 text-right tabular-nums">{s.cur}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{s.prev}</td>
-                    <td className={cn("px-4 py-2 text-right tabular-nums font-medium", up && "text-success", down && "text-danger")}>{change}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{s.visits.toLocaleString("en-US")}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {s.listings}
+                      {s.visits > 0 && s.listings > 0 && <span className="ml-1 text-xs text-muted-foreground">({pct(s.listings / s.visits)})</span>}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">{s.checkouts}</td>
+                    <td className={cn("px-3 py-2 text-right tabular-nums", s.revenue > 0 && "font-semibold")}>
+                      {s.revenue > 0 ? `$${s.revenue.toLocaleString("en-US")}` : "—"}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                      {s.revenue > 0 && s.visits > 0 ? `$${(s.revenue / s.visits).toFixed(2)}` : "—"}
+                    </td>
+                    <td className={cn("px-4 py-2 text-right tabular-nums", up && "text-success", down && "text-danger")}>
+                      {s.cur7} <span className="text-xs">({change})</span>
+                    </td>
                   </tr>
                 );
               })}
@@ -230,6 +260,11 @@ function SourcesView({ board }: { board: Board }) {
           </table>
         </div>
       )}
+      <p className="mt-2 text-xs text-muted-foreground">
+        Source tracking for listings, checkouts and payments started on Dec 7, 2026, so those columns fill in from then.
+        {board.unattributedRevenue > 0 && ` $${board.unattributedRevenue} of this month's revenue came before that and has no source.`}{" "}
+        Visits count once per visit; sponsor subscriptions are in Revenue (30d) above, not per source.
+      </p>
     </section>
   );
 }

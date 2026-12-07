@@ -1,7 +1,7 @@
 "use client";
 
 import type { AnchorHTMLAttributes } from "react";
-import { track } from "@/lib/track";
+import { track, withSourceMeta } from "@/lib/track";
 
 /**
  * A plain <a> that records a first-party analytics event on click. For links a
@@ -18,6 +18,8 @@ export function TrackedLink({
     <a
       {...props}
       onClick={(e) => {
+        // Checkout links carry the visit's source to the payment, for revenue attribution.
+        if (event.endsWith("_checkout_click")) e.currentTarget.href = withSourceMeta(e.currentTarget.href);
         track(event, label);
         onClick?.(e);
       }}
