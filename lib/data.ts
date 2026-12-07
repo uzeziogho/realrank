@@ -394,11 +394,9 @@ export async function getEventStats(days = 30): Promise<EventStats> {
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - days);
     const supabase = createServiceClient();
-    const { data, error } = await supabase
-      .from("site_events")
-      .select("day, event, hits")
-      .gte("day", since.toISOString().slice(0, 10));
-    if (error) throw error;
+    // Paged past the 1,000-row cap (one row per day × event × label, and the
+    // per-listing view events add one per listing per day).
+    const data = await readEventRows(supabase, since.toISOString().slice(0, 10), new Date().toISOString().slice(0, 10));
 
     const byEvent = new Map<string, number>();
     const byDay = new Map<string, number>();
@@ -471,7 +469,9 @@ export async function getConnectFunnel(days = 30): Promise<ConnectFunnel> {
 
     const [series, eventsRes, active] = await Promise.all([
       getSiteTrafficSeries(days),
-      supabase.from("site_events").select("event, label, hits").gte("day", sinceDay),
+      fetchAll((from, to) =>
+        supabase.from("site_events").select("event, label, hits, day").gte("day", sinceDay).order("day").order("event").order("label").range(from, to),
+      ).then((data) => ({ data })),
       getActiveSites(),
     ]);
 

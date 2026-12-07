@@ -5,6 +5,8 @@ import { GrowthSection } from "@/components/dash/growth-section";
 import { getGrowth } from "@/lib/growth";
 import { EventsAreaChart } from "@/components/dash/events-area-chart";
 import { TrafficBreakdown } from "@/components/traffic-breakdown";
+import { ActionBoard } from "@/components/dashboard/action-board";
+import { getActionBoard } from "@/lib/action-board";
 import {
   getEventStats,
   getConnectFunnel,
@@ -58,6 +60,15 @@ const EVENT_LABELS: Record<string, string> = {
   spotlight_checkout_click: "Spotlight: checkout clicked",
   spotlight_contact_click: "Spotlight: request clicked",
   sponsor_checkout_click: "Sponsor: checkout clicked",
+  sponsor_click: "Sponsor: link clicked",
+  spotlight_click: "Spotlight: booking link clicked",
+  boost_checkout_click: "Launch boost: checkout clicked",
+  lane_view: "Spotlight lane seen",
+  spotlight_view: "Spotlighted card shown",
+  listing_view: "Listing page viewed",
+  support_contact_click: "Support contact clicked",
+  title_rewrite_request: "Title suggestions requested",
+  title_rewrite_copy: "Suggested title copied",
 };
 
 function labelFor(event: string): string {
@@ -78,7 +89,7 @@ function kpiDelta(cur: number, prev: number): { label: string; direction: "up" |
  * where traffic comes from. `period` drives the comparison report.
  */
 export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
-  const [stats, funnel, report, bots, stats60, breakdown, growth] = await Promise.all([
+  const [stats, funnel, report, bots, stats60, breakdown, growth, board] = await Promise.all([
     getEventStats(30),
     getConnectFunnel(30),
     getFeatureUsageReport(period),
@@ -86,6 +97,7 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
     getEventStats(60),
     getTrafficBreakdown(30),
     getGrowth(),
+    getActionBoard(),
   ]);
   const topFeature = stats.events[0] ? labelFor(stats.events[0].event) : "—";
 
@@ -101,18 +113,33 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
       <div className="mb-8">
         <h2 className="text-2xl font-bold tracking-tight">Analytics</h2>
         <p className="mt-1 text-muted-foreground">
-          Signups, feature usage and traffic — aggregate, privacy-safe counts. No cookies, no PII. Only you can see
-          this.
+          What to do next, then the detail behind it. Aggregate, privacy-safe counts; no cookies, no PII. Only you can
+          see this.
         </p>
       </div>
 
-      {/* Signups first: listings, verified sites, accounts — the growth that matters. */}
+      {/* Decisions first: ranked actions, the four numbers that matter, the money
+          funnel and sources this week vs last. The detailed reports follow. */}
+      <div className="mb-12">
+        <ActionBoard board={board} />
+      </div>
+
+      {/* Signups: listings, verified sites, accounts. */}
       <div className="mb-10">
         <GrowthSection growth={growth} />
       </div>
 
-      {/* KPI row */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      {/* Period comparison — the same events read against the window before */}
+      <section className="mt-10">
+        <div className="mb-1 flex items-center gap-2">
+          <CalendarRange className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold">Feature usage report</h2>
+        </div>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Every feature event in the current window against the one before it.
+        </p>
+      {/* Feature usage at a glance */}
+      <section className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatTile
           color="green"
           label="Events (30d)"
@@ -137,16 +164,6 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
           icon={<Sparkles className="size-4" />}
         />
       </section>
-
-      {/* Period comparison — the same events read against the window before */}
-      <section className="mt-10">
-        <div className="mb-1 flex items-center gap-2">
-          <CalendarRange className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">Feature usage report</h2>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Every feature event in the current window against the one before it.
-        </p>
         <PeriodTabs active={report.period} />
         <div className="mt-4 rounded-xl border border-border bg-card p-6">
           <UsageReport report={report} />

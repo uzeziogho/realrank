@@ -1,0 +1,235 @@
+import Link from "next/link";
+import { ArrowRight, Users, PlusCircle, DollarSign, MousePointerClick, AlertTriangle, TrendingUp, Eye, Wrench, Compass } from "lucide-react";
+import { StatTile } from "@/components/dash/stat-tile";
+import type { Action, ActionBoard as Board, Kpi } from "@/lib/action-board";
+import { cn, formatCompact } from "@/lib/utils";
+
+/**
+ * The top of the owner's Analytics: what to do next (ranked actions worked out
+ * from the numbers), the four numbers that drive decisions, the money funnel
+ * from the Spotlight lane to a paid booking, and sources this week vs last.
+ * The detailed reports sit below it.
+ */
+export function ActionBoard({ board }: { board: Board }) {
+  if (!board.available) {
+    return (
+      <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        The action board needs the database; it&apos;ll appear once the numbers can be read.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-10">
+      <Actions actions={board.actions} />
+
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          color="green"
+          label="Visitors (30d)"
+          value={formatCompact(board.visitors.cur)}
+          sub="people, bots excluded"
+          delta={delta(board.visitors)}
+          icon={<Users className="size-4" />}
+        />
+        <StatTile
+          color="blue"
+          label="New listings (30d)"
+          value={formatCompact(board.listings.cur)}
+          sub="top of the funnel"
+          delta={delta(board.listings)}
+          icon={<PlusCircle className="size-4" />}
+        />
+        <StatTile
+          color="amber"
+          label="Revenue (30d)"
+          value={`$${board.revenue.cur.toLocaleString("en-US")}`}
+          sub={
+            board.activeSponsors > 0
+              ? `+ $${board.sponsorMrr}/mo from ${board.activeSponsors} sponsor${board.activeSponsors === 1 ? "" : "s"}`
+              : "Spotlights + boosts, before fees"
+          }
+          delta={delta(board.revenue)}
+          icon={<DollarSign className="size-4" />}
+        />
+        <StatTile
+          color="violet"
+          label="Visits sent (30d)"
+          value={formatCompact(board.visitsSent.cur)}
+          sub="to listed sites: what buyers judge"
+          delta={delta(board.visitsSent)}
+          icon={<MousePointerClick className="size-4" />}
+        />
+      </section>
+
+      <MoneyFunnelView board={board} />
+      <SourcesView board={board} />
+    </div>
+  );
+}
+
+function delta(k: Kpi): { label: string; direction: "up" | "down" | "flat" } | undefined {
+  if (k.prev <= 0) return undefined;
+  const r = (k.cur - k.prev) / k.prev;
+  return { label: `${r > 0 ? "+" : ""}${Math.round(r * 100)}%`, direction: r > 0.005 ? "up" : r < -0.005 ? "down" : "flat" };
+}
+
+const KIND: Record<Action["kind"], { label: string; icon: React.ReactNode; cls: string }> = {
+  fix: { label: "Fix", icon: <Wrench className="size-3.5" />, cls: "bg-danger/10 text-danger" },
+  money: { label: "Money", icon: <DollarSign className="size-3.5" />, cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  grow: { label: "Grow", icon: <TrendingUp className="size-3.5" />, cls: "bg-success/15 text-success" },
+  watch: { label: "Watch", icon: <AlertTriangle className="size-3.5" />, cls: "bg-muted text-muted-foreground" },
+};
+
+function Actions({ actions }: { actions: Action[] }) {
+  return (
+    <section>
+      <h3 className="text-lg font-semibold">What to do next</h3>
+      <p className="mt-1 text-sm text-muted-foreground">Worked out from the numbers below, most urgent first.</p>
+      {actions.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          Nothing urgent. Nothing&apos;s broken and nothing has moved sharply this week.
+        </p>
+      ) : (
+        <ol className="mt-4 flex flex-col gap-3">
+          {actions.map((a, i) => {
+            const k = KIND[a.kind];
+            return (
+              <li key={a.title} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-start">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-sm font-semibold text-primary">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", k.cls)}>
+                      {k.icon}
+                      {k.label}
+                    </span>
+                    <span className="font-medium">{a.title}</span>
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">{a.why}</p>
+                </div>
+                {a.href && (
+                  <Link
+                    href={a.href}
+                    className="inline-flex shrink-0 items-center gap-1 self-start rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+                  >
+                    {a.cta ?? "Open"} <ArrowRight className="size-3.5" />
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function MoneyFunnelView({ board }: { board: Board }) {
+  const f = board.funnel;
+  const steps = [
+    { label: "Spotlight lane seen", value: f.laneViews, hint: "times it was on screen" },
+    { label: "Booking clicks", value: f.bookingClicks, hint: "Spotlight + Sponsor links" },
+    { label: "Checkouts opened", value: f.checkoutClicks, hint: "Spotlight, boost or Sponsor" },
+    { label: "Paid", value: f.paid, hint: f.boosts > 0 ? `${f.boosts} Launch boost${f.boosts === 1 ? "" : "s"}` : "Spotlights + boosts" },
+  ];
+  // The step with the biggest drop is where to work.
+  let worst = -1;
+  let worstRate = 1;
+  for (let i = 1; i < steps.length; i++) {
+    const prev = steps[i - 1].value;
+    if (prev < 5) continue;
+    const rate = steps[i].value / prev;
+    if (rate < worstRate) {
+      worstRate = rate;
+      worst = i;
+    }
+  }
+  return (
+    <section>
+      <div className="mb-1 flex items-center gap-2">
+        <Eye className="size-5 text-muted-foreground" />
+        <h3 className="text-lg font-semibold">Money funnel · last 30 days</h3>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">
+        From seeing the offer to paying. The highlighted step loses the most people, so that&apos;s the one to work on.
+      </p>
+      <ol className="grid gap-3 sm:grid-cols-4">
+        {steps.map((s, i) => {
+          const prev = i > 0 ? steps[i - 1].value : null;
+          const rate = prev && prev > 0 ? s.value / prev : null;
+          return (
+            <li
+              key={s.label}
+              className={cn(
+                "rounded-xl border bg-card p-4",
+                i === worst ? "border-amber-500/60 ring-1 ring-amber-500/30" : "border-border",
+              )}
+            >
+              <p className="text-2xl font-bold tabular-nums">{formatCompact(s.value)}</p>
+              <p className="text-sm font-medium">{s.label}</p>
+              <p className="text-xs text-muted-foreground">{s.hint}</p>
+              {rate !== null && (
+                <p className={cn("mt-2 text-xs font-medium", i === worst ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
+                  {(rate * 100).toFixed(rate < 0.1 ? 1 : 0)}% of the step before
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Lane views started counting on Dec 7, 2026, so the first step builds up over the coming weeks.
+      </p>
+    </section>
+  );
+}
+
+function SourcesView({ board }: { board: Board }) {
+  return (
+    <section id="sources" className="scroll-mt-24">
+      <div className="mb-1 flex items-center gap-2">
+        <Compass className="size-5 text-muted-foreground" />
+        <h3 className="text-lg font-semibold">Sources · this week vs last</h3>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Visits per source, last 7 days against the 7 before. {Math.round(board.unknownShare * 100)}% of this week&apos;s
+        visits have no known source (the &ldquo;Direct&rdquo; rows); tag your links with <code>?utm_source=</code> to
+        name them.
+      </p>
+      {board.sources.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No visits recorded yet.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[420px] text-sm">
+            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 text-left font-medium">Source</th>
+                <th className="px-4 py-2 text-right font-medium">This week</th>
+                <th className="px-4 py-2 text-right font-medium">Last week</th>
+                <th className="px-4 py-2 text-right font-medium">Change</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {board.sources.map((s) => {
+                const change = s.prev === 0 ? (s.cur > 0 ? "new" : "—") : `${s.cur >= s.prev ? "+" : ""}${Math.round(((s.cur - s.prev) / s.prev) * 100)}%`;
+                const up = s.prev === 0 ? s.cur > 0 : s.cur > s.prev;
+                const down = s.prev > 0 && s.cur < s.prev;
+                return (
+                  <tr key={s.label}>
+                    <td className="max-w-[16rem] truncate px-4 py-2" title={s.label}>
+                      {s.label}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">{s.cur}</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{s.prev}</td>
+                    <td className={cn("px-4 py-2 text-right tabular-nums font-medium", up && "text-success", down && "text-danger")}>{change}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
