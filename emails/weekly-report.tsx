@@ -21,6 +21,7 @@ export interface WeeklyReportProps {
   /** Launch boosts running this week: a labelled "Sponsored" block. */
   launches?: { name: string; tagline: string | null; href: string }[];
   unsubscribeUrl: string;
+  mailingAddress?: string | null;
 }
 
 const compact = (n: number) =>
@@ -133,6 +134,7 @@ export function WeeklyReportEmail({
   opportunity = null,
   launches = [],
   unsubscribeUrl,
+  mailingAddress = null,
 }: WeeklyReportProps) {
   const ranked = sites.filter((s) => s.rank !== null).sort((a, b) => a.rank! - b.rank!);
   const waiting = sites.filter((s) => s.rank === null);
@@ -153,6 +155,7 @@ export function WeeklyReportEmail({
       eyebrow={`Weekly report · ${dateLabel}`}
       reason={`You're getting this because you connected Search Console to ${siteName}: one email a week, plus a note when your rank jumps.`}
       unsubscribeUrl={unsubscribeUrl}
+      mailingAddress={mailingAddress}
     >
       <Heading as="h1" style={{ margin: 0, fontSize: 22, lineHeight: "28px", color: brand.ink }}>
         Your week on {siteName}

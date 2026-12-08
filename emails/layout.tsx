@@ -25,8 +25,11 @@ export function EmailLayout({
   eyebrow,
   reason,
   unsubscribeUrl,
+  mailingAddress = null,
   children,
 }: {
+  /** Postal address for the footer (bulk email must carry one). */
+  mailingAddress?: string | null;
   preview: string;
   siteUrl: string;
   siteName: string;
@@ -87,6 +90,9 @@ export function EmailLayout({
                 Unsubscribe
               </Link>
             </Text>
+            {mailingAddress && (
+              <Text style={{ fontSize: 12, lineHeight: "18px", color: brand.muted, margin: "6px 0 0" }}>{mailingAddress}</Text>
+            )}
           </Section>
         </Container>
       </Body>

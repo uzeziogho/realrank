@@ -3,7 +3,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { emailConfig, emailsPaused, sendEmail } from "@/lib/email";
+import { emailConfig, emailsPaused, mailingAddress, sendEmail } from "@/lib/email";
 import { unsubUrl } from "@/lib/digest-email";
 import { attachSparklines, getActiveSites, getLeaderboardData, getOutboundClicks } from "@/lib/data";
 import { siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
@@ -56,6 +56,8 @@ const CHECKIN_MIN_AGE_DAYS = 7;
 export function checkinStatus(): { enabled: boolean; reason: string | null; daily: number } {
   const daily = Math.max(1, Math.min(500, Number(process.env.LISTING_CHECKIN_DAILY) || CHECKIN_DAILY_DEFAULT));
   if (process.env.LISTING_CHECKIN_ENABLED?.trim() !== "true") return { enabled: false, reason: "LISTING_CHECKIN_ENABLED isn't \"true\"", daily };
+  // The check-in carries an offer, so it's commercial email: it must show a postal address.
+  if (!mailingAddress()) return { enabled: false, reason: "MAILING_ADDRESS isn't set (commercial email needs a postal address)", daily };
   const base = comebackStatus();
   if (!base.enabled) return { enabled: false, reason: base.reason, daily };
   return { enabled: true, reason: null, daily };

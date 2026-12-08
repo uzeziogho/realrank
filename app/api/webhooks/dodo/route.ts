@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { verifyStandardWebhook, isFreshTimestamp } from "@/lib/webhook-signature";
 import { activateSpotlight, getListingByHost, normalizeHost, refundSpotlightPayment } from "@/lib/listed";
 import { SPOTLIGHT, planName, type SpotlightPlan } from "@/lib/spotlight";
 import { siteConfig } from "@/lib/config";
@@ -11,27 +11,11 @@ import type { Json } from "@/lib/supabase/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Reject deliveries whose timestamp is further than this from now (replay guard). */
-const TOLERANCE_SECONDS = 5 * 60;
-
 /**
- * Dodo Payments webhook. Dodo signs deliveries per the Standard Webhooks spec:
- * HMAC-SHA256 over `${webhook-id}.${webhook-timestamp}.${rawBody}`, keyed with
- * the base64 secret after its `whsec_` prefix, sent in `webhook-signature` as
- * space-separated `v1,<base64>` entries. The raw body is verified before it is
- * parsed — re-serialising parsed JSON can change the bytes and break the check.
+ * Dodo Payments webhook. Dodo signs deliveries per the Standard Webhooks spec
+ * (webhook-id / webhook-timestamp / webhook-signature headers), checked by the
+ * shared verifier in lib/webhook-signature.ts before the body is parsed.
  */
-function verifySignature(secret: string, id: string, timestamp: string, body: string, header: string): boolean {
-  const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
-  const expected = Buffer.from(createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64"));
-  for (const part of header.split(" ")) {
-    const [version, sig] = part.split(",");
-    if (version !== "v1" || !sig) continue;
-    const given = Buffer.from(sig);
-    if (given.length === expected.length && timingSafeEqual(given, expected)) return true;
-  }
-  return false;
-}
 
 /**
  * The parts of Dodo's payloads we use. Read tolerantly: a field we can't find
@@ -90,11 +74,10 @@ async function handle(req: Request, ctx: DeliveryContext): Promise<NextResponse>
   if (!id || !timestamp || !signature) {
     return NextResponse.json({ error: "Missing signature headers" }, { status: 401 });
   }
-  const ts = Number(timestamp);
-  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > TOLERANCE_SECONDS) {
+  if (!isFreshTimestamp(timestamp)) {
     return NextResponse.json({ error: "Stale or invalid timestamp" }, { status: 401 });
   }
-  if (!verifySignature(secret, id, timestamp, body, signature)) {
+  if (!verifyStandardWebhook(secret, id, timestamp, body, signature)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 

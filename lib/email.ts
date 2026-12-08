@@ -1,6 +1,8 @@
 import "server-only";
 
 import { siteConfig } from "@/lib/config";
+import { createServiceClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SPOTLIGHT, LAUNCH_BOOST } from "@/lib/spotlight";
 
 /**
@@ -51,6 +53,8 @@ export interface SendEmailResult {
   error?: string;
   /** True when nothing was sent because EMAIL_PAUSED is on (callers keep the email due). */
   paused?: boolean;
+  /** True when the recipient hard-bounced or complained, so nothing was sent. */
+  suppressed?: boolean;
 }
 
 /**
@@ -61,6 +65,41 @@ export interface SendEmailResult {
  */
 export function emailsPaused(): boolean {
   return process.env.EMAIL_PAUSED?.trim() === "true";
+}
+
+/**
+ * The physical postal address bulk email must carry (US CAN-SPAM; good
+ * practice everywhere): MAILING_ADDRESS, e.g. "RealRank, PO Box 123, City,
+ * Postcode, Country". A PO box or virtual address is fine. Null when unset.
+ */
+export function mailingAddress(): string | null {
+  const a = process.env.MAILING_ADDRESS?.trim().replace(/\s+/g, " ");
+  return a ? a.slice(0, 200) : null;
+}
+
+/**
+ * Addresses that hard-bounced or marked an email as spam (recorded by the
+ * Resend webhook). Nothing is ever sent to them again, receipts included:
+ * mailing them is what gets a sender blocked. A plain unsubscribe is
+ * different (it only stops bulk mail, which checks the list itself).
+ */
+async function isSuppressed(to: string | string[]): Promise<boolean> {
+  const list = (Array.isArray(to) ? to : [to]).map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (list.length === 0 || !isSupabaseConfigured()) return false;
+  try {
+    const { data, error } = await createServiceClient()
+      .from("email_unsubscribes")
+      .select("email")
+      .in("email", list)
+      .in("source", ["bounce", "complaint"])
+      .limit(1);
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  } catch (err) {
+    // Can't check: send anyway rather than drop a receipt over a read error.
+    console.error("[email] suppression check failed:", err);
+    return false;
+  }
 }
 
 /**
@@ -79,6 +118,14 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   if (!apiKey || !from) {
     return { ok: false, error: "email not configured (RESEND_API_KEY / EMAIL_FROM)" };
   }
+  if (await isSuppressed(input.to)) {
+    console.info("[email] suppressed (bounced or complained) — not sent:", input.subject);
+    return { ok: false, suppressed: true, error: "recipient suppressed (bounce or complaint)" };
+  }
+  // Bulk email (anything with a one-click unsubscribe) carries the postal address.
+  const address = mailingAddress();
+  const text =
+    address && input.headers?.["List-Unsubscribe"] && !input.text.includes(address) ? `${input.text}\n${address}` : input.text;
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -91,7 +138,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         from,
         to: input.to,
         subject: input.subject,
-        text: input.text,
+        text,
         ...(input.html ? { html: input.html } : {}),
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         ...(input.headers ? { headers: input.headers } : {}),

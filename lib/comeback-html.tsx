@@ -6,6 +6,7 @@ import { TopAlertEmail } from "@/emails/top-alert";
 import { nudgeParts, type HtmlRenderers, type LaunchLine, type OwnerSiteLine } from "@/lib/comeback";
 import { benchmarkText, opportunityText } from "@/lib/insights";
 import { siteConfig } from "@/lib/config";
+import { mailingAddress } from "@/lib/email";
 
 /**
  * React Email renderers for the designed comeback emails. Imported only by
@@ -33,6 +34,7 @@ export const comebackHtml: HtmlRenderers = {
         opportunity={opp ? { siteName: lead.name, ...opp, href: `${siteConfig.url}/dashboard/leaks` } : null}
         launches={launches.map((l) => ({ name: l.name, tagline: l.tagline, href: `${siteConfig.url}/listed/${l.host}` }))}
         unsubscribeUrl={unsub}
+        mailingAddress={mailingAddress()}
       />,
     );
   },
@@ -48,6 +50,7 @@ export const comebackHtml: HtmlRenderers = {
         shareUrl={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(profile)}`}
         nudge={nudgeParts(line)}
         unsubscribeUrl={unsub}
+        mailingAddress={mailingAddress()}
       />,
     );
   },

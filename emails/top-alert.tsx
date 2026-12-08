@@ -12,11 +12,12 @@ export interface TopAlertProps {
   shareUrl: string;
   nudge: { text: string; href: string; label: string } | null;
   unsubscribeUrl: string;
+  mailingAddress?: string | null;
 }
 
 const pct = (g: number) => `${g > 0 ? "+" : g < 0 ? "−" : ""}${Math.abs(Math.round(g * 100))}%`;
 
-export function TopAlertEmail({ siteUrl, siteName, site, from, shareUrl, nudge, unsubscribeUrl }: TopAlertProps) {
+export function TopAlertEmail({ siteUrl, siteName, site, from, shareUrl, nudge, unsubscribeUrl, mailingAddress = null }: TopAlertProps) {
   return (
     <EmailLayout
       preview={`${site.name} is the fastest-growing verified site on ${siteName} right now.`}
@@ -25,6 +26,7 @@ export function TopAlertEmail({ siteUrl, siteName, site, from, shareUrl, nudge, 
       eyebrow="Rank alert"
       reason={`You're getting this because you connected Search Console to ${siteName}. Rank alerts come at most every 3 days.`}
       unsubscribeUrl={unsubscribeUrl}
+      mailingAddress={mailingAddress}
     >
       <Section style={{ textAlign: "center", backgroundColor: brand.greenSoft, borderRadius: 12, padding: "26px 16px 22px" }}>
         <div style={{ fontSize: 64, lineHeight: "64px", fontWeight: 800, color: brand.green, letterSpacing: "-2px" }}>#1</div>

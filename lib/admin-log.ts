@@ -145,6 +145,16 @@ export async function getSetupCheck(): Promise<SetupItem[]> {
     { label: "SPONSOR_CHECKOUT_URL is set", ok: /^https:\/\//.test(process.env.SPONSOR_CHECKOUT_URL?.trim() ?? ""), fix: "Full https:// payment link of the $49/month Sponsor subscription." },
     { label: "OWNER_EMAIL is set (alerts + admin access)", ok: env("OWNER_EMAIL"), fix: "Set it to the Google account email you sign in with." },
     {
+      label: "MAILING_ADDRESS is set (postal address in email footers)",
+      ok: env("MAILING_ADDRESS"),
+      fix: "Bulk email must show a postal address (a PO box or virtual address is fine), e.g. \"RealRank, PO Box 123, City, Postcode, Country\". Check-in emails stay off until it's set.",
+    },
+    {
+      label: "RESEND_WEBHOOK_SECRET is set (bounces + spam complaints)",
+      ok: env("RESEND_WEBHOOK_SECRET"),
+      fix: "In Resend → Webhooks, add https://www.realrank.lol/api/webhooks/resend for email.bounced and email.complained, then copy its signing secret (whsec_…) here.",
+    },
+    {
       label: "Email isn't paused (EMAIL_PAUSED)",
       ok: process.env.EMAIL_PAUSED?.trim() !== "true",
       fix: "All email is paused. Remove EMAIL_PAUSED (or set it to false) in Vercel and redeploy once your Resend quota has reset.",
