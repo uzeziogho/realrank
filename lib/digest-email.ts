@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createServiceClient } from "@/lib/supabase/server";
 import { siteConfig } from "@/lib/config";
 import { sendEmail } from "@/lib/email";
+import { getEmailControls } from "@/lib/email-settings";
 import type { MoversDigest } from "@/lib/digest";
 
 /**
@@ -160,6 +161,9 @@ export async function sendDigestEmails(digest: MoversDigest): Promise<DigestSend
   const none = (skipped: string): DigestSendResult => ({ attempted: 0, sent: 0, failed: 0, skipped });
 
   if (digest.empty) return none("quiet week — nothing to send");
+  const controls = await getEmailControls();
+  if (controls.paused) return none("all email is paused");
+  if (!controls.digest.on) return none(controls.digest.lockedOff ? "DIGEST_EMAIL_ENABLED isn't \"true\" in Vercel" : "the digest is switched off in the email controls");
   const config = digestMailConfig();
   if (!config) return none("email not configured (DIGEST_EMAIL_ENABLED / RESEND_API_KEY / DIGEST_FROM)");
   if (!unsubSecret()) return none("no CRON_SECRET, so unsubscribe links can't be signed");

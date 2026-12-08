@@ -3,7 +3,8 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { emailConfig, emailsPaused, mailingAddress, sendEmail } from "@/lib/email";
+import { emailConfig, mailingAddress, sendEmail } from "@/lib/email";
+import { getEmailControls, bulkSentToday } from "@/lib/email-settings";
 import { unsubUrl } from "@/lib/digest-email";
 import { attachSparklines, getActiveSites, getLeaderboardData, getOutboundClicks } from "@/lib/data";
 import { siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
@@ -51,14 +52,18 @@ const CHECKIN_MIN_AGE_DAYS = 7;
  * The one-time listing check-in: a note to people who listed a project,
  * about their listing (visits sent, where it sits in the directory now) with
  * the Spotlight offer second. Each address gets it once, ever. Off unless
- * LISTING_CHECKIN_ENABLED is "true" (and the comeback emails are on).
+ * LISTING_CHECKIN_ENABLED is "true" in Vercel and "Check-ins" is on in the
+ * email controls (and the comeback emails are on). The daily number comes
+ * from the email controls.
  */
-export function checkinStatus(): { enabled: boolean; reason: string | null; daily: number } {
-  const daily = Math.max(1, Math.min(500, Number(process.env.LISTING_CHECKIN_DAILY) || CHECKIN_DAILY_DEFAULT));
-  if (process.env.LISTING_CHECKIN_ENABLED?.trim() !== "true") return { enabled: false, reason: "LISTING_CHECKIN_ENABLED isn't \"true\"", daily };
+export async function checkinStatus(): Promise<{ enabled: boolean; reason: string | null; daily: number }> {
+  const controls = await getEmailControls();
+  const daily = controls.checkinDaily || CHECKIN_DAILY_DEFAULT;
+  if (controls.checkins.lockedOff) return { enabled: false, reason: "LISTING_CHECKIN_ENABLED isn't \"true\" in Vercel", daily };
+  if (!controls.checkins.on) return { enabled: false, reason: "check-ins are switched off in the email controls", daily };
   // The check-in carries an offer, so it's commercial email: it must show a postal address.
   if (!mailingAddress()) return { enabled: false, reason: "MAILING_ADDRESS isn't set (commercial email needs a postal address)", daily };
-  const base = comebackStatus();
+  const base = await comebackStatus();
   if (!base.enabled) return { enabled: false, reason: base.reason, daily };
   return { enabled: true, reason: null, daily };
 }
@@ -87,6 +92,10 @@ export interface ComebackReport {
   drafts: Draft[];
   /** Listing check-ins: addresses still due one, and how many go per day. */
   checkin: { enabled: boolean; reason: string | null; remaining: number; daily: number };
+  /** Emails held back by the daily bulk cap (they stay due for tomorrow). */
+  capped: number;
+  /** Bulk emails sent today before this run, and the daily cap. */
+  bulk: { sentToday: number; cap: number };
 }
 
 // ── Return tracking ────────────────────────────────────────────────────────
@@ -125,9 +134,16 @@ export function tagEmailLinks(mail: { text: string; html?: string }, source: str
   return { text, html };
 }
 
-export function comebackStatus(): { enabled: boolean; reason: string | null } {
-  if (emailsPaused()) return { enabled: false, reason: "all email is paused (EMAIL_PAUSED is \"true\")" };
-  if (process.env.COMEBACK_EMAILS_ENABLED?.trim() !== "true") return { enabled: false, reason: "COMEBACK_EMAILS_ENABLED isn't \"true\"" };
+export async function comebackStatus(): Promise<{ enabled: boolean; reason: string | null }> {
+  const controls = await getEmailControls();
+  if (controls.paused) {
+    return {
+      enabled: false,
+      reason: controls.pausedInVercel ? "all email is paused (EMAIL_PAUSED in Vercel)" : "all email is paused in the email controls",
+    };
+  }
+  if (controls.comeback.lockedOff) return { enabled: false, reason: "COMEBACK_EMAILS_ENABLED isn't \"true\" in Vercel" };
+  if (!controls.comeback.on) return { enabled: false, reason: "weekly reports and alerts are switched off in the email controls" };
   if (!emailConfig()) return { enabled: false, reason: "email isn't configured (RESEND_API_KEY + EMAIL_FROM)" };
   if (!process.env.CRON_SECRET?.trim()) return { enabled: false, reason: "CRON_SECRET isn't set, so unsubscribe links can't be signed" };
   return { enabled: true, reason: null };
@@ -426,7 +442,7 @@ export async function runComeback(opts: { dryRun?: boolean; forceWeekly?: boolea
     return await run(opts);
   } catch (err) {
     console.error("[comeback] run failed:", err);
-    const status = comebackStatus();
+    const status = await comebackStatus();
     return {
       enabled: status.enabled,
       skipped: `couldn't read the data: ${err instanceof Error ? err.message : String(err)}`,
@@ -434,9 +450,11 @@ export async function runComeback(opts: { dryRun?: boolean; forceWeekly?: boolea
       weeklyRun: false,
       sent: { owner_weekly: 0, owner_alert: 0, listing_weekly: 0, listing_checkin: 0 },
       failed: 0,
+      capped: 0,
       baselined: 0,
       drafts: [],
-      checkin: { ...checkinStatus(), remaining: 0 },
+      checkin: { ...(await checkinStatus()), remaining: 0 },
+      bulk: { sentToday: 0, cap: 0 },
     };
   }
 }
@@ -445,7 +463,12 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
   const dryRun = opts.dryRun ?? false;
   const now = opts.now ?? new Date();
   const weeklyRun = opts.forceWeekly || now.getUTCDay() === 1;
-  const status = comebackStatus();
+  const [status, checkin, controls, sentToday] = await Promise.all([
+    comebackStatus(),
+    checkinStatus(),
+    getEmailControls(),
+    dryRun ? Promise.resolve(0) : bulkSentToday(now),
+  ]);
   const report: ComebackReport = {
     enabled: status.enabled,
     skipped: null,
@@ -453,10 +476,17 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
     weeklyRun,
     sent: { owner_weekly: 0, owner_alert: 0, listing_weekly: 0, listing_checkin: 0 },
     failed: 0,
+    capped: 0,
     baselined: 0,
     drafts: [],
-    checkin: { ...checkinStatus(), remaining: 0 },
+    checkin: { ...checkin, remaining: 0 },
+    bulk: { sentToday, cap: controls.bulkDailyCap },
   };
+  // Daily bulk cap: once today's bulk emails reach it, the rest wait for
+  // tomorrow, leaving the Resend quota for receipts and confirmations. The
+  // run sends in priority order (weekly reports, alerts, visit reports,
+  // check-ins last), so the least important email is the one that waits.
+  let budget = Math.max(0, controls.bulkDailyCap - sentToday);
   if (!dryRun && !status.enabled) return { ...report, skipped: status.reason };
   if (!isSupabaseConfigured()) return { ...report, skipped: "Supabase isn't configured" };
 
@@ -542,6 +572,10 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
     const mail = { ...raw, ...tagEmailLinks(raw, EMAIL_SOURCES[kind]) };
     report.drafts.push({ kind, to, ...mail });
     if (dryRun) return true;
+    if (budget <= 0) {
+      report.capped++;
+      return false; // nothing claimed: it stays due for tomorrow
+    }
     const claim = await supabase.from("email_log").insert({ kind, recipient: to, subject_key: subjectKey, period });
     if (claim.error) return claim.error.code === "23505" ? false : (report.failed++, false);
     const res = await sendEmail({
@@ -558,6 +592,7 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
       return false;
     }
     report.sent[kind]++;
+    budget--;
     return true;
   }
 

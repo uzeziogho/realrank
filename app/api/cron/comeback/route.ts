@@ -21,11 +21,13 @@ export async function GET(req: NextRequest) {
   }
   const report = await runComeback({ html: comebackHtml, opportunities: true });
   const sent = report.sent.owner_weekly + report.sent.owner_alert + report.sent.listing_weekly + report.sent.listing_checkin;
-  if (sent > 0 || report.failed > 0) {
+  if (sent > 0 || report.failed > 0 || report.capped > 0) {
     await notifyAdmin({
       kind: report.failed > 0 ? "warning" : "info",
-      title: `Comeback emails: ${sent} sent${report.failed ? `, ${report.failed} failed` : ""}`,
-      body: `Weekly reports: ${report.sent.owner_weekly} · rank alerts: ${report.sent.owner_alert} · listing reports: ${report.sent.listing_weekly} · listing check-ins: ${report.sent.listing_checkin} (${report.checkin.remaining} still due)`,
+      title: `Comeback emails: ${sent} sent${report.failed ? `, ${report.failed} failed` : ""}${report.capped ? `, ${report.capped} held by the daily cap` : ""}`,
+      body: `Weekly reports: ${report.sent.owner_weekly} · rank alerts: ${report.sent.owner_alert} · listing reports: ${report.sent.listing_weekly} · listing check-ins: ${report.sent.listing_checkin} (${report.checkin.remaining} still due)${
+        report.capped ? `\n${report.capped} held back by the daily bulk cap (${report.bulk.cap}); they stay due and go out tomorrow. Change the cap in the email controls.` : ""
+      }`,
       link: "/admin/emails",
     });
   }

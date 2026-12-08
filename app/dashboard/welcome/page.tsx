@@ -32,10 +32,11 @@ export default async function WelcomePage() {
   if (!user) redirect("/login?next=/dashboard/welcome");
 
   const supabase = await createClient();
-  const [{ data: sites }, properties, board] = await Promise.all([
+  const [{ data: sites }, properties, board, emailStatus] = await Promise.all([
     supabase.from("published_sites").select("*").eq("user_id", user.id).eq("is_active", true).order("created_at", { ascending: false }),
     listUserProperties(user.id),
     getLeaderboardData("momentum").catch(() => null),
+    comebackStatus(),
   ]);
   const mine = (sites ?? []) as PublishedSite[];
   const ranked = board?.organic.filter((s) => !s.pending) ?? [];
@@ -63,7 +64,7 @@ export default async function WelcomePage() {
             return rank ? (
               <RankedCard key={site.id} site={site} rank={rank} total={ranked.length} growth={row!.growthRate} clicks7d={row!.clicks7d} />
             ) : (
-              <WaitingCard key={site.id} site={site} hasHistory={site.clicks_28d > 0} />
+              <WaitingCard key={site.id} site={site} hasHistory={site.clicks_28d > 0} emailOn={emailStatus.enabled} />
             );
           })
         )}
@@ -153,7 +154,7 @@ function RankedCard({
 }
 
 /** Verified, but nothing to rank on yet — say so, and say what happens next. */
-function WaitingCard({ site, hasHistory }: { site: PublishedSite; hasHistory: boolean }) {
+function WaitingCard({ site, hasHistory, emailOn }: { site: PublishedSite; hasHistory: boolean; emailOn: boolean }) {
   const steps = [
     { label: "Search Console connected", done: true },
     { label: "Site verified", done: true },
@@ -186,7 +187,7 @@ function WaitingCard({ site, hasHistory }: { site: PublishedSite; hasHistory: bo
           : "Google hasn't recorded organic clicks for this site yet. "}
         Search Console reports clicks with a 2–3 day delay, and we check every day — you&apos;ll move onto the board
         automatically.{" "}
-        {comebackStatus().enabled ? "We'll email you the day it happens." : "Nothing else to do."}
+        {emailOn ? "We'll email you the day it happens." : "Nothing else to do."}
       </p>
       <div className="mt-5 rounded-xl bg-muted/50 p-4 text-sm">
         <p className="font-medium">While you wait</p>

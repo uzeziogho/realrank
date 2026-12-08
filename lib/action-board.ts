@@ -315,7 +315,7 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
         cta: "Go to emails",
       });
     }
-    if (!checkinStatus().enabled && waiting > 0) {
+    if (!(await checkinStatus()).enabled && waiting > 0) {
       actions.push({
         priority: 80,
         kind: "money",

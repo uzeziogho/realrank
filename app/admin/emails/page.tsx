@@ -6,6 +6,8 @@ import { comebackStatus, runComeback, getEmailReturns, LISTING_VISITS_FLOOR, typ
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
+import { EmailControlsPanel } from "@/components/admin/email-controls";
+import { getEmailControls, bulkSentToday } from "@/lib/email-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +44,13 @@ async function recentSends() {
  */
 export default async function AdminEmailsPage() {
   await requireAdmin("/admin/emails");
-  const status = comebackStatus();
-  const [preview, sends, returns] = await Promise.all([
+  const [status, preview, sends, returns, controls, sentToday] = await Promise.all([
+    comebackStatus(),
     runComeback({ dryRun: true, forceWeekly: true }),
     recentSends(),
     getEmailReturns(30),
+    getEmailControls(),
+    bulkSentToday(),
   ]);
   const totalSent = returns.rows.reduce((n, r) => n + r.sent, 0);
   const totalVisits = returns.rows.reduce((n, r) => n + r.visits, 0);
@@ -82,12 +86,12 @@ export default async function AdminEmailsPage() {
         ) : (
           <>
             <p className="font-semibold">Sending is off — {status.reason}.</p>
-            <p className="mt-1 text-muted-foreground">
-              Read the drafts below, then set <code>COMEBACK_EMAILS_ENABLED=true</code> in Vercel and redeploy.
-            </p>
+            <p className="mt-1 text-muted-foreground">Change it in the email controls below; anything locked is set in Vercel.</p>
           </>
         )}
       </section>
+
+      <EmailControlsPanel controls={controls} sentToday={sentToday} />
 
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Returns · last {returns.days} days</h2>
@@ -184,8 +188,8 @@ export default async function AdminEmailsPage() {
               <>Sending is on: the next batch goes out with tomorrow&apos;s 07:50 UTC run.</>
             ) : (
               <>
-                Off ({preview.checkin.reason}). Read the drafts below, then set <code>LISTING_CHECKIN_ENABLED=true</code>{" "}
-                in Vercel and redeploy. Optional: <code>LISTING_CHECKIN_DAILY</code> changes the batch size.
+                Off ({preview.checkin.reason}). Read the drafts below, then switch on &ldquo;One-time check-ins&rdquo;
+                in the email controls above; the number per day is set there too.
               </>
             )}
           </p>

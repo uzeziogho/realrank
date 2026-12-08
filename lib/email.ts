@@ -3,6 +3,7 @@ import "server-only";
 import { siteConfig } from "@/lib/config";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getEmailControls } from "@/lib/email-settings";
 import { SPOTLIGHT, LAUNCH_BOOST } from "@/lib/spotlight";
 
 /**
@@ -58,13 +59,14 @@ export interface SendEmailResult {
 }
 
 /**
- * The one switch that pauses every email (EMAIL_PAUSED=true), e.g. when the
- * Resend send quota runs out. Nothing reaches Resend while it's on; emails
- * that are due stay due (weekly reports, check-ins, Spotlight results) and go
- * out after it's switched off. Owner alerts still reach the dashboard bell.
+ * The one switch that pauses every email: "Pause all email" on /admin/emails,
+ * or EMAIL_PAUSED=true in Vercel (which wins). Nothing reaches Resend while
+ * it's on; emails that are due stay due (weekly reports, check-ins, Spotlight
+ * results) and go out after it's switched off. Owner alerts still reach the
+ * dashboard bell.
  */
-export function emailsPaused(): boolean {
-  return process.env.EMAIL_PAUSED?.trim() === "true";
+export async function emailsPaused(): Promise<boolean> {
+  return (await getEmailControls()).paused;
 }
 
 /**
@@ -108,9 +110,9 @@ async function isSuppressed(to: string | string[]): Promise<boolean> {
  * environment sends nothing instead of crashing a request.
  */
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
-  if (emailsPaused()) {
-    console.info("[email] paused (EMAIL_PAUSED) — not sent:", input.subject);
-    return { ok: false, paused: true, error: "email paused (EMAIL_PAUSED)" };
+  if (await emailsPaused()) {
+    console.info("[email] paused — not sent:", input.subject);
+    return { ok: false, paused: true, error: "email paused" };
   }
   const config = emailConfig();
   const apiKey = input.apiKey ?? config?.apiKey;
