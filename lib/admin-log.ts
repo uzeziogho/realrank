@@ -145,6 +145,11 @@ export async function getSetupCheck(): Promise<SetupItem[]> {
     { label: "SPONSOR_CHECKOUT_URL is set", ok: /^https:\/\//.test(process.env.SPONSOR_CHECKOUT_URL?.trim() ?? ""), fix: "Full https:// payment link of the $49/month Sponsor subscription." },
     { label: "OWNER_EMAIL is set (alerts + admin access)", ok: env("OWNER_EMAIL"), fix: "Set it to the Google account email you sign in with." },
     {
+      label: "Email isn't paused (EMAIL_PAUSED)",
+      ok: process.env.EMAIL_PAUSED?.trim() !== "true",
+      fix: "All email is paused. Remove EMAIL_PAUSED (or set it to false) in Vercel and redeploy once your Resend quota has reset.",
+    },
+    {
       label: "Email sending configured (RESEND_API_KEY + EMAIL_FROM)",
       ok: env("RESEND_API_KEY") && (env("EMAIL_FROM") || env("DIGEST_FROM")),
       fix: "Without these, alerts appear only on the dashboard bell and buyers get no emails.",

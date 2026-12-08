@@ -49,6 +49,18 @@ export interface SendEmailResult {
   ok: boolean;
   status?: number;
   error?: string;
+  /** True when nothing was sent because EMAIL_PAUSED is on (callers keep the email due). */
+  paused?: boolean;
+}
+
+/**
+ * The one switch that pauses every email (EMAIL_PAUSED=true), e.g. when the
+ * Resend send quota runs out. Nothing reaches Resend while it's on; emails
+ * that are due stay due (weekly reports, check-ins, Spotlight results) and go
+ * out after it's switched off. Owner alerts still reach the dashboard bell.
+ */
+export function emailsPaused(): boolean {
+  return process.env.EMAIL_PAUSED?.trim() === "true";
 }
 
 /**
@@ -57,6 +69,10 @@ export interface SendEmailResult {
  * environment sends nothing instead of crashing a request.
  */
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+  if (emailsPaused()) {
+    console.info("[email] paused (EMAIL_PAUSED) — not sent:", input.subject);
+    return { ok: false, paused: true, error: "email paused (EMAIL_PAUSED)" };
+  }
   const config = emailConfig();
   const apiKey = input.apiKey ?? config?.apiKey;
   const from = input.from ?? config?.from;

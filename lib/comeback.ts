@@ -3,7 +3,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { emailConfig, sendEmail } from "@/lib/email";
+import { emailConfig, emailsPaused, sendEmail } from "@/lib/email";
 import { unsubUrl } from "@/lib/digest-email";
 import { attachSparklines, getActiveSites, getLeaderboardData, getOutboundClicks } from "@/lib/data";
 import { siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
@@ -124,6 +124,7 @@ export function tagEmailLinks(mail: { text: string; html?: string }, source: str
 }
 
 export function comebackStatus(): { enabled: boolean; reason: string | null } {
+  if (emailsPaused()) return { enabled: false, reason: "all email is paused (EMAIL_PAUSED is \"true\")" };
   if (process.env.COMEBACK_EMAILS_ENABLED?.trim() !== "true") return { enabled: false, reason: "COMEBACK_EMAILS_ENABLED isn't \"true\"" };
   if (!emailConfig()) return { enabled: false, reason: "email isn't configured (RESEND_API_KEY + EMAIL_FROM)" };
   if (!process.env.CRON_SECRET?.trim()) return { enabled: false, reason: "CRON_SECRET isn't set, so unsubscribe links can't be signed" };

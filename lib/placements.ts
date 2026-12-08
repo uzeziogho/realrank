@@ -323,7 +323,8 @@ export async function sendDueSpotlightEmails(): Promise<SpotlightEmailRun> {
         getHostClicksBetween(l.host, isoDay(start), isoDay(now)),
         spotlightViews(l.host, isoDay(start), isoDay(now)),
       ]);
-      await sendSpotlightReminder(to, { name: l.display_name, host: l.host, until: l.spotlight_until!, visits, ...views });
+      const sent = await sendSpotlightReminder(to, { name: l.display_name, host: l.host, until: l.spotlight_until!, visits, ...views });
+      if (sent.paused) continue; // email paused: leave it due, it goes out once email is back on
       out.reminders.push(l.host);
     }
     await supabase.from("listed_sites").update({ spotlight_reminded_for: l.spotlight_until }).eq("host", l.host);
@@ -368,7 +369,19 @@ export async function sendDueSpotlightEmails(): Promise<SpotlightEmailRun> {
     if (!to) {
       out.skippedNoEmail.push(l.host);
     } else {
-      await sendSpotlightResults(to, { name: l.display_name, host: l.host, days, during, before, ...views, rerun });
+      const sent = await sendSpotlightResults(to, { name: l.display_name, host: l.host, days, during, before, ...views, rerun });
+      if (sent.paused) {
+        // Email is paused. A free re-run moves the end date, so this run won't
+        // come round again: hand the results to the owner (dashboard bell) to
+        // forward by hand instead of losing them.
+        await alertOwner(
+          `Spotlight results not emailed (email paused): ${l.host}`,
+          `Send these to ${to}:\n\n${l.display_name}'s Spotlight (${days} days): shown ${views.shown} times, ${views.pageViews} listing-page views, ${during} visits sent (${before} in the ${days} days before).${
+            rerun ? `\nIt was under ${SPOTLIGHT.rerunFloor} visits, so its free re-run is booked: ${rerun.start.slice(0, 10)} to ${rerun.until.slice(0, 10)}.` : ""
+          }`,
+          "info",
+        );
+      }
       out.results.push(l.host);
     }
     await supabase.from("listed_sites").update({ spotlight_reported_for: l.spotlight_until }).eq("host", l.host);
