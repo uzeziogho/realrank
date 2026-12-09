@@ -73,6 +73,13 @@ function RankCard({ s, siteUrl, benchmark }: { s: OwnerSiteLine; siteUrl: string
           <span style={{ color: brand.green, fontWeight: 700 }}>●</span> {benchmark}
         </Text>
       )}
+      {(s.visitsSent7 ?? 0) > 0 && (
+        <Text style={{ margin: "6px 0 0", fontSize: 13, lineHeight: "18px", color: brand.ink }}>
+          <span style={{ color: brand.green, fontWeight: 700 }}>↗</span> We sent you {s.visitsSent7} visit
+          {s.visitsSent7 === 1 ? "" : "s"} this week
+          <span style={{ color: brand.muted }}> (look for ?ref=realrank.lol in your analytics)</span>
+        </Text>
+      )}
       <table cellPadding={0} cellSpacing={0} role="presentation" width="100%" style={{ marginTop: 16 }}>
         <tbody>
           <tr>

@@ -3,7 +3,7 @@ import { BadgeCheck, ArrowUpRight, MousePointerClick, TrendingUp } from "lucide-
 import { SitePreview } from "@/components/site-preview";
 import { isNewListing } from "@/lib/listing-dates";
 import { SiteFavicon } from "@/components/site-favicon";
-import { VisitLink } from "@/components/visit-link";
+import { VisitLink, type OutboundSurface } from "@/components/visit-link";
 import { categoryLabel, VISITS_FLOOR } from "@/lib/config";
 import { formatCompact, cn } from "@/lib/utils";
 import type { Listing } from "@/lib/listed";
@@ -34,11 +34,14 @@ export function ListingCard({
   sponsored = false,
   standing = null,
   compact = false,
+  surface = "listing_card",
   className,
 }: {
   standing?: Standing | null;
   /** Short row layout below the sm breakpoint (directory lists). */
   compact?: boolean;
+  /** Where the card sits, for outbound-click reporting (e.g. "related" on a listing page). */
+  surface?: OutboundSurface;
   listing: Listing;
   /** Extra classes on the card's <li> (e.g. hide extra cards on phones). */
   className?: string;
@@ -69,6 +72,7 @@ export function ListingCard({
             href={listing.siteUrl}
             host={listing.host}
             rel="noopener sponsored"
+            surface="spotlight"
             aria-hidden
             tabIndex={-1}
             className="absolute inset-0 z-0"
@@ -177,6 +181,7 @@ export function ListingCard({
           <VisitLink
             href={listing.siteUrl}
             host={listing.host}
+            surface={sponsored ? "spotlight" : surface}
             rel={sponsored ? "noopener sponsored" : listing.ownerVerified ? "noopener" : "noopener nofollow"}
             className="relative z-10 ml-auto inline-flex shrink-0 items-center gap-1 rounded-md border border-input px-2.5 py-1 font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent"
             aria-label={`Visit ${listing.displayName}`}

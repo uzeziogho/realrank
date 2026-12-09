@@ -14,11 +14,15 @@ export function VisitsChain({
   siteUrl,
   host,
   visits,
+  variant = "listing",
 }: {
   siteUrl: string;
   host: string;
   visits: number;
+  /** "board" on a verified site's profile; "listing" (default) on a directory listing. */
+  variant?: "listing" | "board";
 }) {
+  const board = variant === "board";
   return (
     <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch sm:gap-2.5">
@@ -26,14 +30,17 @@ export function VisitsChain({
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <ShieldCheck className="size-4" />
           </span>
-          <Text title={`Listed on ${siteConfig.name}`} sub="the open directory" />
+          <Text
+            title={board ? "Verified rank" : `Listed on ${siteConfig.name}`}
+            sub={board ? `on ${siteConfig.name}` : "the open directory"}
+          />
         </Node>
 
         <Connector />
 
         <Node>
           <SiteFavicon url={siteUrl} name={host} size={32} className="rounded-lg" />
-          <Text title={host} sub="your listing" />
+          <Text title={host} sub={board ? "verified profile" : "your listing"} />
         </Node>
 
         <Connector />
@@ -46,13 +53,15 @@ export function VisitsChain({
             <div className="truncate text-sm font-semibold tabular-nums text-success">
               {formatCompact(visits)} visits
             </div>
-            <div className="truncate text-xs text-muted-foreground">sent to your site</div>
+            <div className="truncate text-xs text-muted-foreground">{board ? "sent to the site" : "sent to your site"}</div>
           </div>
         </Node>
       </div>
 
       <p className="mt-3 text-center text-xs text-muted-foreground">
-        All-time click-throughs {siteConfig.name} sent to {host} from this listing.
+        {board
+          ? `All-time click-throughs ${siteConfig.name} sent to ${host}, tagged ?ref=realrank.lol so they show in its own analytics.`
+          : `All-time click-throughs ${siteConfig.name} sent to ${host} from this listing.`}
       </p>
     </div>
   );

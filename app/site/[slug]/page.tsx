@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, TrendingUp, BarChart3, ArrowUpRight, Sparkles } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { VisitLink } from "@/components/visit-link";
 import { Badge } from "@/components/ui/badge";
 import { BadgeEmbed } from "@/components/badge-embed";
 import { ShareRank } from "@/components/share-rank";
@@ -11,8 +12,10 @@ import { MomentumTimeline } from "@/components/momentum-timeline";
 import { SiteFavicon } from "@/components/site-favicon";
 import { getSiteProfileBySlug, siteSlug } from "@/lib/site";
 import { SoftwareApplicationJsonLd } from "@/components/json-ld";
-import { siteConfig, categoryLabel } from "@/lib/config";
-import { formatCompact, formatGrowth, hostname, siteHref, timeAgo } from "@/lib/utils";
+import { siteConfig, categoryLabel, VISITS_FLOOR } from "@/lib/config";
+import { VisitsChain } from "@/components/visits-chain";
+import { getOutboundClicks } from "@/lib/data";
+import { cn, formatCompact, formatGrowth, hostname, siteHref, timeAgo } from "@/lib/utils";
 import { GetOnBoard } from "@/components/get-on-board";
 
 export const revalidate = 3600;
@@ -48,6 +51,18 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
 
   const { site, volumeRank, totalSites, lastUpdated, history, usingDummyData, rival, founding } = profile;
   const slugValue = siteSlug(site.siteUrl);
+  // Visits RealRank has sent this site (all time), shown once it's worth showing:
+  // the reason owners share their badge, and proof for visitors that people click through.
+  const host = hostname(site.siteUrl).toLowerCase();
+  const visitsSent = (await getOutboundClicks().catch(() => new Map<string, number>())).get(host) ?? 0;
+
+  // "Why it's rising", in plain numbers: this week's organic clicks against the
+  // weekly average of the 3 weeks before (the same comparison momentum uses).
+  const priorWeekly = Math.round(Math.max(0, site.clicks28d - site.clicks7d) / 3);
+  const whyLine =
+    site.clicks7d > 0 && priorWeekly > 0 && Math.abs(site.growthRate) >= 0.01
+      ? `${site.growthRate >= 0 ? "Rising" : "Cooling"}: ${formatCompact(site.clicks7d)} organic clicks this week vs a ${formatCompact(priorWeekly)}/week average over the 3 weeks before (${formatGrowth(site.growthRate)}).`
+      : null;
   const profileUrl = `${siteConfig.url}/site/${slugValue}`;
   const badgeUrl = `${siteConfig.url}/api/badge/${slugValue}.svg`;
   const embedUrl = `${siteConfig.url}/api/embed/${slugValue}`;
@@ -97,14 +112,23 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
           </div>
           <p className="mt-1 text-muted-foreground">{hostname(site.siteUrl)}</p>
           {site.description && <p className="mt-2 text-sm text-muted-foreground">{site.description}</p>}
+          {whyLine && (
+            <p className={cn("mt-2 text-sm font-medium", site.growthRate >= 0 ? "text-success" : "text-danger")}>{whyLine}</p>
+          )}
         </div>
-        <Button asChild variant="outline">
-          {/* Followed on purpose: every profile here is a site whose owner proved it
-              with Search Console, so the link is earned, never bought. */}
-          <a href={siteHref(site.siteUrl)} target="_blank" rel="noopener">
-            Visit site <ExternalLink className="size-4" />
-          </a>
-        </Button>
+        {/* Followed on purpose: every profile here is a site whose owner proved it
+            with Search Console, so the link is earned, never bought. Tracked and
+            tagged ?ref=realrank.lol like every other outbound link, so the visit
+            counts toward "visits sent" and shows up in the owner's analytics. */}
+        <VisitLink
+          href={siteHref(site.siteUrl)}
+          host={hostname(site.siteUrl).toLowerCase()}
+          rel="noopener"
+          surface="site_profile"
+          className={buttonVariants()}
+        >
+          Visit site <ExternalLink className="size-4" />
+        </VisitLink>
       </div>
 
       {/* Rank cards */}
@@ -114,7 +138,7 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
           label="Momentum rank"
           rank={site.rank}
           total={totalSites}
-          sub={`${formatGrowth(site.growthRate)} growth`}
+          sub={`${formatGrowth(site.growthRate)} clicks, 7 days vs the 3 weeks before`}
           subTone={site.growthRate >= 0 ? "up" : "down"}
         />
         <RankCard
@@ -125,6 +149,14 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
           sub={`${formatCompact(site.clicks28d)} clicks / 28d`}
         />
       </div>
+
+      {/* The traffic RealRank has sent this site, as the attribution chain
+          (only above VISITS_FLOOR, where the number means something). */}
+      {visitsSent >= VISITS_FLOOR && (
+        <div className="mt-4">
+          <VisitsChain siteUrl={site.siteUrl} host={host} visits={visitsSent} variant="board" />
+        </div>
+      )}
 
       {/* Head-to-head compare CTA */}
       {rival && (

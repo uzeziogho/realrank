@@ -183,6 +183,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
           host={listing.host}
           rel={listing.ownerVerified ? "noopener" : "noopener nofollow"}
           className={buttonVariants()}
+          surface="listing_profile"
         >
           Visit {listing.host} <ArrowUpRight className="size-4" />
         </VisitLink>
@@ -197,7 +198,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
       </div>
 
       {/* The product first: a large preview of the site (its own og:image). */}
-      <VisitLink href={listing.siteUrl} host={listing.host} rel={listing.ownerVerified ? "noopener" : "noopener nofollow"} className="mt-6 block" aria-label={`Visit ${listing.displayName}`}>
+      <VisitLink href={listing.siteUrl} host={listing.host} rel={listing.ownerVerified ? "noopener" : "noopener nofollow"} className="mt-6 block" aria-label={`Visit ${listing.displayName}`} surface="listing_profile">
         <SitePreview
           siteUrl={listing.siteUrl}
           host={listing.host}
@@ -379,7 +380,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
           </div>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((l) => (
-              <ListingCard key={l.host} listing={l} visits={visitsMap.get(l.host) ?? 0} standing={boardStandings.get(l.host)} />
+              <ListingCard key={l.host} listing={l} visits={visitsMap.get(l.host) ?? 0} standing={boardStandings.get(l.host)} surface="related" />
             ))}
           </ul>
         </section>

@@ -186,17 +186,19 @@ function OrganicRowItem({
             >
               {row.displayName}
             </Link>
-            {/* Straight at the destination — no /visit redirect hop. The hop
-                got flagged as a 302 + spam by SEO crawlers; the click is
-                reported by VisitLink's beacons instead. rel is unchanged. */}
+            {/* A visible Visit button on every row (it used to be a hover-only
+                arrow, so the board barely sent anyone out). Straight at the
+                destination, no /visit redirect hop: the hop got flagged as a
+                302 + spam by SEO crawlers; VisitLink's beacons count the click. */}
             <VisitLink
               href={siteHref(row.siteUrl)}
               host={hostname(row.siteUrl).toLowerCase()}
               rel="noopener nofollow"
+              surface="leaderboard"
               aria-label={`Visit ${row.displayName}`}
-              className="relative z-10 shrink-0 text-muted-foreground opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
+              className="relative z-10 inline-flex shrink-0 items-center gap-0.5 rounded-md border border-input bg-background px-1.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent"
             >
-              <ArrowUpRight className="size-3.5" />
+              Visit <ArrowUpRight className="size-3" />
             </VisitLink>
           </div>
           {pending && (
@@ -407,8 +409,11 @@ function GrowthPill({ ratio }: { ratio: number }) {
   const positive = ratio > 0.005;
   const negative = ratio < -0.005;
   const Icon = positive ? TrendingUp : negative ? TrendingDown : Minus;
+  const why = `${formatGrowth(ratio)} organic clicks: last 7 days vs the 3 weeks before (daily average)`;
   return (
     <span
+      title={why}
+      aria-label={why}
       className={cn(
         "inline-flex items-center gap-1 text-sm font-medium tabular-nums",
         positive && "text-success",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { TrendingUp, BarChart3, Award } from "lucide-react";
+import { TrendingUp, BarChart3, Award, Shuffle } from "lucide-react";
+import { TrackedLink } from "@/components/tracked-link";
 import { Button } from "@/components/ui/button";
 import { RankingToggle } from "@/components/ranking-toggle";
 import { LeaderboardSearch } from "@/components/leaderboard-search";
@@ -132,6 +133,15 @@ export async function LeaderboardSection({
             >
               Search &amp; full rankings →
             </Link>
+            {/* A random rising site from beyond the top few: spreads clicks past the podium. */}
+            <TrackedLink
+              event="random_rising_click"
+              label="home_board"
+              href="/random"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-input bg-background px-4 text-sm font-medium transition-colors hover:bg-accent"
+            >
+              <Shuffle className="size-4" /> Random rising site
+            </TrackedLink>
           </div>
         )}
       </div>

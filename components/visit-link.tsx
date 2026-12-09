@@ -4,6 +4,15 @@ import type { ReactNode } from "react";
 import { track } from "@/lib/track";
 import { withRef } from "@/lib/utils";
 
+/** The places on RealRank an outbound click can come from. */
+export type OutboundSurface =
+  | "leaderboard"
+  | "site_profile"
+  | "listing_profile"
+  | "listing_card"
+  | "spotlight"
+  | "related";
+
 /**
  * Outbound link to a listed site, recorded first-party on click.
  *
@@ -25,6 +34,7 @@ export function VisitLink({
   "aria-label": ariaLabel,
   tabIndex,
   "aria-hidden": ariaHidden,
+  surface,
 }: {
   href: string;
   host: string;
@@ -34,6 +44,12 @@ export function VisitLink({
   "aria-label"?: string;
   tabIndex?: number;
   "aria-hidden"?: boolean;
+  /**
+   * Where on RealRank the click happened (leaderboard, site_profile,
+   * listing_card, listing_profile, spotlight…), counted as outbound_surface
+   * so the dashboard shows which pages actually send visitors to sites.
+   */
+  surface: OutboundSurface;
 }) {
   return (
     <a
@@ -46,6 +62,7 @@ export function VisitLink({
       aria-hidden={ariaHidden}
       onClick={() => {
         track("outbound_click", host);
+        track("outbound_surface", surface);
         countVisit(host);
       }}
     >

@@ -73,6 +73,7 @@ export function ActionBoard({ board }: { board: Board }) {
       </section>
 
       <MoneyFunnelView board={board} />
+      <OutboundView board={board} />
       <SourcesView board={board} />
     </div>
   );
@@ -192,6 +193,52 @@ function MoneyFunnelView({ board }: { board: Board }) {
       <p className="mt-2 text-xs text-muted-foreground">
         Lane views started counting on Dec 7, 2026, so the first step builds up over the coming weeks.
       </p>
+    </section>
+  );
+}
+
+const SURFACE_LABEL: Record<string, string> = {
+  leaderboard: "Leaderboard rows",
+  site_profile: "Verified site profiles",
+  listing_profile: "Listing pages",
+  listing_card: "Directory cards",
+  related: "\"More in…\" on listing pages",
+  spotlight: "Spotlight cards (paid)",
+};
+
+/** Which pages send visitors on to listed sites, so changes to them can be measured. */
+function OutboundView({ board }: { board: Board }) {
+  const rows = board.outboundBySurface;
+  const total = rows.reduce((n, r) => n + r.clicks, 0);
+  const max = Math.max(1, ...rows.map((r) => r.clicks));
+  return (
+    <section>
+      <div className="mb-1 flex items-center gap-2">
+        <MousePointerClick className="size-5 text-muted-foreground" />
+        <h3 className="text-lg font-semibold">Where visits to listed sites start · last 30 days</h3>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Clicks out to listed sites, by the page they were made on. Started counting on Dec 9, 2026.
+      </p>
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          No outbound clicks counted by page yet.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+          {rows.map((r) => (
+            <li key={r.surface} className="grid grid-cols-[minmax(0,12rem)_1fr_auto] items-center gap-3 text-sm">
+              <span className="truncate">{SURFACE_LABEL[r.surface] ?? r.surface}</span>
+              <span className="h-2 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-primary" style={{ width: `${(r.clicks / max) * 100}%` }} />
+              </span>
+              <span className="tabular-nums text-muted-foreground">
+                {r.clicks} <span className="text-xs">({pct(r.clicks / total)})</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

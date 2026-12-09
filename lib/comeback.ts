@@ -183,9 +183,13 @@ export interface OwnerSiteLine {
   opportunity?: Opportunity | null;
   /** The Search Console property, for fetching the opportunity. Never shown. */
   property?: string;
+  /** Visits RealRank sent the site in the last 7 days (tracked outbound clicks). */
+  visitsSent7?: number;
 }
 
 const url = (path: string) => `${siteConfig.url}${path}`;
+const sentLine = (n: number | undefined) =>
+  n && n > 0 ? `${siteConfig.name} sent you ${formatCompact(n)} visit${n === 1 ? "" : "s"} this week (tagged ?ref=realrank.lol in your analytics)` : null;
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 function change(rank: number, prev: number | null): string {
@@ -271,6 +275,7 @@ export function composeOwnerWeekly(lines: OwnerSiteLine[], unsub: string, launch
       `  #${s.rank} of ${s.total} on the momentum board${change(s.rank!, s.prevRank)}`,
       `  ${formatCompact(s.clicks7d)} organic clicks in the last 7 days · ${formatGrowth(s.growth)} momentum`,
       ...(s.benchmark ? [`  ${benchmarkText(s.benchmark)}`] : []),
+      ...(sentLine(s.visitsSent7) ? [`  ${sentLine(s.visitsSent7)}`] : []),
       s.nextUp ? `  Next up: ${s.nextUp.name} at #${s.nextUp.rank}` : `  You're #1 — ${s.total - 1} verified sites behind you.`,
       `  Profile: ${url(`/site/${siteSlug(`https://${s.host}`)}`)}`,
     ].join("\n"),
@@ -562,6 +567,7 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
       spark: sparkById.get(siteId),
       benchmark: row.pending ? null : benchmarkFor(row, board.organic),
       property: s.site_url,
+      visitsSent7: visitsWeek.get(host) ?? visitsWeek.get(host.replace(/^www\./, "")) ?? 0,
     };
   };
 

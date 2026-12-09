@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Flame, TrendingDown, TrendingUp, Sparkles, ArrowUpRight } from "lucide-react";
+import { Flame, TrendingDown, TrendingUp, Sparkles, ArrowUpRight, Shuffle } from "lucide-react";
+import { TrackedLink } from "@/components/tracked-link";
 import { SiteFavicon } from "@/components/site-favicon";
 import { Button } from "@/components/ui/button";
 import { ConnectNote } from "@/components/connect-note";
@@ -55,6 +56,16 @@ export default async function MoversPage() {
             by Google Search Console, ranked by real growth. No bidding, no estimates.
           </p>
           <BoardViews className="mt-6 justify-center" />
+          <p className="mt-4">
+            <TrackedLink
+              event="random_rising_click"
+              label="movers"
+              href="/random"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              <Shuffle className="size-4" /> Show me a random rising site
+            </TrackedLink>
+          </p>
           {top && top.rankDelta && (
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a

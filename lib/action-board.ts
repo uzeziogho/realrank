@@ -93,6 +93,8 @@ export interface ActionBoard {
   sourceRows: SourceRow[];
   /** Revenue from payments made before source tracking existed (no source). */
   unattributedRevenue: number;
+  /** Outbound clicks to listed sites by the page they came from, last 30 days (most first). */
+  outboundBySurface: { surface: string; clicks: number }[];
   actions: Action[];
 }
 
@@ -170,6 +172,7 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
     daily: [],
     sourceRows: [],
     unattributedRevenue: 0,
+    outboundBySurface: [],
     actions: [],
   };
   if (!isSupabaseConfigured()) return empty;
@@ -181,7 +184,7 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
     const p7from = day(now - 13 * DAY_MS);
     const p7to = day(now - 7 * DAY_MS);
 
-    const [series, growth, revCur, revPrev, sent30, sent60, src7, srcPrev7, src30, goalRows, sponsors, setup, emailReturns, waiting, ...events] =
+    const [series, growth, revCur, revPrev, sent30, sent60, src7, srcPrev7, src30, goalRows, surfaceRows, sponsors, setup, emailReturns, waiting, ...events] =
       await Promise.all([
         getSiteTrafficSeries(60),
         getGrowth(),
@@ -200,6 +203,16 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
             .gte("day", d30)
             .order("day")
             .order("event")
+            .order("label")
+            .range(a, b),
+        ),
+        fetchAll((a, b) =>
+          supabase
+            .from("site_events")
+            .select("label, hits, day")
+            .eq("event", "outbound_surface")
+            .gte("day", d30)
+            .order("day")
             .order("label")
             .range(a, b),
         ),
@@ -474,6 +487,11 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
       daily,
       sourceRows,
       unattributedRevenue,
+      outboundBySurface: [
+        ...surfaceRows.reduce((m, r) => m.set(r.label || "other", (m.get(r.label || "other") ?? 0) + Number(r.hits)), new Map<string, number>()),
+      ]
+        .map(([surface, clicks]) => ({ surface, clicks }))
+        .sort((a, b) => b.clicks - a.clicks),
       actions: actions.slice(0, 5),
     };
   } catch (err) {
