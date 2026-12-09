@@ -19,6 +19,7 @@ import { ADDED_FILTERS, type AddedKey } from "@/lib/listing-dates";
  */
 
 const SORTS = [
+  { key: "trending", label: "Trending" },
   { key: "new", label: "Newest" },
   { key: "visited", label: "Most visited" },
   { key: "az", label: "A–Z" },
@@ -35,6 +36,8 @@ export interface SidebarProps {
   total: number;
   active: string | null;
   sort: string;
+  /** The sort used when the URL names none: "trending" on category pages, "new" otherwise. */
+  defaultSort: string;
   q: string;
   verified: boolean;
   /** "Added" filter: the active window, and how many listings each option shows. */
@@ -43,12 +46,12 @@ export interface SidebarProps {
 }
 
 export function DirectorySidebar(props: SidebarProps) {
-  const { active, sort, q, verified, added } = props;
+  const { active, sort, defaultSort, q, verified, added } = props;
   const [open, setOpen] = useState(false);
 
   // Count of filters that differ from the default, for the mobile trigger badge.
   const activeCount =
-    (active ? 1 : 0) + (verified ? 1 : 0) + (q.trim() ? 1 : 0) + (sort !== "new" ? 1 : 0) + (added ? 1 : 0);
+    (active ? 1 : 0) + (verified ? 1 : 0) + (q.trim() ? 1 : 0) + (sort !== defaultSort ? 1 : 0) + (added ? 1 : 0);
 
   // Lock body scroll while the mobile sheet is open.
   useEffect(() => {
@@ -120,6 +123,7 @@ function FilterControls({
   total,
   active,
   sort,
+  defaultSort,
   q,
   verified,
   added,
@@ -230,7 +234,7 @@ function FilterControls({
             <button
               key={s.key}
               type="button"
-              onClick={() => navigate({ sort: s.key === "new" ? null : s.key })}
+              onClick={() => navigate({ sort: s.key === defaultSort ? null : s.key })}
               aria-pressed={on}
               className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-foreground/90 transition-colors hover:bg-accent"
             >

@@ -20,6 +20,7 @@ import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
 import { SitePreview } from "@/components/site-preview";
 import { ImpressionBeacon } from "@/components/impression-beacon";
 import { standingsByHost, formatGrowth } from "@/lib/standings";
+import { dailyShuffle } from "@/lib/rotate";
 import { formatCompact } from "@/lib/utils";
 import { categoryLabel, siteConfig, VISITS_FLOOR, PRICING_LABELS, PLATFORM_LABELS } from "@/lib/config";
 
@@ -83,9 +84,15 @@ export default async function ListingProfilePage({ params }: { params: Params })
     ? allListings.filter((l) => l.host !== listing.host && l.category === listing.category)
     : [];
   // Always a full rail of 6: same category first, topped up from the rest.
+  // Both pools rotate once a day (the same for everyone that day, so the page
+  // stays cacheable), so older listings get their turn instead of the rail
+  // always showing the newest few.
   const related = [
-    ...sameCategory,
-    ...allListings.filter((l) => l.host !== listing.host && l.category !== listing.category),
+    ...dailyShuffle(sameCategory, `related:${listing.host}`),
+    ...dailyShuffle(
+      allListings.filter((l) => l.host !== listing.host && l.category !== listing.category),
+      `related-rest:${listing.host}`,
+    ),
   ].slice(0, 6);
   const altSlug = listing.alternativeTo ? altToSlug(listing.alternativeTo) : "";
   const listedOn = new Date(listing.createdAt).toLocaleDateString("en-US", {

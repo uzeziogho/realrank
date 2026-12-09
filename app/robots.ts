@@ -9,6 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         // Keep private/authenticated surfaces and internal APIs out of the index.
         disallow: ["/dashboard", "/admin", "/api/", "/auth/", "/login", "/random"],
+        // (/random also covers /random-project: robots rules match by prefix.)
       },
     ],
     sitemap: `${siteConfig.url}/sitemap.xml`,

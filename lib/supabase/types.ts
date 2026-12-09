@@ -625,6 +625,7 @@ export interface Database {
           badge_checked_at: string | null;
           spotlight_reminded_for: string | null;
           spotlight_reported_for: string | null;
+          edited_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -656,6 +657,7 @@ export interface Database {
           badge_checked_at?: string | null;
           spotlight_reminded_for?: string | null;
           spotlight_reported_for?: string | null;
+          edited_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -687,6 +689,7 @@ export interface Database {
           badge_checked_at?: string | null;
           spotlight_reminded_for?: string | null;
           spotlight_reported_for?: string | null;
+          edited_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };

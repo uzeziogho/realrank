@@ -517,6 +517,38 @@ export async function getListedSites(): Promise<Listing[]> {
   }
 }
 
+/**
+ * Listings whose owner edited them in the last `days` (edited_at), newest edit
+ * first, as host → ISO time. Powers the directory's "Recently updated"
+ * section. Empty before migration 20261209_listing_edited_at.sql, or on error.
+ */
+const readRecentlyEdited = unstable_cache(
+  async (days: number): Promise<[string, string][]> => {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const { data, error } = await createServiceClient()
+      .from("listed_sites")
+      .select("host, edited_at")
+      .eq("is_active", true)
+      .gt("edited_at", since)
+      .order("edited_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return (data ?? []).filter((r) => r.edited_at).map((r) => [r.host, r.edited_at!]);
+  },
+  ["recently-edited-v1"],
+  { revalidate: 300, tags: [LISTED_TAG] },
+);
+
+export async function getRecentlyEdited(days = 7): Promise<Map<string, string>> {
+  if (!isSupabaseConfigured()) return new Map();
+  try {
+    return new Map(await readRecentlyEdited(days));
+  } catch (err) {
+    if (!isMissingColumn(err as { code?: string; message?: string })) console.error("[listed] recently edited read failed:", err);
+    return new Map();
+  }
+}
+
 /** One active listing by host, or null. */
 export async function getListingByHost(host: string): Promise<Listing | null> {
   if (!isSupabaseConfigured()) return null;
@@ -1268,6 +1300,11 @@ export async function updateListing(
       if (isNameIndexViolation(upErr)) return { ok: false, error: "That name was just taken by another listing. Pick a different name." };
       throw upErr;
     }
+    // An owner edit resurfaces the listing in the directory's "Recently updated"
+    // section. Written separately, so a database without the column (before
+    // migration 20261209_listing_edited_at.sql) still saves the edit itself.
+    const { error: editedErr } = await supabase.from("listed_sites").update({ edited_at: patch.updated_at }).eq("host", host);
+    if (editedErr && !isMissingColumn(editedErr)) console.error("[listed] edited_at write failed:", editedErr);
     revalidateTag(LISTED_TAG);
     return { ok: true };
   } catch (err) {

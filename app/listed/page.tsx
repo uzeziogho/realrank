@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WeeklyActivity, joinedThisWeek } from "@/components/weekly-activity";
-import { BadgeCheck, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ShieldCheck, Shuffle, RefreshCw } from "lucide-react";
+import { TrackedLink } from "@/components/tracked-link";
+import { dailyShuffle } from "@/lib/rotate";
 import { Button } from "@/components/ui/button";
 import { ListingCard } from "@/components/listing-card";
 import { standingsByHost } from "@/lib/standings";
@@ -9,8 +11,8 @@ import { BoardViews } from "@/components/board-views";
 import { DirectorySidebar } from "@/components/directory-sidebar";
 import { SpotlightLane } from "@/components/spotlight-lane";
 import { Pagination } from "@/components/pagination";
-import { getListedSites } from "@/lib/listed";
-import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
+import { getListedSites, getRecentlyEdited } from "@/lib/listed";
+import { getOutboundClicks, getLeaderboardData, getListingViews } from "@/lib/data";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
 import { categories, categoryLabel, siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
 import { ADDED_FILTERS, addedCounts, addedWithin, groupByDate, parseAdded } from "@/lib/listing-dates";
@@ -50,11 +52,15 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   const { category: activeRaw, sort: sortRaw, q: qRaw, verified: verifiedRaw, page: pageRaw, added: addedRaw } = await searchParams;
   // Visit counts ride along with the directory read (one query for every host)
   // and also drive the "Most visited" sort.
-  const [all, visits, weekVisits, board] = await Promise.all([
+  const [all, visits, weekVisits, board, weekViews, edited] = await Promise.all([
     getListedSites(),
     getOutboundClicks(),
     getOutboundClicks(7),
     getLeaderboardData("momentum").catch(() => null),
+    // Listing-page views this week: with visits sent, the "Trending" signal.
+    getListingViews(7),
+    // Owner edits in the last week: the "Recently updated" section.
+    getRecentlyEdited(7),
   ]);
 
   // Count per category (only categories that actually have listings show up).
@@ -65,7 +71,11 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
     .map((c) => ({ slug: c.slug, label: c.label, count: counts.get(c.slug) ?? 0 }));
 
   const active = activeRaw && counts.has(activeRaw) ? activeRaw : null;
-  const sort = sortRaw === "visited" || sortRaw === "az" ? sortRaw : "new";
+  // Category pages default to Trending, so a listing people actually look at
+  // and click rises on merit, whatever its age; the main directory keeps
+  // Newest, so new listers still get their moment at the top.
+  const defaultSort = active ? "trending" : "new";
+  const sort = sortRaw === "visited" || sortRaw === "az" || sortRaw === "new" || sortRaw === "trending" ? sortRaw : defaultSort;
   const q = (qRaw ?? "").trim().toLowerCase();
   const verified = verifiedRaw === "1";
   const added = parseAdded(addedRaw);
@@ -100,7 +110,29 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
     listings = [...listings].sort((a, b) => (visits.get(b.host) ?? 0) - (visits.get(a.host) ?? 0));
   } else if (sort === "az") {
     listings = [...listings].sort((a, b) => a.displayName.localeCompare(b.displayName));
+  } else if (sort === "trending") {
+    // This week's attention: a visit sent to the site counts 3× a view of the
+    // listing page. Ties (including no activity) fall back to newest.
+    const score = (h: string) => (weekVisits.get(h) ?? 0) * 3 + (weekViews.get(h) ?? 0);
+    listings = [...listings].sort(
+      (a, b) => score(b.host) - score(a.host) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0),
+    );
   }
+
+  // Recently updated: owners who edited their listing this week resurface here
+  // for free (rewarding listings kept current). New listings are left out:
+  // they're already at the top of Newest. One row of three, picked by a daily
+  // shuffle of the week's edits, so editing again and again doesn't hold the spot.
+  const recentlyUpdated = dailyShuffle(
+    all.filter(
+      (l) =>
+        edited.has(l.host) &&
+        now - Date.parse(l.createdAt) > 7 * 86_400_000 &&
+        (!active || l.category === active) &&
+        (!verified || l.ownerVerified),
+    ),
+    `recently-updated:${active ?? "all"}`,
+  ).slice(0, 3);
 
   // Paginate after filtering + sorting. Out-of-range pages clamp to the last.
   const totalPages = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
@@ -110,7 +142,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   const pageHref = (p: number) => {
     const sp = new URLSearchParams();
     if (active) sp.set("category", active);
-    if (sort !== "new") sp.set("sort", sort);
+    if (sort !== defaultSort) sp.set("sort", sort);
     if (qRaw?.trim()) sp.set("q", qRaw.trim());
     if (verified) sp.set("verified", "1");
     if (added) sp.set("added", added);
@@ -133,6 +165,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
           total={all.length}
           active={active}
           sort={sort}
+          defaultSort={defaultSort}
           q={qRaw ?? ""}
           verified={verified}
           added={added}
@@ -148,9 +181,20 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
                 {verified && " · verified"}
               </span>
             </div>
-            <Link href="/alternatives-to" className="text-sm text-primary hover:underline">
-              Alternatives to popular tools →
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {/* Any live listing, old or new: a fun way in for the projects far down the list. */}
+              <TrackedLink
+                event="random_project_click"
+                label={active ?? "all"}
+                href={active ? `/random-project?category=${active}` : "/random-project"}
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                <Shuffle className="size-3.5" /> Random project
+              </TrackedLink>
+              <Link href="/alternatives-to" className="text-primary hover:underline">
+                Alternatives to popular tools →
+              </Link>
+            </div>
           </div>
 
           {!active && !q && !added && page === 1 && (
@@ -186,6 +230,29 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
               slotsLeft={slotsLeft}
               className="rounded-xl border border-border/60 bg-muted/20 p-4"
             />
+          )}
+
+          {!q && !added && page === 1 && recentlyUpdated.length > 0 && (
+            <section aria-labelledby="recently-updated" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="recently-updated" className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                  <RefreshCw className="size-4 text-primary" /> Recently updated
+                </h2>
+                <p className="text-xs text-muted-foreground">Owners who keep their listing current show here for a week, free.</p>
+              </div>
+              <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+                {recentlyUpdated.map((l) => (
+                  <ListingCard
+                    key={l.host}
+                    listing={l}
+                    visits={visits.get(l.host) ?? 0}
+                    standing={standings.get(l.host)}
+                    compact
+                    surface="listing_card"
+                  />
+                ))}
+              </ul>
+            </section>
           )}
 
           {all.length === 0 ? (

@@ -71,6 +71,7 @@ const EVENT_LABELS: Record<string, string> = {
   title_rewrite_copy: "Suggested title copied",
   outbound_surface: "Outbound click (by page)",
   random_rising_click: "Random rising site clicked",
+  random_project_click: "Random project clicked (directory)",
 };
 
 function labelFor(event: string): string {

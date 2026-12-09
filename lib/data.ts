@@ -553,6 +553,43 @@ export async function getOutboundClicks(days?: number): Promise<Map<string, numb
 }
 
 /**
+ * Listing-page views per host over the last `days` (the listing_view event,
+ * bots excluded). With visits sent, the signal behind the directory's
+ * "Trending" sort. Cached for 10 minutes; pairs because Maps don't survive the cache.
+ */
+const readListingViews = unstable_cache(
+  async (days: number): Promise<[string, number][]> => {
+    const supabase = createServiceClient();
+    const sinceDay = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const rows = await fetchAll((from, to) =>
+      supabase
+        .from("site_events")
+        .select("label, hits, day")
+        .eq("event", "listing_view")
+        .gte("day", sinceDay)
+        .order("label")
+        .order("day")
+        .range(from, to),
+    );
+    const totals = new Map<string, number>();
+    for (const r of rows) if (r.label) totals.set(r.label, (totals.get(r.label) ?? 0) + Number(r.hits));
+    return [...totals];
+  },
+  ["listing-views-v1"],
+  { revalidate: 600 },
+);
+
+export async function getListingViews(days = 7): Promise<Map<string, number>> {
+  if (!isSupabaseConfigured()) return new Map();
+  try {
+    return new Map(await readListingViews(days));
+  } catch (err) {
+    console.error("[data] listing views read failed:", err);
+    return new Map();
+  }
+}
+
+/**
  * Outbound clicks RealRank sent one host between two UTC days (inclusive), from
  * the same first-party site_outbound_clicks counter. Powers Spotlight results.
  */
