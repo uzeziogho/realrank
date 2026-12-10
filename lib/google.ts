@@ -238,6 +238,39 @@ export async function fetchSiteMetrics(
  * GSC data lags ~2–3 days. End the window at 3 days ago so both the 7d and 28d
  * ranges contain settled data, keeping comparisons fair.
  */
+export interface DatedSearchRow {
+  key: string;
+  clicks: number;
+  impressions: number;
+}
+
+/**
+ * Clicks and impressions for an explicit date range, grouped by one dimension
+ * (date or page). Powers the owner's Impact view (realrank.lol's own search
+ * traffic around ship dates). Rows unsorted.
+ */
+export async function fetchSearchRange(
+  client: OAuth2Client,
+  siteUrl: string,
+  opts: { startDate: string; endDate: string; dimension: "date" | "page"; rowLimit?: number },
+): Promise<DatedSearchRow[]> {
+  const webmasters = google.webmasters({ version: "v3", auth: client });
+  const res = await webmasters.searchanalytics.query({
+    siteUrl,
+    requestBody: {
+      startDate: opts.startDate,
+      endDate: opts.endDate,
+      dimensions: [opts.dimension],
+      searchType: "web",
+      dataState: "all",
+      rowLimit: opts.rowLimit ?? 500,
+    },
+  });
+  return (res.data.rows ?? [])
+    .map((r) => ({ key: String(r.keys?.[0] ?? ""), clicks: Math.round(r.clicks ?? 0), impressions: Math.round(r.impressions ?? 0) }))
+    .filter((r) => r.key);
+}
+
 function dateRange(days: number): { startDate: string; endDate: string } {
   const LAG_DAYS = 3;
   const end = new Date();

@@ -12,6 +12,7 @@ import {
   Globe,
   ArrowUpRight,
   Archive,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,13 +26,12 @@ import { siteSlug } from "@/lib/site";
 import { SiteFavicon } from "@/components/site-favicon";
 import { Sparkline } from "@/components/sparkline";
 import { listUserProperties } from "@/lib/gsc-server";
-import { getLeaderboardData, attachSparklines, isReportPeriod, type ReportPeriod } from "@/lib/data";
+import { getLeaderboardData, attachSparklines } from "@/lib/data";
 import { getListedSites } from "@/lib/listed";
 import { isAdminEmail } from "@/lib/admin";
 import { getNotifications, getSetupCheck } from "@/lib/admin-log";
 import { AdminBell, AdminPanel } from "@/components/dashboard/admin-panel";
 import { getGrowthSummary } from "@/lib/growth";
-import { OwnerAnalytics } from "@/components/dashboard/owner-analytics";
 import { WeeklyInsights } from "@/components/dashboard/weekly-insights";
 import type { DirectoryStatus } from "@/components/dashboard/site-manager";
 import { siteConfig } from "@/lib/config";
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ directory?: string; period?: string }>;
+  searchParams: Promise<{ directory?: string }>;
 }) {
   // Not configured yet (e.g. local dev without keys): show a setup notice.
   if (!isSupabaseConfigured()) {
@@ -82,9 +82,7 @@ export default async function DashboardPage({
   const listed = await getListedSites();
   const directory: Record<string, DirectoryStatus> = {};
   for (const l of listed) directory[l.host] = { ownerVerified: l.ownerVerified, spotlightUntil: l.spotlightUntil };
-  const { directory: directoryResult, period: rawPeriod } = await searchParams;
-  // Owner analytics comparison window (?period=); anything unrecognised reads as week-over-week.
-  const period: ReportPeriod = isReportPeriod(rawPeriod) ? rawPeriod : "wow";
+  const { directory: directoryResult } = await searchParams;
   const directoryNotice =
     directoryResult === "error"
       ? "Couldn't add that site to the directory. Please try again — or email support if it keeps happening."
@@ -165,6 +163,7 @@ export default async function DashboardPage({
       {!admin && <DashboardTabs owner={isOwner(user.email)} />}
 
       {/* Archive validation prompt — connected users are the highest-intent audience. */}
+      {!admin && (
       <Link
         href="/archive"
         className="mt-6 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm transition-colors hover:border-primary/40"
@@ -176,6 +175,7 @@ export default async function DashboardPage({
         </span>
         <ArrowRight className="size-4 shrink-0 text-primary" />
       </Link>
+      )}
 
       {liveCount > 0 ? (
         <>
@@ -240,17 +240,22 @@ export default async function DashboardPage({
           </section>
 
           {/* Badge flywheel: prompt every live site to embed its verified badge. */}
-          <BadgeShowcase sites={liveSites} />
+          <BadgeShowcase sites={liveSites} collapsed={admin} />
         </>
       ) : (
         <Onboarding googleConnected={googleConnected} />
       )}
 
-      {/* Setup: connect, verified properties, add a site */}
-      <section className="mt-12">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Setup
-        </h2>
+      {/* Setup: connect, verified properties, add a site. Folded away once
+          Google is connected and a site is live: it's done, and it's long. */}
+      <details className="group mt-12" open={!(googleConnected && liveCount > 0)}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Setup</h2>
+          {googleConnected && liveCount > 0 && (
+            <span className="text-xs text-muted-foreground">· Search Console connected, add another site</span>
+          )}
+          <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
 
         {/* Connect Google Search Console */}
         <div className="mt-4 rounded-xl border border-border bg-card p-6">
@@ -319,7 +324,7 @@ export default async function DashboardPage({
             <AddSiteForm />
           </div>
         </div>
-      </section>
+      </details>
 
       {/* Manage */}
       {mySites.length > 0 && (
@@ -350,9 +355,14 @@ export default async function DashboardPage({
         </Link>
       </section>
 
-      {/* Owner only: signups growth, feature usage and traffic, merged in from
-          the old /dashboard/analytics page (which now redirects here). */}
-      {isOwner(user.email) && <OwnerAnalytics period={period} />}
+      {/* Owner only: analytics and impact live on their own pages now. */}
+      {isOwner(user.email) && !admin && (
+        <p className="mt-8 text-sm">
+          <Link href="/dashboard/analytics" className="text-primary hover:underline">Analytics</Link>
+          <span className="text-muted-foreground"> · </span>
+          <Link href="/dashboard/impact" className="text-primary hover:underline">Impact</Link>
+        </p>
+      )}
     </DashFrame>
   );
 }
@@ -442,14 +452,15 @@ function Metric({ label, value }: { label: string; value: string }) {
  * own site or README. Each embed links back to the verified profile, so it is
  * real proof for the founder and a backlink that compounds for the board.
  */
-function BadgeShowcase({ sites }: { sites: PublishedSite[] }) {
+function BadgeShowcase({ sites, collapsed = false }: { sites: PublishedSite[]; collapsed?: boolean }) {
   if (sites.length === 0) return null;
   return (
-    <section className="mt-10">
-      <div className="mb-1 flex items-center gap-2">
+    <details className="group mt-10" open={!collapsed}>
+      <summary className="mb-1 flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
         <ShieldCheck className="size-5 text-primary" />
         <h2 className="text-lg font-semibold">Show off your verified rank</h2>
-      </div>
+        <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
         Drop this on your site or README. It shows your live, verified number and
         links back to your RealRank profile - a proof badge that can&apos;t be faked
@@ -470,7 +481,7 @@ function BadgeShowcase({ sites }: { sites: PublishedSite[] }) {
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }
 

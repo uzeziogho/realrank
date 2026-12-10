@@ -14,8 +14,8 @@ const TABS: Tab[] = [
 
 
 /**
- * Persistent sub-navigation across the dashboard's pages. Owner analytics
- * lives on the Overview page itself (#analytics), so there's no separate tab;
+ * Persistent sub-navigation across the dashboard's pages (non-admins; admins
+ * get the sidebar). Owner analytics and impact are linked from the Overview;
  * `owner` is kept so existing callers don't change.
  */
 export function DashboardTabs({ owner: _owner = false }: { owner?: boolean }) {

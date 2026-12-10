@@ -87,7 +87,7 @@ function kpiDelta(cur: number, prev: number): { label: string; direction: "up" |
 }
 
 /**
- * The owner's analytics, shown at the bottom of /dashboard (owner only):
+ * The owner's analytics, on /dashboard/analytics (owner only):
  * signups growth first, then feature usage, bots, the connect funnel and
  * where traffic comes from. `period` drives the comparison report.
  */
@@ -112,9 +112,9 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
   const eventsDelta = kpiDelta(stats.total, eventsPrev);
 
   return (
-    <section id="analytics" className="mt-12 scroll-mt-24 border-t border-border/60 pt-8">
+    <section id="analytics">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold tracking-tight">Analytics</h2>
+        <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
         <p className="mt-1 text-muted-foreground">
           What to do next, then the detail behind it. Aggregate, privacy-safe counts; no cookies, no PII. Only you can
           see this.
@@ -367,7 +367,7 @@ function PeriodTabs({ active }: { active: ReportPeriod }) {
       {REPORT_PERIODS.map((p) => (
         <Link
           key={p.key}
-          href={`/dashboard?period=${p.key}#analytics`}
+          href={`/dashboard/analytics?period=${p.key}`}
           scroll={false}
           role="tab"
           aria-selected={p.key === active}

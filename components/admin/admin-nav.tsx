@@ -7,6 +7,7 @@ import {
   Bell,
   TrendingUp,
   BarChart3,
+  Target,
   Megaphone,
   Mail,
   LayoutGrid,
@@ -29,8 +30,9 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Admin",
     items: [
       { id: "overview", href: "/dashboard", label: "Overview", icon: Bell },
-      { id: "growth", href: "/dashboard#growth", label: "Signups", icon: TrendingUp },
-      { id: "analytics", href: "/dashboard#analytics", label: "Analytics", icon: BarChart3 },
+      { id: "analytics", href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+      { id: "impact", href: "/dashboard/impact", label: "Impact", icon: Target },
+      { id: "growth", href: "/dashboard/analytics#growth", label: "Signups", icon: TrendingUp },
       { id: "placements", href: "/admin/placements", label: "Paid placements", icon: Megaphone },
       { id: "emails", href: "/admin/emails", label: "Emails", icon: Mail },
     ],
@@ -50,9 +52,9 @@ function activeId(pathname: string, hash: string): string {
   if (pathname.startsWith("/admin/emails")) return "emails";
   if (pathname.startsWith("/dashboard/leaks")) return "leaks";
   if (pathname.startsWith("/dashboard/channels")) return "channels";
+  if (pathname.startsWith("/dashboard/impact")) return "impact";
+  if (pathname.startsWith("/dashboard/analytics")) return hash === "#growth" ? "growth" : "analytics";
   if (pathname === "/dashboard") {
-    if (hash === "#growth") return "growth";
-    if (hash === "#analytics") return "analytics";
     if (hash === "#sites") return "sites";
     return "overview";
   }
@@ -65,6 +67,13 @@ export function AdminNav({ unread = 0 }: { unread?: number }) {
   useEffect(() => {
     const read = () => setHash(window.location.hash);
     read();
+    // Old links to the analytics that used to sit on /dashboard.
+    if (pathname === "/dashboard" && (window.location.hash === "#analytics" || window.location.hash === "#growth")) {
+      const period = new URLSearchParams(window.location.search).get("period");
+      window.location.replace(
+        `/dashboard/analytics${period ? `?period=${encodeURIComponent(period)}` : ""}${window.location.hash === "#growth" ? "#growth" : ""}`,
+      );
+    }
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, [pathname]);
