@@ -45,6 +45,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-11-22", goal: "search", title: "AEO pass: clearer story, comparisons, due-diligence guide" },
   { date: "2026-11-23", goal: "search", title: "Product Hunt alternatives corrected and expanded" },
   { date: "2026-12-01", goal: "search", title: "Domain Rating 11 → 34" },
+  { date: "2026-12-11", goal: "search", title: "SaaS organic-traffic post rewritten; traffic-channels and rank-tracking posts" },
 
   // ── Email ─────────────────────────────────────────────────────────────
   { date: "2026-11-19", goal: "email", title: "Comeback emails: weekly report, rank alerts, listing visits" },

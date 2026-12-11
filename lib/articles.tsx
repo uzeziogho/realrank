@@ -22,6 +22,257 @@ const A = (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
 
 export const articles: Article[] = [
   {
+    slug: "saas-traffic-generation-channels-ranked",
+    title: "SaaS traffic generation: the easiest channels, ranked by effort and time to first visitor",
+    description:
+      "Every realistic traffic channel for a new SaaS, ranked by how much work it takes, how soon it sends anyone, and whether it keeps sending once you stop. Plus the two-channel setup we'd start with.",
+    date: "2026-12-11",
+    keywords: [
+      "traffic generation for saas",
+      "easiest traffic generation for saas",
+      "top traffic generation for saas",
+      "saas marketing channels",
+      "how to get first users for saas",
+      "saas traffic sources",
+    ],
+    Body: () => (
+      <>
+        <p>
+          Most lists of SaaS traffic channels are a wall of thirty ideas with no order. The
+          useful question is narrower: with the hours you actually have, which channel gets
+          the right people to your site soonest, and which keeps sending them after you stop
+          pushing? Here&apos;s every realistic channel ranked on those three things.
+        </p>
+
+        <h2>How to read the ranking</h2>
+        <ul>
+          <li>
+            <strong>Effort:</strong> the hours to do it properly, not the hours to do it badly.
+          </li>
+          <li>
+            <strong>Time to first visitor:</strong> how soon anyone arrives.
+          </li>
+          <li>
+            <strong>Compounds?</strong> whether it keeps sending traffic when you stop. Fast
+            channels rarely compound; compounding channels are rarely fast.
+          </li>
+        </ul>
+
+        <h2>The channels, easiest first</h2>
+        <ol>
+          <li>
+            <strong>Launch directories and launch days.</strong> Effort: low. First visitor:
+            same day. Compounds: barely. A listing gets you a burst of curious visitors and an
+            early backlink; after Ahrefs&apos; DR4 update, links from directories nobody
+            visits count for much less, so pick the ones with real traffic. Our{" "}
+            <Link href="/blog/where-to-launch-your-project-launch-directories">
+              map of launch directories
+            </Link>{" "}
+            and the <Link href="/best/product-hunt-alternatives">Product Hunt alternatives</Link>{" "}
+            list cover where to go.
+          </li>
+          <li>
+            <strong>Communities where your buyers already ask.</strong> Effort: low to medium,
+            ongoing. First visitor: days. Compounds: a little, since good answers keep getting
+            found. Subreddits, Slack and Discord groups, niche forums. Answer the question
+            properly first; mention your product only where it genuinely is the answer.
+          </li>
+          <li>
+            <strong>Building in public.</strong> Effort: medium, ongoing. First visitor: days
+            to weeks. Compounds: through your audience, not your site. Sharing numbers and
+            lessons on X, LinkedIn or Bluesky works when you post consistently and show real
+            data.
+          </li>
+          <li>
+            <strong>Integration marketplaces and app stores.</strong> Effort: medium (you have
+            to build the integration). First visitor: weeks. Compounds: yes. Zapier, Slack,
+            Shopify, the Chrome Web Store and similar directories are searched by people who
+            already want a tool like yours.
+          </li>
+          <li>
+            <strong>Comparison and alternative pages.</strong> Effort: a day each. First
+            visitor: weeks. Compounds: yes. The fastest-ranking kind of SEO page, because the
+            searcher is close to buying and few competitors write them honestly.
+          </li>
+          <li>
+            <strong>A free tool or calculator.</strong> Effort: high up front. First visitor:
+            weeks. Compounds: strongly. People search for the tool, use it, link to it, and
+            some of them need the paid product next.
+          </li>
+          <li>
+            <strong>Problem-aware content (SEO).</strong> Effort: medium per page, ongoing.
+            First visitor: one to three months. Compounds: strongly. The long game; see our{" "}
+            <Link href="/blog/grow-saas-organic-traffic">
+              playbook for increasing SaaS organic traffic
+            </Link>
+            .
+          </li>
+          <li>
+            <strong>Newsletter sponsorships and partnerships.</strong> Effort: low to medium,
+            costs money or a favour. First visitor: the send date. Compounds: no. Good for
+            reaching a specific audience fast when you know who your buyer is.
+          </li>
+          <li>
+            <strong>Affiliates and referrals.</strong> Effort: medium to set up. First
+            visitor: weeks. Compounds: if partners keep promoting. Works once you have
+            customers who like you and a margin worth sharing.
+          </li>
+          <li>
+            <strong>Paid search and paid social.</strong> Effort: low to start, high to do
+            profitably. First visitor: hours. Compounds: no; it stops when the budget does.
+            Best for testing which message converts before you invest in pages around it.
+          </li>
+        </ol>
+
+        <h2>The easiest setup for a new SaaS: one fast, one compounding</h2>
+        <p>
+          Don&apos;t run ten channels badly. Pick one fast channel to get your first visitors
+          and feedback this month (a launch plus the communities your buyers use), and one
+          compounding channel to build underneath it (comparison pages and problem-aware
+          answers in one topic). Give both eight weeks before judging them. Add a third only
+          when one of the first two is clearly working.
+        </p>
+
+        <h2>The top channel is the one that brings buyers</h2>
+        <p>
+          Visitors are not the goal; customers are. A channel that sends 2,000 curious people
+          and no signups loses to one that sends 50 who pay. Tag your links, and record where
+          each signup and payment came from. Our{" "}
+          <Link href="/blog/introducing-channels">Channels tool</Link> does that for you, so
+          the ranking above turns into your own ranking, based on revenue.
+        </p>
+
+        <h2>Prove the traffic you earn</h2>
+        <p>
+          Once organic search starts working, it&apos;s the channel you can show off: your
+          clicks come straight from Google, so nobody has to take your word for it.{" "}
+          <Link href="/login">Connect Search Console</Link> to put your verified number on the{" "}
+          <Link href="/leaderboard">momentum board</Link>, or{" "}
+          <Link href="/submit">list your project</Link> in the directory today; every visit
+          we send is tagged <code>?ref=realrank.lol</code> so you can see it in your own
+          analytics.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: "real-time-keyword-ranking-vs-search-console",
+    title: "Real-time keyword rankings vs Search Console: what a rank tracker can and can't tell you",
+    description:
+      "Why your 'real-time' Google ranking differs in every tool, what Search Console's average position actually measures, how to check where you rank for free, and when a paid rank tracker is worth it.",
+    date: "2026-12-11",
+    keywords: [
+      "real time keyword ranking",
+      "real time keywords ranking",
+      "google online rank tracker",
+      "check google ranking free",
+      "search console average position",
+      "rank tracker vs search console",
+    ],
+    Body: () => (
+      <>
+        <p>
+          Type a keyword into three rank trackers and you can get three different positions,
+          none of which match what Search Console says, and none of which match what you see
+          when you search yourself. None of them is lying. They&apos;re measuring different
+          things, and once you know which, you can pick the right one for the question.
+        </p>
+
+        <h2>What a &quot;real-time&quot; ranking actually is</h2>
+        <p>
+          A rank tracker runs a search for your keyword from one location, on one device type,
+          at one moment, and records where your page appeared. It&apos;s a snapshot of a
+          single results page. That&apos;s useful, but it&apos;s one sample of something that
+          varies.
+        </p>
+
+        <h2>Why your position is different everywhere</h2>
+        <ul>
+          <li>
+            <strong>Location.</strong> Results differ by country and often by city, especially
+            for anything with local intent.
+          </li>
+          <li>
+            <strong>Device.</strong> Mobile and desktop results are ranked and laid out
+            differently.
+          </li>
+          <li>
+            <strong>Results-page features.</strong> AI answers, videos, &quot;People also
+            ask&quot; and shopping boxes push organic results down; trackers count them
+            differently.
+          </li>
+          <li>
+            <strong>Time.</strong> Rankings shift through the day as Google tests and
+            updates results.
+          </li>
+          <li>
+            <strong>You.</strong> Your own searches are shaped by your history and location,
+            which is why checking your rank by hand is the least reliable method of all.
+          </li>
+        </ul>
+
+        <h2>What Search Console&apos;s average position measures</h2>
+        <p>
+          Search Console doesn&apos;t take snapshots. It records every time your page was
+          actually shown to a real searcher, and its position is the average of where you
+          appeared across all of those impressions, on every device and in every country. So
+          it answers a different question: not &quot;where would I appear if I searched right
+          now from here?&quot; but &quot;where did real people see me, on average?&quot; It
+          also tells you the thing a tracker can&apos;t: how many people <em>clicked</em>.
+        </p>
+        <p>
+          Two things to know when reading it. An average hides spread: a page shown at
+          position 3 in one country and 40 in another can average out to 20. And the daily
+          numbers are usually a couple of days behind, though Search Console also has a
+          24-hour view for a rougher look at the latest data.
+        </p>
+
+        <h2>How to check where you rank, for free</h2>
+        <ol>
+          <li>
+            In Search Console, open Performance, turn on <em>Average position</em>, and filter
+            by the query. Compare countries and devices to see the spread behind the average.
+          </li>
+          <li>
+            Use the date comparison to see whether a position is moving, not just where it is
+            today.
+          </li>
+          <li>
+            For a quick look at one results page, search in a private window with location
+            set where your buyers are, and treat it as one sample, not the truth.
+          </li>
+        </ol>
+        <p>
+          To pull out groups of queries (all questions, all comparisons, everything with your
+          brand), our <Link href="/search-console-regex">Search Console regex builder</Link>{" "}
+          writes the filter for you.
+        </p>
+
+        <h2>When a paid rank tracker is worth it</h2>
+        <ul>
+          <li>You need daily positions for a fixed list of keywords in specific places.</li>
+          <li>You want to see competitors&apos; positions for keywords you don&apos;t rank for yet.</li>
+          <li>You need to watch results-page features, like whether an AI answer appears.</li>
+        </ul>
+        <p>
+          If you only need to know whether your own pages are rising and earning clicks,
+          Search Console already has it, for free, from Google itself.
+        </p>
+
+        <h2>Rankings are the means; clicks are the result</h2>
+        <p>
+          Position is a leading indicator. What pays is the click. A page can climb two
+          places and earn nothing because an AI answer sits above it, or hold steady while
+          clicks rise because a better title earns them. RealRank ranks sites by verified
+          clicks from Search Console for that reason;{" "}
+          <Link href="/momentum-score">here&apos;s how the momentum score works</Link>. To
+          find pages that rank but don&apos;t get clicked, run the{" "}
+          <Link href="/dashboard/leaks">search-leak finder</Link> on your own data.
+        </p>
+      </>
+    ),
+  },
+  {
     slug: "ahrefs-dr4-rewards-real-traffic",
     title: "Ahrefs DR4 now rewards real traffic. We've been measuring it all along.",
     description:
@@ -542,7 +793,9 @@ export const articles: Article[] = [
     description:
       "Ahrefs' organic traffic number is modelled from keyword rankings times search volume times a click-through curve. It's a smart estimate, not a measurement. Here's the verified alternative for your own site, and when to keep using Ahrefs anyway.",
     date: "2026-09-20",
+    updated: "2026-12-11",
     keywords: [
+      "is there a free version of ahrefs",
       "Ahrefs alternative",
       "Ahrefs traffic accuracy",
       "organic traffic estimate",
@@ -587,6 +840,16 @@ export const articles: Article[] = [
           the flattering view. A verified click count on a public{" "}
           <Link href="/leaderboard">momentum board</Link> is not something you can tune, so it
           reads as proof rather than marketing.
+        </p>
+        <h2>Is there a free version of Ahrefs?</h2>
+        <p>
+          Yes, for sites you own. <A href="https://ahrefs.com/webmaster-tools">Ahrefs Free</A>{" "}
+          (it used to be called Ahrefs Webmaster Tools) gives you Site Explorer, Site Audit and
+          web analytics for any website you verify, with monthly limits. What it won&apos;t do
+          is analyse sites you don&apos;t own; competitor research needs a paid plan. You
+          don&apos;t need workarounds like virtual cards to cycle free trials, which break
+          Ahrefs&apos; terms and can get the account closed. Verify your own site for free,
+          and pair it with Search Console for the clicks Ahrefs can only estimate.
         </p>
         <h2>When to keep using Ahrefs</h2>
         <p>
@@ -1391,7 +1654,15 @@ export const articles: Article[] = [
     description:
       "Third-party tools model your traffic from clickstream panels and can be wildly off. Search Console is the source of truth. Here's why the numbers differ - and which to trust.",
     date: "2026-08-27",
-    keywords: ["verified traffic", "similarweb accuracy", "estimated traffic", "search console data", "traffic estimates"],
+    updated: "2026-12-11",
+    keywords: [
+      "verified traffic",
+      "similarweb accuracy",
+      "estimated traffic",
+      "search console data",
+      "traffic estimates",
+      "traffic comparison vs topic research tool",
+    ],
     Body: () => (
       <>
         <p>
@@ -1430,6 +1701,23 @@ export const articles: Article[] = [
           <Link href="/blog/trustmrr-vs-realrank">TrustMRR applied to revenue</Link>{" "}
           via Stripe.
         </p>
+        <h2>Traffic comparison tools vs topic research tools</h2>
+        <p>
+          These get lumped together because the same suites sell both, but they answer
+          different questions. A <strong>traffic comparison</strong> tool (SimilarWeb,
+          Semrush&apos;s Traffic Analytics) estimates how many visits a domain gets and where
+          they come from, so you can size up competitors. A <strong>topic research</strong>{" "}
+          tool (Semrush&apos;s Topic Research, Ahrefs&apos; Content Explorer and similar)
+          suggests what to write: the questions, subtopics and headlines people search for
+          around a subject. One tells you how big someone is; the other tells you what to
+          publish next.
+        </p>
+        <p>
+          Neither verifies anything. Traffic comparison numbers are the modelled estimates
+          described above, and topic research volumes are modelled too. For your own site,
+          Search Console beats both: it shows your real clicks, and its query report is a
+          topic research list built from what people actually searched before they found you.
+        </p>
         <h2>The practical takeaway</h2>
         <p>
           Use estimation tools for what they&apos;re good at - competitive
@@ -1447,69 +1735,164 @@ export const articles: Article[] = [
   },
   {
     slug: "grow-saas-organic-traffic",
-    title: "How to grow your SaaS's organic traffic: a founder's playbook",
+    title: "How to increase organic traffic for a SaaS business: the founder's playbook",
     description:
-      "A practical, no-fluff playbook for growing SaaS organic search traffic - the compounding channel that keeps paying after you stop spending. Written for founders, not agencies.",
+      "How to increase organic search traffic for a SaaS business, starting with the easiest wins: the pages Google already shows, ranked by effort and time to results, plus a 90-day plan and the mistakes that stall small SaaS sites.",
     date: "2026-08-27",
-    keywords: ["grow SaaS organic traffic", "SaaS SEO", "content marketing", "programmatic SEO", "founder SEO playbook"],
+    updated: "2026-12-11",
+    keywords: [
+      "increase organic traffic for saas business",
+      "grow SaaS organic traffic",
+      "easiest organic traffic for saas",
+      "best organic traffic strategy for saas",
+      "SaaS SEO",
+      "founder SEO playbook",
+    ],
     Body: () => (
       <>
         <p>
-          Paid acquisition stops the moment you stop paying. Organic search is
-          the opposite: a page that ranks keeps sending visitors for months or
-          years at near-zero marginal cost. That compounding is why organic
-          traffic is the growth metric most founders quietly obsess over - and
-          the one RealRank was built to rank fairly. Here&apos;s how to actually
-          grow it.
+          Paid acquisition stops the moment you stop paying. Organic search is the opposite: a
+          page that ranks keeps sending visitors for months or years at almost no extra cost.
+          That compounding is why organic traffic is the growth number most SaaS founders
+          quietly obsess over, and the one RealRank was built to rank fairly. This is the
+          playbook we&apos;d follow to increase it, starting with the easiest wins rather than
+          the most impressive ones.
         </p>
-        <h2>1. Win the problem-aware searches first</h2>
+
+        <h2>Start with what Google already shows you</h2>
         <p>
-          Before people search for your category, they search for their problem.
-          &quot;Why is my invoice overdue&quot; comes long before &quot;invoicing
-          software.&quot; Map the questions your ideal customer types <em>on the
-          way</em> to needing you, and answer each one properly on its own page.
-          These convert worse per visit but are far easier to rank for, and they
-          catch people early.
+          The easiest organic traffic for a SaaS isn&apos;t a new page. It&apos;s the searches
+          you already appear for and don&apos;t get clicked on. Open Google Search Console,
+          go to Performance, turn on <em>Average position</em>, and sort queries by
+          impressions. Three groups matter:
         </p>
-        <h2>2. Build comparison and alternative pages</h2>
+        <ul>
+          <li>
+            <strong>Positions 4 to 15 with real impressions.</strong> Google already thinks the
+            page is relevant. A better section, a clearer title or a few internal links often
+            moves these onto page one in weeks.
+          </li>
+          <li>
+            <strong>Lots of impressions, almost no clicks.</strong> Usually a title or
+            description that doesn&apos;t match what the searcher wants. Rewriting it is an
+            hour&apos;s work.
+          </li>
+          <li>
+            <strong>Queries you never targeted.</strong> Long questions your page half-answers
+            are a list of articles your buyers are asking you to write.
+          </li>
+        </ul>
         <p>
-          &quot;[Competitor] alternative&quot; and &quot;[Tool A] vs [Tool
-          B]&quot; searches come from people with a credit card already out. They
-          rank quickly because few competitors write them honestly. Be fair, be
-          specific, and don&apos;t pretend you win every row of the table -
-          credibility is what converts.
+          Our <Link href="/dashboard/leaks">search-leak finder</Link> pulls exactly these out
+          of your own Search Console data, and the{" "}
+          <Link href="/search-console-regex">regex builder</Link> filters for question-style or
+          long-tail queries if you&apos;d rather do it by hand.
         </p>
-        <h2>3. Use programmatic SEO where the data is real</h2>
+
+        <h2>The easiest organic wins, ranked by effort</h2>
         <p>
-          If you have structured data - templates, integrations, locations,
-          stats - you can generate hundreds of genuinely useful pages from it.
-          The trap is thin, near-duplicate pages that Google treats as spam. The
-          rule: each page must answer a distinct query with real, page-specific
-          value. (RealRank&apos;s own per-site profile pages follow this - one
-          real, data-backed page per verified site.)
+          Roughly in order of effort, lowest first. The time to results is a rough guide for a
+          site Google already indexes; a brand-new domain takes longer across the board.
         </p>
-        <h2>4. Refresh before you write new</h2>
+        <ol>
+          <li>
+            <strong>Fix titles on pages with impressions but no clicks.</strong> Effort: an
+            hour per page. Results: days to a few weeks. Match the words searchers use, say
+            who it&apos;s for, and promise a concrete answer.
+          </li>
+          <li>
+            <strong>Push page-two pages onto page one.</strong> Effort: a few hours per page.
+            Results: weeks. Add the section the top results have and you don&apos;t, answer the
+            question in the first paragraph, and link to the page from your most-visited pages.
+          </li>
+          <li>
+            <strong>Write honest comparison and alternative pages.</strong> Effort: a day each.
+            Results: weeks to a couple of months. &quot;[Competitor] alternative&quot; and
+            &quot;[Tool A] vs [Tool B]&quot; searchers are close to buying, and few competitors
+            write these fairly. Don&apos;t pretend you win every row; credibility is what
+            converts.
+          </li>
+          <li>
+            <strong>Answer the problem-aware questions.</strong> Effort: a day each. Results:
+            one to three months. Before people search for your category, they search for their
+            problem: &quot;why is my invoice overdue&quot; comes long before &quot;invoicing
+            software.&quot; These convert worse per visit but are easier to rank for and catch
+            buyers early.
+          </li>
+          <li>
+            <strong>Build pages from data you really have.</strong> Effort: a week to set up.
+            Results: months, then it compounds. Integrations, templates, use cases, locations:
+            one useful page each, generated from real data. The trap is thin near-duplicates;
+            every page has to answer a distinct search with something only that page has.
+          </li>
+          <li>
+            <strong>Publish something worth citing.</strong> Effort: weeks. Results: slow but
+            durable. Original data, a free tool or an honest teardown earns the links that lift
+            every other page on the site.
+          </li>
+        </ol>
+
+        <h2>What &quot;best&quot; looks like for a small SaaS</h2>
         <p>
-          Updating a page that already ranks on page two is usually a better hour
-          spent than starting a new one from zero. Google rewards freshness and
-          you keep the link equity the URL already earned. Pull your{" "}
-          <Link href="/blog/read-search-console-momentum">Search Console trend</Link>{" "}
-          and fix the decliners first.
+          The best organic strategy for a small SaaS is narrow. Pick one problem your product
+          solves and cover it completely: the how-to questions, the comparisons, the templates,
+          the glossary terms. Twenty pages on one topic, linked to each other, beat a hundred
+          scattered posts, because Google can see you know the subject and readers can move
+          from a question to your product in one click. Widen only after the first cluster
+          ranks.
         </p>
-        <h2>5. Earn a few real links, ignore the rest</h2>
+
+        <h2>How long it takes</h2>
         <p>
-          A handful of genuinely relevant links from sites in your space beats a
-          hundred low-quality ones. Original data, free tools, and honest teardowns
-          are the most reliable link magnets - they give other people a reason to
-          cite you.
+          Refreshes and title fixes can show up within weeks. New pages on an established
+          domain usually take one to three months to settle. A new domain with few links can
+          take longer before anything ranks for competitive terms, which is why the long,
+          specific questions are the right place to start: almost nobody competes for them.
         </p>
+
+        <h2>Mistakes that stall SaaS organic traffic</h2>
+        <ul>
+          <li>Chasing high-volume head terms the big players own, instead of the long tail you can win.</li>
+          <li>Publishing thin, templated pages that say nothing new; they can drag the whole site down.</li>
+          <li>Writing and never linking: a page no other page links to is hard for Google to value.</li>
+          <li>Ignoring click-through rate. Ranking fifth with a dull title can earn fewer clicks than ranking eighth with a sharp one.</li>
+          <li>Measuring with a tool&apos;s estimate. Estimates are badly off for small sites; your Search Console clicks aren&apos;t.</li>
+        </ul>
+
+        <h2>A 90-day plan</h2>
+        <ul>
+          <li>
+            <strong>Weeks 1 to 2:</strong> connect Search Console, list pages at positions 4 to
+            15 and pages with impressions but no clicks, and fix the top ten.
+          </li>
+          <li>
+            <strong>Weeks 3 to 6:</strong> write three comparison or alternative pages and five
+            problem-aware answers, all in one topic, all linking to each other and to your
+            product.
+          </li>
+          <li>
+            <strong>Weeks 7 to 12:</strong> refresh whatever moved onto page two, add one piece
+            worth citing, and check which pages earn clicks, not just impressions.
+          </li>
+        </ul>
+
+        <h2>Organic is one channel, not the only one</h2>
+        <p>
+          Search compounds but starts slowly. To get your first visitors while it warms up,
+          pair it with a faster channel; our{" "}
+          <Link href="/blog/saas-traffic-generation-channels-ranked">
+            SaaS traffic generation guide
+          </Link>{" "}
+          ranks the options by effort and how soon each one sends anyone.
+        </p>
+
         <h2>Measure momentum, not vanity</h2>
         <p>
-          Total traffic flatters incumbents. What tells you the strategy is
-          working is <em>momentum</em> - this week beating last month. That&apos;s
-          exactly what RealRank scores, straight from your verified Search Console
-          data. <Link href="/login">Connect your property</Link> and watch the
-          curve, or see who&apos;s growing fastest on the{" "}
+          Total traffic flatters incumbents. What tells you the playbook is working is{" "}
+          <em>momentum</em>: this week beating the weeks before. That&apos;s exactly what
+          RealRank scores, straight from your verified Search Console data, so you can see the
+          curve bend. <Link href="/login">Connect your property</Link>, or see who&apos;s
+          growing fastest on the{" "}
           <Link href="/best/fastest-growing/saas">SaaS momentum board</Link>.
         </p>
       </>
