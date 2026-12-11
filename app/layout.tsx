@@ -1,3 +1,4 @@
+import { DOM_GUARD_SCRIPT } from "@/lib/dom-guard";
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
@@ -101,6 +102,9 @@ export default function RootLayout({
           // eslint-disable-next-line @next/next/no-sync-scripts
           <script defer src="https://clicks.page/t.js" data-site={CLICKS_SITE} />
         )}
+        {/* Before React hydrates: tolerate pages edited by translate tools or
+            extensions instead of crashing (see lib/dom-guard.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: DOM_GUARD_SCRIPT }} />
         {/* Set theme before paint to avoid a flash. Follows the visitor's saved
             choice, else their system preference (dark is the design default). */}
         <script
