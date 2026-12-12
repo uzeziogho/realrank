@@ -275,6 +275,16 @@ const BADGES: Badge[] = [
     width: 200,
     height: 56,
   },
+  {
+    // Launchpadly checks for the ?ref=badge link and its data attributes: keep them exactly.
+    href: "https://launchpadly.co/startup/realrank?ref=badge",
+    src: "https://launchpadly.co/embed/badges/startup/realrank.svg?variant=listed-on",
+    alt: "Launchpadly Startup Directory",
+    width: 260,
+    height: 48,
+    rel: "noopener noreferrer",
+    dataAttrs: { "data-launchpadly-badge": "realrank", "data-launchpadly-badge-variant": "listed-on" },
+  },
 ];
 
 function BadgeGroup({
