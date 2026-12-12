@@ -72,6 +72,8 @@ const EVENT_LABELS: Record<string, string> = {
   outbound_surface: "Outbound click (by page)",
   random_rising_click: "Random rising site clicked",
   random_project_click: "Random project clicked (directory)",
+  sticky_visit_view: "Sticky Visit bar shown",
+  next_project_click: "Next project clicked (listing pages)",
 };
 
 function labelFor(event: string): string {

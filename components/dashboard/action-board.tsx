@@ -204,6 +204,8 @@ const SURFACE_LABEL: Record<string, string> = {
   listing_card: "Directory cards",
   related: "\"More in…\" on listing pages",
   spotlight: "Spotlight cards (paid)",
+  blog: "Blog posts",
+  sticky_bar: "Sticky Visit bar",
 };
 
 /** Which pages send visitors on to listed sites, so changes to them can be measured. */

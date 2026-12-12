@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Prose } from "@/components/prose";
+import { BlogProjects } from "@/components/blog-projects";
 import { articles, getArticle } from "@/lib/articles";
 import { siteConfig } from "@/lib/config";
 
@@ -77,6 +78,9 @@ export default async function BlogPost({ params }: { params: Params }) {
           <Body />
         </Prose>
       </div>
+
+      {/* Readers arrive from Google; give them projects to visit, not just a sign-up box. */}
+      <BlogProjects slug={article.slug} category={article.projectCategory} />
 
       <div className="mt-12 rounded-xl border border-border bg-card p-6 text-center">
         <p className="font-medium">Claim your verified rank</p>

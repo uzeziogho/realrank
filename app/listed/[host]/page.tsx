@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteFavicon } from "@/components/site-favicon";
 import { SoftwareApplicationJsonLd } from "@/components/json-ld";
 import { VisitLink } from "@/components/visit-link";
+import { StickyVisit } from "@/components/sticky-visit";
 import { VisitsChain } from "@/components/visits-chain";
 import { VerifyListing } from "@/components/verify-listing";
 import { ShareListing } from "@/components/share-listing";
@@ -94,6 +95,15 @@ export default async function ListingProfilePage({ params }: { params: Params })
       `related-rest:${listing.host}`,
     ),
   ].slice(0, 6);
+  // "Next project": the listing after this one in today's order of its category
+  // (the whole directory when it has none), wrapping at the end. Following Next
+  // walks the visitor through every project in the category, old ones included.
+  const loop = dailyShuffle(
+    listing.category ? allListings.filter((l) => l.category === listing.category) : allListings,
+    `next:${listing.category ?? "all"}`,
+  );
+  const at = loop.findIndex((l) => l.host === listing.host);
+  const nextListing = loop.length > 1 && at >= 0 ? loop[(at + 1) % loop.length] : null;
   const altSlug = listing.alternativeTo ? altToSlug(listing.alternativeTo) : "";
   const listedOn = new Date(listing.createdAt).toLocaleDateString("en-US", {
     month: "short",
@@ -184,7 +194,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
 
       {listing.tagline && <p className="mt-5 text-lg">{listing.tagline}</p>}
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div id="visit-top" className="mt-5 flex flex-wrap items-center gap-3">
         <VisitLink
           href={listing.siteUrl}
           host={listing.host}
@@ -392,6 +402,17 @@ export default async function ListingProfilePage({ params }: { params: Params })
           </ul>
         </section>
       )}
+
+      {/* Room for the sticky Visit bar, so it never covers the last row. */}
+      <div aria-hidden className="h-16" />
+      <StickyVisit
+        sentinelId="visit-top"
+        href={listing.siteUrl}
+        host={listing.host}
+        rel={listing.ownerVerified ? "noopener" : "noopener nofollow"}
+        name={listing.displayName}
+        next={nextListing ? { href: `/listed/${nextListing.host}`, name: nextListing.displayName } : null}
+      />
     </div>
   );
 }

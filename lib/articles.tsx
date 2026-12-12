@@ -12,6 +12,8 @@ export interface Article {
   date: string; // ISO
   updated?: string;
   keywords: string[];
+  /** Directory category for the "projects worth a look" block under the post (all categories when unset). */
+  projectCategory?: string;
   Body: () => ReactNode;
 }
 
@@ -35,6 +37,7 @@ export const articles: Article[] = [
       "how to get first users for saas",
       "saas traffic sources",
     ],
+    projectCategory: "saas",
     Body: () => (
       <>
         <p>
@@ -1748,6 +1751,7 @@ export const articles: Article[] = [
       "SaaS SEO",
       "founder SEO playbook",
     ],
+    projectCategory: "saas",
     Body: () => (
       <>
         <p>

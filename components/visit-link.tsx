@@ -11,7 +11,9 @@ export type OutboundSurface =
   | "listing_profile"
   | "listing_card"
   | "spotlight"
-  | "related";
+  | "related"
+  | "blog"
+  | "sticky_bar";
 
 /**
  * Outbound link to a listed site, recorded first-party on click.

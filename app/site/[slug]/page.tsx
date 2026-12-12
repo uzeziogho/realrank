@@ -5,6 +5,7 @@ import { ExternalLink, TrendingUp, BarChart3, ArrowUpRight, Sparkles } from "luc
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { buttonVariants } from "@/components/ui/button";
 import { VisitLink } from "@/components/visit-link";
+import { StickyVisit } from "@/components/sticky-visit";
 import { Badge } from "@/components/ui/badge";
 import { BadgeEmbed } from "@/components/badge-embed";
 import { ShareRank } from "@/components/share-rank";
@@ -120,15 +121,17 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
             with Search Console, so the link is earned, never bought. Tracked and
             tagged ?ref=realrank.lol like every other outbound link, so the visit
             counts toward "visits sent" and shows up in the owner's analytics. */}
-        <VisitLink
-          href={siteHref(site.siteUrl)}
-          host={hostname(site.siteUrl).toLowerCase()}
-          rel="noopener"
-          surface="site_profile"
-          className={buttonVariants()}
-        >
-          Visit site <ExternalLink className="size-4" />
-        </VisitLink>
+        <span id="visit-top" className="shrink-0">
+          <VisitLink
+            href={siteHref(site.siteUrl)}
+            host={hostname(site.siteUrl).toLowerCase()}
+            rel="noopener"
+            surface="site_profile"
+            className={buttonVariants()}
+          >
+            Visit site <ExternalLink className="size-4" />
+          </VisitLink>
+        </span>
       </div>
 
       {/* Rank cards */}
@@ -224,6 +227,16 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
       </p>
 
       <GetOnBoard source="site_profile" primary="rank" title="Rank your own site like this" body="Connect Search Console for a verified rank and a profile like this one — free and read-only. Or list your project in the directory in a minute." className="mt-12" />
+
+      {/* Room for the sticky Visit bar, so it never covers the last block. */}
+      <div aria-hidden className="h-16" />
+      <StickyVisit
+        sentinelId="visit-top"
+        href={siteHref(site.siteUrl)}
+        host={hostname(site.siteUrl).toLowerCase()}
+        rel="noopener"
+        name={site.displayName}
+      />
     </div>
   );
 }
