@@ -34,6 +34,11 @@ interface Badge {
    * data attribute on the link (e.g. LaunchAF's data-launchaf-badge).
    */
   dataAttrs?: Record<string, string>;
+  /**
+   * Render the <img> exactly as the directory's embed code gives it (its own
+   * inline style and size, eager load) instead of the strip's shared styling.
+   */
+  imgStyle?: React.CSSProperties;
 }
 
 const BADGES: Badge[] = [
@@ -284,6 +289,8 @@ const BADGES: Badge[] = [
     height: 48,
     rel: "noopener noreferrer",
     dataAttrs: { "data-launchpadly-badge": "realrank", "data-launchpadly-badge-variant": "listed-on" },
+    // Exactly as Launchpadly's embed code: style="display:block;border:0;".
+    imgStyle: { display: "block", border: 0 },
   },
 ];
 
@@ -311,15 +318,26 @@ function BadgeGroup({
             {...b.dataAttrs}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={b.src}
-              alt={b.alt}
-              width={b.width}
-              height={b.height}
-              className="h-14 w-auto max-w-none opacity-80 transition-opacity hover:opacity-100"
-              loading="lazy"
-              onError={() => onError(b.href)}
-            />
+            {b.imgStyle ? (
+              <img
+                src={b.src}
+                alt={b.alt}
+                width={b.width}
+                height={b.height}
+                style={b.imgStyle}
+                onError={() => onError(b.href)}
+              />
+            ) : (
+              <img
+                src={b.src}
+                alt={b.alt}
+                width={b.width}
+                height={b.height}
+                className="h-14 w-auto max-w-none opacity-80 transition-opacity hover:opacity-100"
+                loading="lazy"
+                onError={() => onError(b.href)}
+              />
+            )}
           </a>
         </li>
       ))}
