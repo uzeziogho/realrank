@@ -74,6 +74,7 @@ const EVENT_LABELS: Record<string, string> = {
   random_project_click: "Random project clicked (directory)",
   sticky_visit_view: "Sticky Visit bar shown",
   next_project_click: "Next project clicked (listing pages)",
+  blog_list_click: "List yours clicked (blog projects block)",
 };
 
 function labelFor(event: string): string {

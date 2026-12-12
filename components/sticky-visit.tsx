@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
  *
  * Wrap the page's top Visit button area in the `sentinel` element (any
  * element with the given id). The bar shows only after that element has
- * scrolled up out of view; it never covers the top of the page.
+ * scrolled up out of view; it never covers the top of the page. It sits below
+ * the header and the mobile menu (z-40), so an open menu always covers it.
  */
 export function StickyVisit({
   sentinelId,
@@ -39,28 +40,55 @@ export function StickyVisit({
   useEffect(() => {
     const el = document.getElementById(sentinelId);
     if (!el || typeof IntersectionObserver === "undefined") return;
+    // Owner and sign-up panels (marked data-sticky-hide) must never sit under
+    // the bar: while any of them is on screen, the bar steps aside.
+    const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-sticky-hide]"));
+    let past = false;
+    const onScreen = new Set<Element>();
+    const update = () => {
+      const visible = past && onScreen.size === 0;
+      setShow(visible);
+      if (visible && !seen.current) {
+        seen.current = true;
+        track("sticky_visit_view", host);
+      }
+    };
     const io = new IntersectionObserver(
-      ([entry]) => {
-        // Show only once the top Visit button is above the viewport (scrolled past),
-        // not when it is still below the fold on first load.
-        const past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        setShow(past);
-        if (past && !seen.current) {
-          seen.current = true;
-          track("sticky_visit_view", host);
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === el) {
+            // Only once the top Visit button is above the viewport (scrolled past),
+            // not while it is still below the fold on first load.
+            past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+          } else if (entry.isIntersecting) onScreen.add(entry.target);
+          else onScreen.delete(entry.target);
         }
+        update();
       },
       { threshold: 0 },
     );
     io.observe(el);
+    panels.forEach((p) => io.observe(p));
     return () => io.disconnect();
   }, [sentinelId, host]);
+
+  // While the bar shows, anything the browser scrolls to (a focused field, an
+  // in-page link) stops above it instead of underneath.
+  useEffect(() => {
+    if (!show) return;
+    const root = document.documentElement;
+    const before = root.style.scrollPaddingBottom;
+    root.style.scrollPaddingBottom = "4.5rem";
+    return () => {
+      root.style.scrollPaddingBottom = before;
+    };
+  }, [show]);
 
   return (
     <div
       aria-hidden={!show}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur transition-transform duration-200 supports-[backdrop-filter]:bg-background/80",
+        "fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur transition-transform duration-200 supports-[backdrop-filter]:bg-background/80",
         show ? "translate-y-0" : "pointer-events-none translate-y-full",
       )}
     >

@@ -198,7 +198,7 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
       </section>
 
       {/* Share your rank — turn the ranking into a post */}
-      <section id="share" className="mt-8 scroll-mt-20">
+      <section id="share" data-sticky-hide className="mt-8 scroll-mt-20">
         <h2 className="text-lg font-semibold">Share your rank</h2>
         <p className="mb-4 mt-1 text-sm text-muted-foreground">
           Your verified card, ready to post — attach the image, or paste the caption.
@@ -212,8 +212,8 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
         />
       </section>
 
-      {/* Badge / widget embed */}
-      <section className="mt-8">
+      {/* Badge / widget embed (an owner action: the Visit bar steps aside here). */}
+      <section data-sticky-hide className="mt-8">
         <h2 className="text-lg font-semibold">Embed your rank</h2>
         <p className="mb-4 mt-1 text-sm text-muted-foreground">
           Show your rank on your own site — a static badge or a live widget. Both link back here
@@ -226,7 +226,9 @@ export default async function SiteProfilePage({ params }: { params: Params }) {
         Updated {lastUpdated ? timeAgo(lastUpdated) : "—"}.
       </p>
 
-      <GetOnBoard source="site_profile" primary="rank" title="Rank your own site like this" body="Connect Search Console for a verified rank and a profile like this one — free and read-only. Or list your project in the directory in a minute." className="mt-12" />
+      <div data-sticky-hide>
+        <GetOnBoard source="site_profile" primary="rank" title="Rank your own site like this" body="Connect Search Console for a verified rank and a profile like this one — free and read-only. Or list your project in the directory in a minute." className="mt-12" />
+      </div>
 
       {/* Room for the sticky Visit bar, so it never covers the last block. */}
       <div aria-hidden className="h-16" />

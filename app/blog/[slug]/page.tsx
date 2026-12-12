@@ -79,9 +79,6 @@ export default async function BlogPost({ params }: { params: Params }) {
         </Prose>
       </div>
 
-      {/* Readers arrive from Google; give them projects to visit, not just a sign-up box. */}
-      <BlogProjects slug={article.slug} category={article.projectCategory} />
-
       <div className="mt-12 rounded-xl border border-border bg-card p-6 text-center">
         <p className="font-medium">Claim your verified rank</p>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -91,6 +88,10 @@ export default async function BlogPost({ params }: { params: Params }) {
           <Link href="/login">Get a verified rank</Link>
         </Button>
       </div>
+
+      {/* After the sign-up card (the main conversion), so it doesn't compete with it:
+          readers who aren't makers get projects to visit instead of a dead end. */}
+      <BlogProjects slug={article.slug} category={article.projectCategory} />
     </article>
   );
 }

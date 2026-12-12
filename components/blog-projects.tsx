@@ -56,6 +56,9 @@ export async function BlogProjects({ slug, category }: { slug: string; category?
           <Link href={scoped ? `/listed?category=${category}` : "/listed"} className="text-primary hover:underline">
             Browse all →
           </Link>
+          <TrackedLink event="blog_list_click" label={slug} href="/submit" className="text-primary hover:underline">
+            List yours
+          </TrackedLink>
         </div>
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">

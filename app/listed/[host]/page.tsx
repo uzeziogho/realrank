@@ -279,7 +279,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
       )}
 
       {/* Owner strip: slim, below the product. Claim, share and Spotlight. */}
-      <div className="mt-8 rounded-xl border border-border bg-card/60 text-sm">
+      <div data-sticky-hide className="mt-8 rounded-xl border border-border bg-card/60 text-sm">
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p>
             <span className="font-medium">Own {listing.host}?</span>{" "}
@@ -375,7 +375,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
           too, or an owner who comes back can never finish. The host is in the
           URL and the badge check is server-side, so nothing is granted here. */}
       {!listing.ownerVerified && (
-        <div id="verify" className="mt-6 scroll-mt-24">
+        <div id="verify" data-sticky-hide className="mt-6 scroll-mt-24">
           <VerifyListing host={listing.host} />
         </div>
       )}
