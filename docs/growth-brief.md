@@ -81,11 +81,11 @@ Payments run through Dodo Payments. Email runs through Resend.
 
 | Metric | Value |
 |---|---|
-| Projects in the directory | ~1,140 (early Dec) |
-| Ahrefs Domain Rating | 34 (up from 11 after Ahrefs' DR4 update on Dec 1) |
+| Projects in the directory | 2,500 |
+| Verified sites on the leaderboard | 53 |
+| Ahrefs Domain Rating | 36 on DR4, Ahrefs' current model (49 on the older DR3 model) |
 | Revenue | **None as of early December.** Spotlight was opened to every listing and Launch boost added on Dec 4 to fix that. [fill in any sales since] |
 | Monthly visitors | [fill in from /dashboard/analytics] |
-| Verified sites on the board | [fill in] |
 | Visits sent to listed projects, last 30 days | [fill in] |
 | Google search clicks to realrank.lol | Small so far. Long queries (5+ words) over 16 months: 85 impressions, 0 clicks. [fill in totals] |
 | Blog posts | ~27, on verified vs estimated traffic, SEO tool alternatives, launch directories, SaaS growth |
@@ -119,7 +119,7 @@ project, projects under blog posts, a sticky Visit bar with a Next button.
 
 ## What's worked, what hasn't
 
-- **Worked:** the free directory (growth stalled while Search Console was the only way in); launch-directory listings for backlinks (DR 11 → 34); a "Featured on" strip of badges as social proof.
+- **Worked:** the free directory (growth stalled while Search Console was the only way in; it has since grown to 2,500 projects); launch-directory listings for backlinks (DR 36 on Ahrefs' DR4); a "Featured on" strip of badges as social proof.
 - **Didn't:** requiring a badge to list (too much friction and support load, dropped after 5 days); a Domain Rating column (unreliable data, removed); a homepage showing every feature (diluted the proof).
 - **Unproven yet:** whether makers pay for visibility (Spotlight / Launch boost); whether sponsors pay for the board row; demand for Archive.
 
