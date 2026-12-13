@@ -1,0 +1,202 @@
+# RealRank: how the project evolved, and why
+
+What we built, in order, and the reason behind each change. Built from the full
+git history (first commit 2026-08-24) and the decisions made along the way.
+For what each product *is*, see [PRODUCTS.md](../PRODUCTS.md). For whether a
+change moved its number, see the Impact page (`/dashboard/impact`), fed by
+[`lib/impact-ships.ts`](../lib/impact-ships.ts).
+
+**How to keep this current:** every change that ships gets a line in the
+[Change log](#change-log) at the bottom: date, what, why. If it's meant to
+move a goal (money, listings, visits sent, search, email), it also gets a line
+in `lib/impact-ships.ts` so the Impact page can judge it.
+
+---
+
+## The idea in one paragraph
+
+A public leaderboard of websites ranked by **verified Google Search Console
+clicks**, not votes, payments or third-party estimates. Ranked by *momentum*
+(this week vs the weeks before), so a small site that's growing can beat a
+giant. It launched into the late-2026 ".lol pay-to-rank" craze as the honest
+counterpoint, then repositioned around proof of real traffic in a web full of
+AI-built sites. Around that core sit a free project directory (the front
+door), owner tools (the reason to stay), SEO content (acquisition) and paid
+placements (revenue).
+
+---
+
+## Phase 1: Foundation (Aug 24 – Aug 31)
+
+**Goal: a ranking that can't be faked, live and shareable.**
+
+| Date | Change | Why |
+|---|---|---|
+| Aug 24 | Scaffolded as "OrganicRank": server-rendered leaderboard, Supabase, email sign-in, publish dashboard | The core thesis, built first. |
+| Aug 25 | Live Search Console property selection; publish sites with real clicks | Rankings must come from the owner's own Google data, not typed-in numbers. |
+| Aug 25 | **Rebranded to RealRank**; never show seed data on a connected site | A clearer name; demo data must never sit beside real data. |
+| Aug 25 | Search Console became the single sign-in and connect step | One step instead of two: connecting *is* signing up. |
+| Aug 26 | Rank-change arrows, per-site profiles, share cards, embeddable rank badge | Give owners something to show off; every badge is a backlink. |
+| Aug 26–27 | SEO blog and landing pages on the .lol pay-to-rank wave (9+ posts) | Ride the search interest in pay-to-rank boards as the verified alternative. |
+| Aug 27 | Sparklines and momentum timeline, with click history backfilled on publish | Show the trend at a glance, from the first minute. |
+| Aug 28 | Fixed middleware timeouts that took the whole site down | Auth refresh had run on every page; scoped it to the dashboard only. |
+| Aug 30 | Zero-traffic sites hidden (later shown as "pending", Sep 4) | An empty row reads as broken; "pending" reads as on its way. |
+| Aug 30–31 | **Channels**: which marketing brings paying customers | A second reason to connect: owner value beyond the rank. |
+| Aug 31 | Clarity analytics, board search/filter, compare pages | See how people use it; compare pages target "X vs Y" searches. |
+
+## Phase 2: Growth loops and the first repositioning (Sep 1 – Sep 13)
+
+**Goal: get sites onto the board and give them reasons to come back.**
+
+| Date | Change | Why |
+|---|---|---|
+| Sep 2 | Movers (weekly climbers), share-your-rank flow, mobile menu | A recurring reason to return and to share. |
+| Sep 2 | First-party traffic counter; homepage board read cached | Real numbers for /stats; homepage load time was too slow. |
+| Sep 2 | **Founding Sites** program | Scarcity: early connectors keep founder status forever, which seeds the board. |
+| Sep 3 | Free tools: momentum score calculator, report card, outreach templates | Lead magnets that turn search curiosity into sign-ups. |
+| Sep 4 | **Messaging pivot: from "anti pay-to-rank" to "verified proof for an AI-built web"** | Pay-to-rank hype had faded; proof of real traffic was the live wedge. |
+| Sep 4 | Search-leak analyzer | Retention: show owners the searches where they lose clicks. |
+| Sep 5 | "Featured on" badge strip (added, reverted, restored the same day) | Social proof; each directory listing also earns a backlink. Grew to ~30 badges over time. |
+| Sep 5 | MCP server and "agent visibility" | Expose the board to AI agents; "is your site visible to AI?" as a hook. |
+| Sep 6–7 | Conversion copy pass; llms.txt, FAQ schema | Clearer outcome-led copy; make the site readable by AI answers. |
+| Sep 7 | **Homepage made static**; interactive board moved to /leaderboard | Reading URL parameters forced every request to render (~870ms). |
+| Sep 8 | New logo ("Cadence" mark); launch-readiness pass | Ready to launch publicly. |
+| Sep 12 | /launches board; KPI-first /stats | A discovery and submission surface; a credible public scoreboard. |
+| Sep 13 | Product analytics (feature-usage events, owner dashboard) | Measure which features get used before building more. |
+
+## Phase 3: Lowering the barrier (Sep 18 – Oct 7)
+
+**Goal: growth stalled because connecting Search Console was too much to ask. Open a free front door.**
+
+| Date | Change | Why |
+|---|---|---|
+| Sep 18 | Underdogs page; outbound click tracking (data only) | A shareable editorial cut; start counting visits we send. |
+| Sep 21–22 | "Alternative to" posts: SimilarWeb, Ahrefs, Semrush | Catch people searching for traffic tools, the closest buyers. |
+| Sep 23 | /stats became "The RealRank Index"; navigation regrouped; journeys fixed | A citable data asset; people couldn't find features. |
+| Sep 24–29 | Board-first homepage, then homepage reduced to just the board | Lead with proof; detail moved to /about and its own pages. |
+| Sep 28 | **Free "$0 listing" directory** (list without Search Console) | Verification was too high-friction. Trust ladder: listed → owner-verified (badge) → ranked (Search Console). |
+| Sep 28 | clicks.page analytics; sign-up tracking | Know where sign-ups come from. |
+| Sep 29 | Homepage split: verified board + "Just listed" directory | Reward listing with instant homepage exposure, kept visibly separate from the ranking. |
+| Oct 2 | Badge required to list; unverified tier removed | Every listing would be a backlink and owner-verified. |
+| Oct 3 | **Domain Rating column removed** | The data source never worked reliably. |
+| Oct 5 | "Alternatives to <tool>" directory pages | Programmatic SEO for "alternative to X" searches. |
+| Oct 7 | **Badge requirement dropped again** | Too much friction and support load ("added the badge but it won't list"). The badge became an optional upgrade. |
+
+## Phase 4: Directory quality and discovery (Oct 9 – Nov 9)
+
+**Goal: a directory worth browsing, with listings worth having.**
+
+| Date | Change | Why |
+|---|---|---|
+| Oct 9 | Redesigned share image | Shared links looked unlike the site. |
+| Oct 13 | AI auto-listing, launch and alternative SEO pages, launch-directories guide | Fill the directory and capture launch-related searches. |
+| Oct 14 | AI listing enrichment moved to Claude | Replaced an unverified adapter; picks only from known categories and tools, never invents one. |
+| Oct 16–17 | Acted on Clarity findings; bot traffic classified, not discarded | Fix dead clicks; know how much traffic is bots. |
+| Oct 17 | **Outbound links point straight at the site** (no /visit redirect) | SEO crawlers flagged the 302 hop as spam, and it stripped verified owners' links of value. |
+| Oct 17 | Listings show the visits they've sent | Proof that listing works, for the owner and for the next maker. |
+| Oct 25 | Directory browsing: previews, Visit button, search/sort, related rail | Make the directory a place to discover projects, not a list. |
+| Nov 1 | Quality gate at submit: site must load, AI screen, 100-character description | Raise the floor without real friction for genuine projects. |
+| Nov 2 | Owner claim-and-edit; structured fields (pricing, platforms) | Owners keep listings accurate; visitors compare on facts. |
+| Nov 3 | Fastest-growing pages per category; /best roundups | Programmatic SEO built on real momentum data. |
+| Nov 3 | Email via Resend: submit confirmation | Start the email channel. |
+| Nov 5–16 | Off-target submissions gated: IP block → content check → both → mainland China only → plus Singapore | Spam from markets the English, Google-ranked board can't serve. Tuned to stop blocking genuine founders. |
+| Nov 6 | "State of Indie Organic Traffic" report | Original data that earns links. |
+| Nov 9 | Archive validation page (pre-launch) | Test demand for a paid "keep your Search Console data forever" product. |
+
+## Phase 5: Revenue infrastructure and retention (Nov 9 – Nov 27)
+
+**Goal: a way to pay us, and reasons for owners to return.**
+
+| Date | Change | Why |
+|---|---|---|
+| Nov 9 | Conversion batch: ref links, submit form, sharing, owner panel | Smaller frictions across the funnel. |
+| Nov 10 | **Spotlight** (labelled paid placement), Mover of the week, Sponsor tier | Revenue that never touches the ranking: money buys labelled visibility, not rank. |
+| Nov 12 | Spotlight booking page; Search Console-verified sites join the directory in one click | The pricing ↔ directory loop dead-ended; verified owners shouldn't fill the form twice. |
+| Nov 14 | Paid placements run themselves (Dodo events, buyer emails, admin page) | No manual work per sale. |
+| Nov 15 | Admin notification bell, setup check, webhook log | See problems before customers do. |
+| Nov 16–19 | Directory pagination, true Newest order, "Added" filter, New badge | The directory outgrew one page. |
+| Nov 18 | Rank preview from a Search Console export; first minute after connecting fixed | See your rank before connecting; new connections looked empty at first. |
+| Nov 19–20 | **Comeback emails**: weekly owner report, rank alerts, listing visits report | Retention: bring owners back with their own numbers. |
+| Nov 20 | Server CPU cut (cached share images and profiles); Next.js security upgrade | Vercel cost and security. |
+| Nov 22–23 | AEO pass: clearer story, comparisons, due-diligence guide | Be the source AI answers cite. |
+| Nov 27 | Owner analytics merged into the dashboard; peer benchmark; email return tracking | One place to look; know if emails bring people back. |
+
+## Phase 6: Making money this week (Dec 1 – Dec 8)
+
+**Goal: zero revenue so far. Find what's stopping a sale and fix it.**
+
+| Date | Change | Why |
+|---|---|---|
+| Dec 1 | Ahrefs DR4: RealRank went from DR 11 to 34 | Result of real traffic plus links; used as proof in content. |
+| Dec 2 | Fixed Supabase's 1,000-row cap on whole-table reads | With 1,000+ listings, the directory was silently cut short. |
+| Dec 4 | Followed link from verified site profiles | Reward for verifying: a real backlink. |
+| Dec 4 | AI title rewrites built, then **paused behind a switch** | Don't spend on AI before there's revenue. |
+| Dec 4 | Listing pages lead with the product; compact directory rows on phones | Visitors came for the project, not for RealRank's pitch. |
+| Dec 4 | **Spotlight opened to every listing; $49 Launch boost; offer after listing** | Most makers couldn't buy at all. The moment after listing is the highest-intent moment. |
+| Dec 4 | Spotlight vs Launch boost compared at a glance, with a pick by listing age | Two products confused buyers. |
+| Dec 4 | Homepage trimmed to the numbers that make makers list | Too many numbers diluted the proof. |
+| Dec 5 | One-time check-in email to older listings, in daily batches | Older listers had never heard about paid options. |
+| Dec 6 | Support links everywhere (e.g. Base44 badge help) | Support requests were going to the wrong place. |
+| Dec 6 | Spotlight reach numbers, direct clicks, free re-run promise | Make a booking worth it: show the audience, guarantee results. |
+| Dec 7 | Analytics leads with "what to do next"; revenue credited to sources | Numbers that drive decisions; know which source brings buyers. |
+| Dec 8 | Email: one pause switch, bounce/complaint suppression, postal address, controls panel, daily cap | Resend quota ran out; with 1,140 projects, the list needed proper hygiene. |
+
+## Phase 7: Sending visitors on to the projects (Dec 9 – Dec 12)
+
+**Goal: listings are only worth having if we send them visitors.**
+
+| Date | Change | Why |
+|---|---|---|
+| Dec 9 | Visible Visit buttons on the board, visits-sent proof, random rising site | Visits were hidden behind small icons; the number we send is the selling point. |
+| Dec 9 | **Older listings**: Trending sort, rotating "More in…" rail, Recently updated, Random project | Newest-first buried every listing after its first week. |
+| Dec 10 | **Impact page**; dashboard split into Overview, Analytics and Impact | Know whether a change moved its number; the dashboard was too crowded. |
+| Dec 11 | Content from long-tail Search Console queries (one rewrite, two new posts, two new sections) | Searches we already appeared for, with no page answering them. |
+| Dec 11 | React guard for translated pages | Clarity showed crashes when Google Translate edited the page. |
+| Dec 12 | Projects block on blog posts; sticky Visit bar; Next project | Blog readers had nowhere to go; the Visit button scrolled out of reach. |
+| Dec 12 | Visit bar steps aside for owner and sign-up panels; blog sign-up card stays first | Protect the listing/verify flow and the main conversion. |
+| Dec 12 | Sitemap: resubmitted with the full www address | Relative "sitemap.xml" on a Domain property pointed at the non-www redirect. Live test: fetch successful. |
+
+---
+
+## Tried and reversed
+
+Decisions we undid, and what we learned. Worth reading before trying them again.
+
+| Tried | Undone | Lesson |
+|---|---|---|
+| Leaderboard defaults to Volume (Aug 31) | Same day | Momentum is the point: it's what lets small sites win. |
+| Hide zero-traffic sites (Aug 30) | Shown as "pending" (Sep 4) | Hidden sites look like a broken connection to their owners. |
+| Homepage showing every feature (Sep 1) | Board-only (Sep 28), then key numbers only (Dec 4) | Every addition diluted the proof. |
+| Domain Rating column (Aug 28 → Ahrefs API Sep 29) | Removed (Oct 3) | An unreliable third-party number undermines a board built on verified data. |
+| Badge required to list (Oct 2) | Dropped (Oct 7) | Friction and support load outweighed the backlinks; offer the badge as an upgrade instead. |
+| IP-country block for submissions (Nov 5) | Content check (Nov 6), then both (Nov 9), narrowed to CN (Nov 9), plus SG (Nov 16) | Block what doesn't fit, not where people are; tune with real data. |
+| AI title rewrites (Dec 4) | Paused the same day | Cost before revenue. Ready to switch on with `TITLE_REWRITES_ENABLED`. |
+| Launchpadly badge in the strip's shared style (Dec 12) | Rendered exactly as their embed code | Badge checkers can be strict; keep third-party embed code verbatim. |
+
+## Setup the site still needs (as of Dec 13)
+
+From recent changes. Tick off as done. These weren't confirmed in the session that shipped them.
+
+- [ ] Run migration `20261208_app_settings.sql` (email controls panel)
+- [ ] Run migration `20261209_listing_edited_at.sql` ("Recently updated" section)
+- [ ] Set `MAILING_ADDRESS` (required for bulk email)
+- [ ] Set `RESEND_WEBHOOK_SECRET` and add the Resend webhook at `/api/webhooks/resend` (`email.bounced`, `email.complained`)
+- [ ] Remove `EMAIL_PAUSED` from Vercel once the email controls panel is in use
+- [x] Migration `20261207_revenue_attribution.sql` (confirmed Dec 7)
+- [x] Sitemap resubmitted as `https://www.realrank.lol/sitemap.xml`; live test successful (Dec 12)
+
+---
+
+## Change log
+
+Newest first. One line per shipped change: **what**, then **why**. Add to it with every change.
+
+- **2026-12-13** · Added this history document · Keep a record of what changed and why, so decisions aren't re-litigated and reversals aren't repeated.
+- **2026-12-12** · Launchpadly badge rendered exactly as its embed code · Their checker may need the verbatim markup.
+- **2026-12-12** · Visit bar steps aside for owner and sign-up panels; blog sign-up card before projects · Testing found the bar could cover the verify panel.
+- **2026-12-12** · Projects block on blog posts; sticky Visit bar; Next project · More visits sent to listed projects.
+- **2026-12-11** · Translate-crash guard · Clarity JavaScript errors.
+- **2026-12-11** · Blog content from long-tail queries · Search Console showed queries with no page answering them.
+- **2026-12-10** · Impact page; dashboard split · Measure changes; reduce crowding.
+- **2026-12-09** · Trending, rotating rail, Recently updated, Random project · Older listings were buried.
+- **2026-12-09** · Visible Visit buttons, visits sent, random rising site · Send more visitors on.
