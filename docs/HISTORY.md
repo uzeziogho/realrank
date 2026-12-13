@@ -191,6 +191,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 
 Newest first. One line per shipped change: **what**, then **why**. Add to it with every change.
 
+- **2026-12-13** · Added `docs/growth-brief.md`, a business development and growth brief to share with Claude · One file that gives a fresh conversation the product, prices, numbers, principles and open questions.
 - **2026-12-13** · Added this history document · Keep a record of what changed and why, so decisions aren't re-litigated and reversals aren't repeated.
 - **2026-12-12** · Launchpadly badge rendered exactly as its embed code · Their checker may need the verbatim markup.
 - **2026-12-12** · Visit bar steps aside for owner and sign-up panels; blog sign-up card before projects · Testing found the bar could cover the verify panel.
