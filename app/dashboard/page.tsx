@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   Archive,
   ChevronDown,
+  Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +27,7 @@ import { siteSlug } from "@/lib/site";
 import { SiteFavicon } from "@/components/site-favicon";
 import { Sparkline } from "@/components/sparkline";
 import { listUserProperties } from "@/lib/gsc-server";
-import { getLeaderboardData, attachSparklines } from "@/lib/data";
+import { getLeaderboardData, attachSparklines, getOutboundClicks } from "@/lib/data";
 import { getListedSites } from "@/lib/listed";
 import { isAdminEmail } from "@/lib/admin";
 import { getNotifications, getSetupCheck } from "@/lib/admin-log";
@@ -124,6 +125,17 @@ export default async function DashboardPage({
   const clicks7d = liveSites.reduce((sum, s) => sum + s.clicks_7d, 0);
   const clicks28d = liveSites.reduce((sum, s) => sum + s.clicks_28d, 0);
 
+  // Visits RealRank sent to these sites (people who clicked through from the
+  // board, profiles, directory or blog; one per person per site per day).
+  // Shown to the owner whatever the size, unlike the public profile, which
+  // waits for VISITS_FLOOR.
+  const empty = new Map<string, number>();
+  const [visitsAll, visits30, visits7] =
+    liveCount > 0 ? await Promise.all([getOutboundClicks(), getOutboundClicks(30), getOutboundClicks(7)]) : [empty, empty, empty];
+  const hostOf = (url: string) => hostname(url).toLowerCase();
+  const sentAll = liveSites.reduce((sum, s) => sum + (visitsAll.get(hostOf(s.site_url)) ?? 0), 0);
+  const sent30 = liveSites.reduce((sum, s) => sum + (visits30.get(hostOf(s.site_url)) ?? 0), 0);
+
   // Admin-only: the bell + notifications card (and the way into /admin/placements).
   const admin = isAdminEmail(user.email);
   const [adminNotes, adminSetup, adminGrowth] = admin
@@ -180,7 +192,7 @@ export default async function DashboardPage({
       {liveCount > 0 ? (
         <>
           {/* KPI row */}
-          <section className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             <StatTile
               color="green"
               label="Live sites"
@@ -209,6 +221,14 @@ export default async function DashboardPage({
               sub="verified, last 28 days"
               icon={<TrendingUp className="size-4" />}
             />
+            <StatTile
+              color="cyan"
+              label="Visits sent (30d)"
+              value={formatCompact(sent30)}
+              sub={sentAll > sent30 ? `by RealRank · ${formatCompact(sentAll)} all time` : "by RealRank"}
+              icon={<Send className="size-4" />}
+              className="col-span-2 sm:col-span-1"
+            />
           </section>
 
           {/* This week: peer comparison + the biggest Search Console opportunity. */}
@@ -234,7 +254,14 @@ export default async function DashboardPage({
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {myRows.map((row) => (
-                <SiteOverviewCard key={row.id} row={row} />
+                <SiteOverviewCard
+                  key={row.id}
+                  row={row}
+                  sent={{
+                    all: visitsAll.get(hostOf(row.siteUrl)) ?? 0,
+                    week: visits7.get(hostOf(row.siteUrl)) ?? 0,
+                  }}
+                />
               ))}
             </div>
           </section>
@@ -367,7 +394,7 @@ export default async function DashboardPage({
   );
 }
 
-function SiteOverviewCard({ row }: { row: RankedSite }) {
+function SiteOverviewCard({ row, sent }: { row: RankedSite; sent: { all: number; week: number } }) {
   const host = hostname(row.siteUrl).toLowerCase();
   const delta = row.rankDelta;
   return (
@@ -417,6 +444,26 @@ function SiteOverviewCard({ row }: { row: RankedSite }) {
           <Sparkline data={row.spark} width={92} height={30} />
         )}
       </div>
+
+      {/* What RealRank sent this site: people who clicked through to it from the
+          board, its profile, the directory or the blog. */}
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+        <Send className="mt-0.5 size-3.5 shrink-0 text-primary" />
+        {sent.all > 0 ? (
+          <span>
+            <span className="font-medium text-foreground">
+              RealRank sent you {sent.all.toLocaleString("en-US")} {sent.all === 1 ? "visit" : "visits"}
+            </span>
+            {sent.week > 0 && <> · {sent.week.toLocaleString("en-US")} this week</>}. Look for{" "}
+            <code className="whitespace-nowrap text-foreground">?ref=realrank.lol</code> in your analytics.
+          </span>
+        ) : (
+          <span>
+            No visits sent yet. They come from people clicking through from your profile and the leaderboard; a
+            higher rank and an embedded badge bring more.
+          </span>
+        )}
+      </p>
 
       <div className="flex items-center gap-4 border-t border-border/60 pt-3 text-xs">
         <Link
