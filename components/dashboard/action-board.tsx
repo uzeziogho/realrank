@@ -206,6 +206,11 @@ const SURFACE_LABEL: Record<string, string> = {
   spotlight: "Spotlight cards (paid)",
   blog: "Blog posts",
   sticky_bar: "Sticky Visit bar",
+  best_pages: "\"Best of\" landing pages",
+  underdogs: "Underdogs page",
+  launches: "Launches board",
+  alternatives: "\"<site> alternatives\" pages",
+  stats_report: "Monthly Index report",
 };
 
 /** Which pages send visitors on to listed sites, so changes to them can be measured. */

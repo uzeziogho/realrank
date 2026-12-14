@@ -13,7 +13,12 @@ export type OutboundSurface =
   | "spotlight"
   | "related"
   | "blog"
-  | "sticky_bar";
+  | "sticky_bar"
+  | "best_pages"
+  | "underdogs"
+  | "launches"
+  | "alternatives"
+  | "stats_report";
 
 /**
  * Outbound link to a listed site, recorded first-party on click.
@@ -62,10 +67,10 @@ export function VisitLink({
       aria-label={ariaLabel}
       tabIndex={tabIndex}
       aria-hidden={ariaHidden}
-      onClick={() => {
-        track("outbound_click", host);
-        track("outbound_surface", surface);
-        countVisit(host);
+      onClick={() => recordVisit(host, surface)}
+      // A middle-click opens the site in a new tab too, but fires no click event.
+      onAuxClick={(e) => {
+        if (e.button === 1) recordVisit(host, surface);
       }}
     >
       {children}
@@ -73,15 +78,44 @@ export function VisitLink({
   );
 }
 
-/** Per-host click count. Never throws, never blocks the navigation. */
+function recordVisit(host: string, surface: OutboundSurface): void {
+  track("outbound_click", host);
+  track("outbound_surface", surface);
+  if (firstVisitToday(host)) countVisit(host);
+}
+
+/**
+ * "Visits sent" counts people, not clicks: a visitor who clicks the same
+ * site's Visit button three times in one sitting is one visit. Remembered per
+ * browser tab session and UTC day. If storage is unavailable, count it.
+ */
+function firstVisitToday(host: string): boolean {
+  try {
+    const key = `rr-visit:${host}:${new Date().toISOString().slice(0, 10)}`;
+    if (window.sessionStorage.getItem(key)) return false;
+    window.sessionStorage.setItem(key, "1");
+  } catch {
+    /* private mode or blocked storage: count it */
+  }
+  return true;
+}
+
+/** Per-host visit count. Never throws, never blocks the navigation. */
 function countVisit(host: string): void {
   if (typeof window === "undefined") return;
   try {
     const body = JSON.stringify({ host });
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      navigator.sendBeacon("/api/visit", new Blob([body], { type: "application/json" }));
+    // text/plain is a CORS-safelisted type, which every browser's sendBeacon
+    // accepts; some versions refuse a Blob typed application/json. The route
+    // parses the JSON body whatever the type says.
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.sendBeacon === "function" &&
+      navigator.sendBeacon("/api/visit", new Blob([body], { type: "text/plain;charset=UTF-8" }))
+    ) {
       return;
     }
+    // No sendBeacon, or the browser declined to queue it: send it normally.
     void fetch("/api/visit", {
       method: "POST",
       keepalive: true,

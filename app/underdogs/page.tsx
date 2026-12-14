@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Swords, ShieldCheck, TrendingUp, ArrowUpRight } from "lucide-react";
+import { VisitLink } from "@/components/visit-link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SiteFavicon } from "@/components/site-favicon";
@@ -171,14 +172,15 @@ function UnderdogCard({ row }: { row: RankedSite }) {
             {categoryLabel(row.category)}
           </Badge>
         )}
-        <a
+        <VisitLink
           href={siteHref(row.siteUrl)}
-          target="_blank"
+          host={hostname(row.siteUrl)}
           rel="noopener nofollow"
+          surface="underdogs"
           className="ml-auto inline-flex items-center gap-1 hover:text-foreground"
         >
           Visit <ArrowUpRight className="size-3" />
-        </a>
+        </VisitLink>
       </div>
     </div>
   );

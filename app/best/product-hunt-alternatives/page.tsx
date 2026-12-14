@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { VisitLink } from "@/components/visit-link";
 import { Button } from "@/components/ui/button";
 import { Prose } from "@/components/prose";
 import { getLeaderboardData } from "@/lib/data";
@@ -262,9 +263,9 @@ export default async function ProductHuntAlternativesPage() {
                   {s.displayName}
                 </Link>
                 <span className="text-sm text-success">{formatGrowth(s.growthRate)}</span>
-                <a href={siteHref(s.siteUrl)} target="_blank" rel="noopener nofollow" className="text-muted-foreground">
+                <VisitLink href={siteHref(s.siteUrl)} host={hostname(s.siteUrl)} rel="noopener nofollow" surface="best_pages" aria-label={`Visit ${s.displayName}`} className="text-muted-foreground">
                   <ArrowUpRight className="size-3.5" />
-                </a>
+                </VisitLink>
               </li>
             ))}
           </ol>

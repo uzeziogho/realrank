@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, ShieldCheck, GitCompare } from "lucide-react";
+import { VisitLink } from "@/components/visit-link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ConnectCTA } from "@/components/connect-cta";
 import { SiteFavicon } from "@/components/site-favicon";
@@ -202,15 +203,16 @@ function AlternativeRow({
           <Link href={`/site/${host}`} className="truncate font-semibold hover:underline">
             {site.displayName}
           </Link>
-          <a
+          <VisitLink
             href={siteHref(site.siteUrl)}
-            target="_blank"
+            host={hostname(site.siteUrl)}
             rel="noopener nofollow"
+            surface="alternatives"
             aria-label={`Visit ${site.displayName}`}
             className="shrink-0 text-muted-foreground"
           >
             <ArrowUpRight className="size-3.5" />
-          </a>
+          </VisitLink>
         </div>
         <p className="truncate text-xs text-muted-foreground">{hostname(site.siteUrl)}</p>
       </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TrendingUp, TrendingDown, Minus, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { VisitLink } from "@/components/visit-link";
 import { getStatsData } from "@/lib/stats";
 import { CiteIndex } from "@/components/cite-index";
 import { siteConfig } from "@/lib/config";
@@ -93,15 +94,16 @@ export default async function IndexReportPage() {
               <li key={m.siteUrl} className="flex items-center gap-4 px-5 py-4">
                 <span className="w-6 text-lg font-semibold tabular-nums text-muted-foreground">{m.rank}</span>
                 <div className="min-w-0 flex-1">
-                  <a
+                  <VisitLink
                     href={siteHref(m.siteUrl)}
-                    target="_blank"
+                    host={m.host}
                     rel="noopener nofollow"
+                    surface="stats_report"
                     className="group inline-flex items-center gap-1 font-medium hover:underline"
                   >
                     {m.host}
                     <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                  </a>
+                  </VisitLink>
                   <p className="text-sm text-muted-foreground">{formatCompact(m.currentClicks)} current clicks</p>
                 </div>
                 <span className={`inline-flex items-center gap-1 text-sm font-medium tabular-nums ${

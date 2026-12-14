@@ -44,8 +44,14 @@ export function sessionSource(): string {
 
 function send(event: string, label: string): void {
   const body = JSON.stringify({ event, label });
-  if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-    navigator.sendBeacon("/api/event", new Blob([body], { type: "application/json" }));
+  // text/plain is CORS-safelisted, so every browser's sendBeacon accepts it
+  // (some versions refuse application/json); /api/event parses the JSON anyway.
+  // If the browser declines to queue the beacon, fall back to fetch.
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.sendBeacon === "function" &&
+    navigator.sendBeacon("/api/event", new Blob([body], { type: "text/plain;charset=UTF-8" }))
+  ) {
     return;
   }
   void fetch("/api/event", {

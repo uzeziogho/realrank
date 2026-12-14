@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Rocket, TrendingUp, ShieldCheck, ArrowUpRight, Sparkles, Trophy } from "lucide-react";
+import { VisitLink } from "@/components/visit-link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SiteFavicon } from "@/components/site-favicon";
@@ -332,14 +333,15 @@ function LaunchCard({ row, showJoined = false }: { row: RankedSite; showJoined?:
           </Badge>
         )}
         {showJoined && <span>Joined {timeAgo(row.createdAt)}</span>}
-        <a
+        <VisitLink
           href={siteHref(row.siteUrl)}
-          target="_blank"
+          host={hostname(row.siteUrl)}
           rel="noopener nofollow"
+          surface="launches"
           className="-my-2 ml-auto inline-flex items-center gap-1 px-1 py-2 hover:text-foreground"
         >
           Visit <ArrowUpRight className="size-3" />
-        </a>
+        </VisitLink>
       </div>
     </div>
   );

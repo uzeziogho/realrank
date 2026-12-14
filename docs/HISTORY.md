@@ -192,6 +192,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 
 Newest first. One line per shipped change: **what**, then **why**. Add to it with every change.
 
+- **2026-12-14** · "Visits sent" fixes: eight links to ranked sites now counted (four /best pages, Underdogs, Launches, "<site> alternatives", the monthly report); middle-clicks counted; one visit per site per browser session per day instead of every click; beacons sent as text/plain with a fetch fallback · An audit found clicks that were never counted (and got no ?ref) and repeat clicks inflating the number we show and sell on.
 - **2026-12-14** · Google Tag Manager (container GTM-K8FPL73Q) added to every page for Google Analytics; privacy policy now lists the site's analytics tools · Founder wants Google Analytics; Google's terms require disclosing it, and the policy had said "a session cookie" only.
 - **2026-12-13** · Growth brief updated with current numbers: 2,500 directory projects, 53 verified sites on the leaderboard, Ahrefs DR 36 (DR4) / 49 (DR3) · Figures from the founder.
 - **2026-12-13** · Added `docs/growth-brief.md`, a business development and growth brief to share with Claude · One file that gives a fresh conversation the product, prices, numbers, principles and open questions.
