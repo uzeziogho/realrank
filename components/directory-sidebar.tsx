@@ -138,7 +138,9 @@ function FilterControls({
 
   function hrefFor(patch: Record<string, string | null>): string {
     const sp = new URLSearchParams(params.toString());
-    sp.delete("page"); // any filter change starts again at page 1
+    // Any filter change starts again from the top: drop "Load more" and "Load more days".
+    sp.delete("page");
+    sp.delete("days");
     for (const [k, v] of Object.entries(patch)) {
       if (!v) sp.delete(k);
       else sp.set(k, v);

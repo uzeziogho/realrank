@@ -386,7 +386,8 @@ export interface CheckinLine {
   /** All-time visits RealRank sent it. */
   visits: number;
   /** Page of the directory (newest first) it's on now. */
-  page: number;
+  /** Projects listed after this one: how far it has slid down the newest projects. */
+  newer: number;
   verified: boolean;
 }
 
@@ -402,8 +403,10 @@ export function composeListingCheckin(
       ? `${lead.name} on ${siteConfig.name}: ${formatCompact(lead.visits)} visit${lead.visits === 1 ? "" : "s"} so far`
       : `${lead.name} on ${siteConfig.name}: a quick check-in`;
   const where = (i: CheckinLine) =>
-    i.page <= 1 ? "It's on the first page of the directory." : `It's now on page ${i.page} of the directory.`;
-  const slid = items.some((i) => i.page > 1);
+    i.newer < DIRECTORY_PAGE_SIZE
+      ? "It's still among the newest projects in the directory."
+      : `${formatCompact(i.newer)} projects have been listed since, so it's far down the newest projects.`;
+  const slid = items.some((i) => i.newer >= DIRECTORY_PAGE_SIZE);
   const blocks = items.map((i) =>
     [
       `${i.name} (${i.host})`,
@@ -743,9 +746,9 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
     // Heard from us in the last week (the visits report carries the offer too): not yet.
     const recent = new Set(recentWeekly.map((r) => r.recipient.trim().toLowerCase()));
 
-    // Where each listing sits in the directory's default (newest-first) view.
+    // How many projects were listed after each one (its place in the newest-first view).
     const newestFirst = [...listings].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
-    const pageOf = new Map(newestFirst.map((l, i) => [l.host, Math.floor(i / DIRECTORY_PAGE_SIZE) + 1]));
+    const newerThan = new Map(newestFirst.map((l, i) => [l.host, i]));
     const joinedThisWeek = listings.filter((l) => nowMs - Date.parse(l.created_at) <= 7 * DAY_MS).length;
 
     const byEmail = new Map<string, CheckinLine[]>();
@@ -760,7 +763,7 @@ async function run(opts: { dryRun?: boolean; forceWeekly?: boolean; now?: Date; 
         name: l.display_name,
         listedAt: l.created_at,
         visits: visitsAll.get(l.host) ?? 0,
-        page: pageOf.get(l.host) ?? 1,
+        newer: newerThan.get(l.host) ?? 0,
         verified: l.owner_verified,
       });
       byEmail.set(to, items);

@@ -22,6 +22,7 @@ import { SitePreview } from "@/components/site-preview";
 import { ImpressionBeacon } from "@/components/impression-beacon";
 import { standingsByHost, formatGrowth } from "@/lib/standings";
 import { dailyShuffle } from "@/lib/rotate";
+import { utcDay } from "@/lib/listing-dates";
 import { formatCompact } from "@/lib/utils";
 import { categoryLabel, siteConfig, VISITS_FLOOR, PRICING_LABELS, PLATFORM_LABELS } from "@/lib/config";
 
@@ -135,7 +136,15 @@ export default async function ListingProfilePage({ params }: { params: Params })
         listing.alternativeTo
       ),
     });
-  facts.push({ label: "Listed", value: listedOn });
+  // Links to the permanent page of everything listed that day.
+  facts.push({
+    label: "Listed",
+    value: (
+      <Link href={`/listed/new/${utcDay(listing.createdAt)}`} className="hover:text-primary hover:underline">
+        {listedOn}
+      </Link>
+    ),
+  });
   if (visits >= VISITS_FLOOR) facts.push({ label: "Visits sent", value: formatCompact(visits) });
   return (
     <div className="container max-w-3xl py-12">

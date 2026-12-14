@@ -4,6 +4,7 @@ import { getAllSiteSlugs } from "@/lib/site";
 import { getListedSites, getAlternativeTargets } from "@/lib/listed";
 import { getLeaderboardData } from "@/lib/data";
 import { articles } from "@/lib/articles";
+import { countByDay } from "@/lib/listing-dates";
 import { getSnapshotMonths } from "@/lib/monthly";
 import {
   MIN_RANKED_FOR_CATEGORY,
@@ -236,6 +237,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.5,
     })),
+    // The directory by day: the calendar index plus each day's permanent page
+    // (days with enough projects to be worth indexing, the page's own bar). A
+    // past day never changes, so its lastModified is the end of that day.
+    {
+      url: `${base}/listed/new`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    },
+    ...countByDay(listed)
+      .filter((d) => d.count >= 3)
+      .map((d) => ({
+        url: `${base}/listed/new/${d.day}`,
+        lastModified: new Date(Math.min(Date.parse(`${d.day}T23:59:59Z`), now.getTime())),
+        changeFrequency: "yearly" as const,
+        priority: 0.4,
+      })),
     // "Top <site> alternatives" pages — only those with enough peers to list.
     ...alternativeSlugs.map((slug) => ({
       url: `${base}/alternatives/${slug}`,

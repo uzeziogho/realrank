@@ -171,6 +171,7 @@ Decisions we undid, and what we learned. Worth reading before trying them again.
 | Badge required to list (Oct 2) | Dropped (Oct 7) | Friction and support load outweighed the backlinks; offer the badge as an upgrade instead. |
 | IP-country block for submissions (Nov 5) | Content check (Nov 6), then both (Nov 9), narrowed to CN (Nov 9), plus SG (Nov 16) | Block what doesn't fit, not where people are; tune with real data. |
 | AI title rewrites (Dec 4) | Paused the same day | Cost before revenue. Ready to switch on with `TITLE_REWRITES_ENABLED`. |
+| Main directory kept Newest as its default sort (Dec 9) | Trending everywhere, with a "New today" strip (Dec 14) | At ~200 new listings a day, Newest-first gave each project only hours at the top; a dedicated daily slot does it better. |
 | Launchpadly badge in the strip's shared style (Dec 12) | Rendered exactly as their embed code | Badge checkers can be strict; keep third-party embed code verbatim. |
 
 ## Setup the site still needs (as of Dec 13)
@@ -192,6 +193,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 
 Newest first. One line per shipped change: **what**, then **why**. Add to it with every change.
 
+- **2026-12-14** · Directory reorganised for ~200 new projects a day: Trending is the default sort everywhere; a "New today" strip; Newest grouped by day (12 per day, "Load more days"); "Load more" instead of 112 numbered pages; a permanent page per day (/listed/new/<day>) with a calendar index, in the sitemap; listing pages link their date to it; the check-in email no longer quotes page numbers · Numbered pages shifted every few hours, a new listing left page 1 within hours, and nobody browses to page 112.
 - **2026-12-14** · Dashboard shows visits sent to owners who connected Search Console: a "Visits sent (30d)" tile (with all-time) and a line on each site card (all-time, this week, how to find ?ref=realrank.lol) · Owners only saw it on their public profile past 10 visits and in the weekly email; it's the clearest proof the board does something for them.
 - **2026-12-14** · "Visits sent" fixes: eight links to ranked sites now counted (four /best pages, Underdogs, Launches, "<site> alternatives", the monthly report); middle-clicks counted; one visit per site per browser session per day instead of every click; beacons sent as text/plain with a fetch fallback · An audit found clicks that were never counted (and got no ?ref) and repeat clicks inflating the number we show and sell on.
 - **2026-12-14** · Google Tag Manager (container GTM-K8FPL73Q) added to every page for Google Analytics; privacy policy now lists the site's analytics tools · Founder wants Google Analytics; Google's terms require disclosing it, and the policy had said "a session cookie" only.

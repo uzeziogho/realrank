@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WeeklyActivity, joinedThisWeek } from "@/components/weekly-activity";
-import { BadgeCheck, ShieldCheck, Shuffle, RefreshCw } from "lucide-react";
+import { BadgeCheck, ShieldCheck, Shuffle, RefreshCw, Sparkles, CalendarDays } from "lucide-react";
 import { TrackedLink } from "@/components/tracked-link";
 import { dailyShuffle } from "@/lib/rotate";
 import { Button } from "@/components/ui/button";
@@ -10,46 +10,51 @@ import { standingsByHost } from "@/lib/standings";
 import { BoardViews } from "@/components/board-views";
 import { DirectorySidebar } from "@/components/directory-sidebar";
 import { SpotlightLane } from "@/components/spotlight-lane";
-import { Pagination } from "@/components/pagination";
 import { getListedSites, getRecentlyEdited } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData, getListingViews } from "@/lib/data";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
 import { categories, categoryLabel, siteConfig, DIRECTORY_PAGE_SIZE } from "@/lib/config";
-import { ADDED_FILTERS, addedCounts, addedWithin, groupByDate, parseAdded } from "@/lib/listing-dates";
+import { ADDED_FILTERS, addedCounts, addedWithin, dayLabel, groupByDay, parseAdded, shiftDay, utcDay } from "@/lib/listing-dates";
 
-type SearchParams = Promise<{ category?: string; sort?: string; q?: string; verified?: string; page?: string; added?: string }>;
+type SearchParams = Promise<{ category?: string; sort?: string; q?: string; verified?: string; page?: string; added?: string; days?: string }>;
 
-/** Cards per page — 8 rows of 3 on desktop, short enough to scan on a phone. */
+/** Cards per "Load more" step — 8 rows of 3 on desktop, short enough to scan on a phone. */
 const PAGE_SIZE = DIRECTORY_PAGE_SIZE;
+/** "Load more" stops here; past it, search, a category or the day archive find the rest. */
+const MAX_STEPS = 10;
+/** Newest view: days shown at first, added per "Load more days", and the most it goes to. */
+const DAYS_STEP = 7;
+const MAX_DAYS = 56;
+/** Newest view: cards per day before "See all from that day". */
+const PER_DAY = 12;
+/** "New today" strip: cards shown. */
+const NEW_TODAY = 6;
 
 export async function generateMetadata({
   searchParams,
 }: {
   searchParams: SearchParams;
 }): Promise<Metadata> {
-  const { category, verified, page: pageRaw, added } = await searchParams;
+  const { category, verified, page: pageRaw, added, sort, days } = await searchParams;
   const label = category ? categoryLabel(category) : null;
-  // Clamp to the real page count (cached read) so an out-of-range ?page=
-  // names the page actually shown.
-  const lastPage = Math.max(1, Math.ceil((await getListedSites()).length / PAGE_SIZE));
-  const page = Math.min(lastPage, Math.max(1, Number.parseInt(pageRaw ?? "1", 10) || 1));
-  const base = label ? `${label} projects — the ${siteConfig.name} directory` : "The directory — freshly listed projects";
+  const base = label ? `${label} projects — the ${siteConfig.name} directory` : "The directory — projects people are looking at";
+  // "Load more" (?page=), "Load more days" (?days=) and other sorts are states of
+  // one page, not pages of their own. Listings are crawled through the stable
+  // per-day archive (/listed/new/<day>) instead of shifting page numbers.
+  const moreState = (Number.parseInt(pageRaw ?? "1", 10) || 1) > 1 || Boolean(days) || Boolean(sort);
   return {
-    title: page > 1 ? `${base} — Page ${page}` : base,
-    description: `Every project listed on ${siteConfig.name}. Open and free to join; connect Search Console to earn a verified, ranked spot on the momentum board.`,
-    // Each page of the unfiltered directory names itself, so pages 2+ (and the
-    // listings on them) stay discoverable instead of folding into page 1.
-    alternates: { canonical: page > 1 ? `/listed?page=${page}` : "/listed" },
+    title: base,
+    description: `Every project listed on ${siteConfig.name}, the ones people are looking at first, and new ones every day. Open and free to join; connect Search Console to earn a verified, ranked spot on the momentum board.`,
+    alternates: { canonical: "/listed" },
     // Filtered views (category or verified-only) are thin/duplicative of the
     // canonical directory and the indexable /best/<category> roundups — keep
-    // them crawlable but out of the index.
-    // The "Added" filter changes daily, so it stays out of the index too.
-    ...(category || verified || parseAdded(added) ? { robots: { index: false, follow: true } } : {}),
+    // them crawlable but out of the index. The "Added" filter changes daily.
+    ...(category || verified || parseAdded(added) || moreState ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
 export default async function ListedPage({ searchParams }: { searchParams: SearchParams }) {
-  const { category: activeRaw, sort: sortRaw, q: qRaw, verified: verifiedRaw, page: pageRaw, added: addedRaw } = await searchParams;
+  const { category: activeRaw, sort: sortRaw, q: qRaw, verified: verifiedRaw, page: pageRaw, added: addedRaw, days: daysRaw } = await searchParams;
   // Visit counts ride along with the directory read (one query for every host)
   // and also drive the "Most visited" sort.
   const [all, visits, weekVisits, board, weekViews, edited] = await Promise.all([
@@ -71,10 +76,11 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
     .map((c) => ({ slug: c.slug, label: c.label, count: counts.get(c.slug) ?? 0 }));
 
   const active = activeRaw && counts.has(activeRaw) ? activeRaw : null;
-  // Category pages default to Trending, so a listing people actually look at
-  // and click rises on merit, whatever its age; the main directory keeps
-  // Newest, so new listers still get their moment at the top.
-  const defaultSort = active ? "trending" : "new";
+  // Trending by default: the projects people are actually looking at and
+  // clicking this week, whatever their age. With a couple of hundred new
+  // listings a day, Newest-first gave each one only hours at the top; new
+  // projects get their day in the "New today" strip and the per-day archive.
+  const defaultSort = "trending";
   const sort = sortRaw === "visited" || sortRaw === "az" || sortRaw === "new" || sortRaw === "trending" ? sortRaw : defaultSort;
   const q = (qRaw ?? "").trim().toLowerCase();
   const verified = verifiedRaw === "1";
@@ -134,22 +140,52 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
     `recently-updated:${active ?? "all"}`,
   ).slice(0, 3);
 
-  // Paginate after filtering + sorting. Out-of-range pages clamp to the last.
-  const totalPages = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
-  const page = Math.min(totalPages, Math.max(1, Number.parseInt(pageRaw ?? "1", 10) || 1));
-  const start = (page - 1) * PAGE_SIZE;
-  const pageListings = listings.slice(start, start + PAGE_SIZE);
-  const pageHref = (p: number) => {
+  // "Load more": ?page=N shows the first N steps (N × PAGE_SIZE cards), up to MAX_STEPS.
+  const steps = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
+  const page = Math.min(steps, MAX_STEPS, Math.max(1, Number.parseInt(pageRaw ?? "1", 10) || 1));
+  const pageListings = listings.slice(0, page * PAGE_SIZE);
+  const canLoadMore = listings.length > pageListings.length && page < MAX_STEPS;
+  const hitLoadCap = listings.length > pageListings.length && page >= MAX_STEPS;
+  // Newest view: whole days, newest first; ?days= extends the window.
+  const daysShown = Math.min(MAX_DAYS, Math.max(DAYS_STEP, Number.parseInt(daysRaw ?? "", 10) || DAYS_STEP));
+  const dayGroups = sort === "new" ? groupByDay(listings) : [];
+  const shownDays = dayGroups.slice(0, daysShown);
+  const hrefWith = (extra: { page?: number; days?: number }) => {
     const sp = new URLSearchParams();
     if (active) sp.set("category", active);
     if (sort !== defaultSort) sp.set("sort", sort);
     if (qRaw?.trim()) sp.set("q", qRaw.trim());
     if (verified) sp.set("verified", "1");
     if (added) sp.set("added", added);
-    if (p > 1) sp.set("page", String(p));
+    if (extra.page && extra.page > 1) sp.set("page", String(extra.page));
+    if (extra.days && extra.days > DAYS_STEP) sp.set("days", String(extra.days));
     const qs = sp.toString();
     return qs ? `/listed?${qs}` : "/listed";
   };
+  // The per-day archive, carrying the category and verified filters along.
+  const dayHref = (day: string) => {
+    const sp = new URLSearchParams();
+    if (active) sp.set("category", active);
+    if (verified) sp.set("verified", "1");
+    const qs = sp.toString();
+    return `/listed/new/${day}${qs ? `?${qs}` : ""}`;
+  };
+
+  // "New today": today's listings (yesterday's just after midnight UTC), so every
+  // new project gets its day at the top whatever the sort.
+  const today = utcDay(new Date(now).toISOString());
+  const scoped = all.filter((l) => (!active || l.category === active) && (!verified || l.ownerVerified));
+  const newestScoped = [...scoped].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  let freshDay = today;
+  let fresh = newestScoped.filter((l) => utcDay(l.createdAt) === today);
+  if (fresh.length === 0) {
+    freshDay = shiftDay(today, -1);
+    fresh = newestScoped.filter((l) => utcDay(l.createdAt) === freshDay);
+  }
+  const showFresh = sort !== "new" && !q && !added && page === 1 && fresh.length > 0;
+  // Projects already in the strip aren't repeated in the list below it (with
+  // little activity yet, Trending falls back to newest-first).
+  const inStrip = new Set(showFresh ? fresh.slice(0, NEW_TODAY).map((l) => l.host) : []);
 
   const title = active ? `${categoryLabel(active)} projects` : "The directory";
   const joined = joinedThisWeek(all);
@@ -232,6 +268,25 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
             />
           )}
 
+          {showFresh && (
+            <section aria-labelledby="new-today" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="new-today" className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                  <Sparkles className="size-4 text-primary" /> New {freshDay === today ? "today" : "yesterday"}
+                  <span className="font-normal tabular-nums text-muted-foreground">{fresh.length}</span>
+                </h2>
+                <Link href={dayHref(freshDay)} className="text-sm text-primary hover:underline">
+                  {fresh.length > NEW_TODAY ? `See all ${fresh.length} →` : "Browse by day →"}
+                </Link>
+              </div>
+              <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+                {fresh.slice(0, NEW_TODAY).map((l) => (
+                  <ListingCard key={l.host} listing={l} visits={visits.get(l.host) ?? 0} standing={standings.get(l.host)} compact />
+                ))}
+              </ul>
+            </section>
+          )}
+
           {!q && !added && page === 1 && recentlyUpdated.length > 0 && (
             <section aria-labelledby="recently-updated" className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -284,54 +339,97 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
           ) : (
             <>
               {sort === "new" ? (
-                // Newest view: date headers ("This week", "Last week", "October")
-                // give the timeline a calendar would, without the empty days.
+                // Newest: one section per day, newest first. Each day shows its
+                // first PER_DAY projects and links to the full day in the archive.
                 <div className="flex flex-col gap-7">
-                  {groupByDate(pageListings, now).map((g, gi) => (
-                    <section key={g.label} aria-labelledby={`added-${gi}`}>
-                      <h2
-                        id={`added-${gi}`}
-                        className="mb-3 flex items-baseline gap-2 font-mono text-xs uppercase tracking-wider text-muted-foreground"
-                      >
-                        {g.label}
-                        <span className="tabular-nums text-muted-foreground/60">{g.items.length}</span>
-                      </h2>
-                      <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
-                        {g.items.map((l) => (
-                          <ListingCard
-                            key={l.host}
-                            listing={l}
-                            visits={visits.get(l.host) ?? 0}
-                            standing={standings.get(l.host)}
-                            compact
-                            priority={page === 1 && pageListings.indexOf(l) < 3}
-                          />
-                        ))}
-                      </ul>
-                    </section>
-                  ))}
+                  {shownDays.map((g, gi) => {
+                    const items = q ? g.items : g.items.slice(0, PER_DAY);
+                    return (
+                      <section key={g.day} aria-labelledby={`day-${gi}`}>
+                        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                          <h2
+                            id={`day-${gi}`}
+                            className="flex items-baseline gap-2 font-mono text-xs uppercase tracking-wider text-muted-foreground"
+                          >
+                            {dayLabel(g.day, now)}
+                            <span className="tabular-nums text-muted-foreground/60">{g.items.length}</span>
+                          </h2>
+                          {items.length < g.items.length && (
+                            <Link href={dayHref(g.day)} className="text-sm text-primary hover:underline">
+                              See all {g.items.length} →
+                            </Link>
+                          )}
+                        </div>
+                        <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+                          {items.map((l, i) => (
+                            <ListingCard
+                              key={l.host}
+                              listing={l}
+                              visits={visits.get(l.host) ?? 0}
+                              standing={standings.get(l.host)}
+                              compact
+                              priority={gi === 0 && i < 3}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                  <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+                    {dayGroups.length > shownDays.length && daysShown < MAX_DAYS && (
+                      <Button asChild variant="outline">
+                        <Link href={hrefWith({ days: daysShown + DAYS_STEP })} scroll={false}>
+                          Load more days
+                        </Link>
+                      </Button>
+                    )}
+                    <Link href="/listed/new" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                      <CalendarDays className="size-4" /> Every day since the directory opened
+                    </Link>
+                  </div>
                 </div>
               ) : (
-                <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
-                  {pageListings.map((l, i) => (
-                    <ListingCard
-                      key={l.host}
-                      listing={l}
-                      visits={visits.get(l.host) ?? 0}
-                      standing={standings.get(l.host)}
-                      compact
-                      priority={page === 1 && i < 3}
-                    />
-                  ))}
-                </ul>
-              )}
-              {totalPages > 1 && (
-                <div className="flex flex-col items-center gap-1">
-                  <Pagination currentPage={page} totalPages={totalPages} buildHref={pageHref} label="Directory pages" />
-                  <p className="text-xs text-muted-foreground">
-                    Showing {start + 1}–{start + pageListings.length} of {listings.length}
-                  </p>
-                </div>
+                <>
+                  <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+                    {pageListings.filter((l) => !inStrip.has(l.host)).map((l, i) => (
+                      <ListingCard
+                        key={l.host}
+                        listing={l}
+                        visits={visits.get(l.host) ?? 0}
+                        standing={standings.get(l.host)}
+                        compact
+                        priority={i < 3}
+                      />
+                    ))}
+                  </ul>
+                  <div className="flex flex-col items-center gap-2 text-sm">
+                    <p className="text-xs text-muted-foreground">
+                      Showing {pageListings.length} of {listings.length}
+                    </p>
+                    {canLoadMore && (
+                      <Button asChild variant="outline">
+                        {/* A real link (crawlable, works without JS); keeps the scroll position. */}
+                        <Link href={hrefWith({ page: page + 1 })} scroll={false}>
+                          Load more
+                        </Link>
+                      </Button>
+                    )}
+                    {hitLoadCap && (
+                      <p className="max-w-md text-center text-muted-foreground">
+                        That&apos;s the first {pageListings.length}. Search, pick a category, or{" "}
+                        <Link href="/listed/new" className="text-primary hover:underline">
+                          browse by day
+                        </Link>{" "}
+                        to find the rest.
+                      </p>
+                    )}
+                    {!canLoadMore && !hitLoadCap && (
+                      <Link href="/listed/new" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                        <CalendarDays className="size-4" /> Browse by day
+                      </Link>
+                    )}
+                  </div>
+                </>
               )}
             </>
           )}

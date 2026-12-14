@@ -67,3 +67,58 @@ export function groupByDate<T extends { createdAt: string }>(items: T[], now = D
   }
   return groups;
 }
+
+// ── Days: the Newest view's day sections and the /listed/new/<day> archive ──
+
+/** A listing's UTC calendar day, YYYY-MM-DD. */
+export function utcDay(iso: string): string {
+  return new Date(iso).toISOString().slice(0, 10);
+}
+
+/** A valid YYYY-MM-DD that is a real calendar date. */
+export function isDay(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s;
+}
+
+/** The UTC day `n` days before/after `day`. */
+export function shiftDay(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** "December 14, 2026". */
+export function longDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/** "Today", "Yesterday", "Friday, Dec 12" within the week, then "Dec 5" (with the year if not this year). */
+export function dayLabel(day: string, now = Date.now()): string {
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (day === today) return "Today";
+  if (day === shiftDay(today, -1)) return "Yesterday";
+  const d = new Date(`${day}T00:00:00Z`);
+  const age = (Date.parse(`${today}T00:00:00Z`) - d.getTime()) / DAY_MS;
+  if (age > 0 && age < 7) return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+  const sameYear = d.getUTCFullYear() === new Date(now).getUTCFullYear();
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" });
+}
+
+/** Group an already newest-first list by UTC day, newest day first. */
+export function groupByDay<T extends { createdAt: string }>(items: T[]): { day: string; items: T[] }[] {
+  const groups: { day: string; items: T[] }[] = [];
+  for (const item of items) {
+    const day = utcDay(item.createdAt);
+    const last = groups[groups.length - 1];
+    if (last && last.day === day) last.items.push(item);
+    else groups.push({ day, items: [item] });
+  }
+  return groups;
+}
+
+/** Listings per UTC day, newest day first. */
+export function countByDay(items: { createdAt: string }[]): { day: string; count: number }[] {
+  const m = new Map<string, number>();
+  for (const i of items) m.set(utcDay(i.createdAt), (m.get(utcDay(i.createdAt)) ?? 0) + 1);
+  return [...m].map(([day, count]) => ({ day, count })).sort((a, b) => (a.day < b.day ? 1 : -1));
+}
