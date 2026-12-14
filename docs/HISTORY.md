@@ -193,6 +193,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 
 Newest first. One line per shipped change: **what**, then **why**. Add to it with every change.
 
+- **2026-12-14** · domainrating.app badge removed from the homepage "Featured on" strip (it now lives in the footer on every page) · Founder's choice: one placement.
 - **2026-12-14** · Footer: FrogDR Domain Rating badge replaced by the domainrating.app badge, rendered exactly as its embed code · Founder's choice of DR badge; keep third-party embed code verbatim so its verification works.
 - **2026-12-14** · Directory reorganised for ~200 new projects a day: Trending is the default sort everywhere; a "New today" strip; Newest grouped by day (12 per day, "Load more days"); "Load more" instead of 112 numbered pages; a permanent page per day (/listed/new/<day>) with a calendar index, in the sitemap; listing pages link their date to it; the check-in email no longer quotes page numbers · Numbered pages shifted every few hours, a new listing left page 1 within hours, and nobody browses to page 112.
 - **2026-12-14** · Dashboard shows visits sent to owners who connected Search Console: a "Visits sent (30d)" tile (with all-time) and a line on each site card (all-time, this week, how to find ?ref=realrank.lol) · Owners only saw it on their public profile past 10 visits and in the weekly email; it's the clearest proof the board does something for them.

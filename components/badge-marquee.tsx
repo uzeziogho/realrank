@@ -273,14 +273,6 @@ const BADGES: Badge[] = [
     height: 40,
   },
   {
-    // The #v= fragment is domainrating.app's verification code: keep it exactly.
-    href: "https://domainrating.app/realrank.lol#v=f76f5ab382",
-    src: "https://domainrating.app/badge/realrank.lol.svg",
-    alt: "Domain Rating of realrank.lol",
-    width: 200,
-    height: 56,
-  },
-  {
     // Launchpadly checks for the ?ref=badge link and its data attributes: keep them exactly.
     href: "https://launchpadly.co/startup/realrank?ref=badge",
     src: "https://launchpadly.co/embed/badges/startup/realrank.svg?variant=listed-on",
