@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "August 26, 2026";
+const UPDATED = "December 14, 2026";
 const CONTACT = siteConfig.email.privacy;
 
 export default function PrivacyPage() {
@@ -64,6 +64,15 @@ export default function PrivacyPage() {
               <strong className="text-foreground">Basic technical data.</strong>{" "}
               Standard server logs and a session cookie required to keep you
               connected. We do not use advertising trackers.
+            </li>
+            <li>
+              <strong className="text-foreground">Site analytics.</strong>{" "}
+              To understand how the site is used, we use Google Analytics (through
+              Google Tag Manager), Microsoft Clarity (heatmaps and session
+              recordings), Ahrefs Web Analytics, clicks.page, Vercel Web
+              Analytics and isyourtrafficreal.com (bot detection), plus our own
+              aggregate counters. Some of these set cookies or similar browser
+              storage. None of them receive your Search Console data.
             </li>
           </ul>
         </Section>

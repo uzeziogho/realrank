@@ -182,6 +182,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 - [ ] Set `MAILING_ADDRESS` (required for bulk email)
 - [ ] Set `RESEND_WEBHOOK_SECRET` and add the Resend webhook at `/api/webhooks/resend` (`email.bounced`, `email.complained`)
 - [ ] Remove `EMAIL_PAUSED` from Vercel once the email controls panel is in use
+- [ ] In Google Tag Manager (GTM-K8FPL73Q), add a Google Analytics (GA4) Google tag firing on all pages, then **Publish** the container. Until it's published, the snippet loads but nothing is sent.
 - [x] Migration `20261207_revenue_attribution.sql` (confirmed Dec 7)
 - [x] Sitemap resubmitted as `https://www.realrank.lol/sitemap.xml`; live test successful (Dec 12)
 
@@ -191,6 +192,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 
 Newest first. One line per shipped change: **what**, then **why**. Add to it with every change.
 
+- **2026-12-14** · Google Tag Manager (container GTM-K8FPL73Q) added to every page for Google Analytics; privacy policy now lists the site's analytics tools · Founder wants Google Analytics; Google's terms require disclosing it, and the policy had said "a session cookie" only.
 - **2026-12-13** · Growth brief updated with current numbers: 2,500 directory projects, 53 verified sites on the leaderboard, Ahrefs DR 36 (DR4) / 49 (DR3) · Figures from the founder.
 - **2026-12-13** · Added `docs/growth-brief.md`, a business development and growth brief to share with Claude · One file that gives a fresh conversation the product, prices, numbers, principles and open questions.
 - **2026-12-13** · Added this history document · Keep a record of what changed and why, so decisions aren't re-litigated and reversals aren't repeated.
