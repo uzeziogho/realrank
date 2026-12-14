@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, Plus, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { boardLinks, toolLinks, memberLinks, learnLinks, guideLinks, makerLinks } from "@/lib/config";
+import { boardLinks, directoryLinks, toolLinks, memberLinks, learnLinks, guideLinks, makerLinks } from "@/lib/config";
 
 const SECTIONS = [
-  { label: "Boards", links: boardLinks },
+  { label: "Projects", links: directoryLinks },
+  { label: "Verified sites", links: boardLinks },
   // The two headline actions sit as buttons above; this keeps Spotlight + Pricing reachable.
   { label: "For makers", links: makerLinks.filter((l) => l.href !== "/submit" && l.href !== "/login") },
   { label: "Free tools", links: toolLinks },

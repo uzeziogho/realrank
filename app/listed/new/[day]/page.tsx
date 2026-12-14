@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { ListingCard } from "@/components/listing-card";
+import { buttonVariants } from "@/components/ui/button";
 import { getListedSites } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
 import { standingsByHost } from "@/lib/standings";
@@ -147,7 +148,17 @@ export default async function DayPage({ params, searchParams }: { params: Params
         </ul>
       )}
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-6">
+      <div className="mt-10 flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm">
+          <span className="font-medium">Built something?</span>{" "}
+          <span className="text-muted-foreground">List it free and it&apos;s on today&apos;s page, in front of everyone browsing new projects.</span>
+        </p>
+        <Link href="/submit" className={buttonVariants({ size: "sm" })}>
+          List your project — free
+        </Link>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-6">
         <DayNav newer={data.newer ? href(data.newer) : null} older={data.older ? href(data.older) : null} />
         <Link href="/listed/new" className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
           <CalendarDays className="size-4" /> Every day

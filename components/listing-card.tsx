@@ -16,7 +16,7 @@ import { ImpressionBeacon } from "@/components/impression-beacon";
  * button that goes straight to the site so a visitor is one click from the
  * product. The whole card also links to the listing's own profile. Deliberately
  * NOT a ranked row — no rank number, no momentum score. Shared by the /listed
- * directory, the homepage "Just listed" section, launches and alternatives.
+ * directory, the homepage's "Trending this week" and "New today", launches and alternatives.
  * Outbound links are nofollow until the owner proves ownership (the badge).
  *
  * `visits` is the all-time click-throughs this listing sent to the site — the

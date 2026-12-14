@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Plus, BadgeCheck } from "lucide-react";
+import { Plus, BadgeCheck, ArrowRight, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListingCard } from "@/components/listing-card";
 import { SpotlightLane } from "@/components/spotlight-lane";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
 import { getListedSites } from "@/lib/listed";
-import { getOutboundClicks } from "@/lib/data";
+import { getOutboundClicks, getListingViews } from "@/lib/data";
+import { trendingOrder } from "@/lib/trending";
 import { categories, categoryLabel, siteConfig } from "@/lib/config";
 
 export const revalidate = 3600;
@@ -20,6 +21,13 @@ type Params = Promise<{ category: string }>;
 const MIN_LISTED = 3;
 
 const VALID = new Set<string>(categories.map((c) => c.slug));
+
+/**
+ * Projects shown on the page: the ones people are opening and visiting most
+ * this week (the directory's Trending signal). A category holds hundreds, so
+ * the rest are a click away in the directory instead of one endless page.
+ */
+const SHOWN = 48;
 
 export async function generateStaticParams() {
   return categories.map((c) => ({ category: c.slug }));
@@ -47,8 +55,14 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
   if (!VALID.has(category)) notFound();
   const label = categoryLabel(category);
 
-  const [all, visits] = await Promise.all([getListedSites(), getOutboundClicks()]);
+  const [all, visits, weekVisits, weekViews] = await Promise.all([
+    getListedSites(),
+    getOutboundClicks(),
+    getOutboundClicks(7),
+    getListingViews(7),
+  ]);
   const listed = all.filter((l) => l.category === category);
+  const shown = trendingOrder(listed, weekVisits, weekViews).slice(0, SHOWN);
   const verifiedCount = listed.filter((l) => l.ownerVerified).length;
   const laneSpotlights = activeSpotlights(all).filter((l) => l.category === category);
   const { slotsLeft } = spotlightAvailability(all);
@@ -73,7 +87,7 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
     "@type": "ItemList",
     name: `Best ${label} tools & indie projects`,
     numberOfItems: listed.length,
-    itemListElement: listed.slice(0, 50).map((l, i) => ({
+    itemListElement: shown.map((l, i) => ({
       "@type": "ListItem",
       position: i + 1,
       url: `${siteConfig.url}/listed/${l.host}`,
@@ -130,11 +144,28 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
           </Button>
         </div>
       ) : (
-        <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {listed.map((l, i) => (
-            <ListingCard key={l.host} listing={l} visits={visits.get(l.host) ?? 0} priority={i < 3} />
-          ))}
-        </ul>
+        <>
+          <h2 className="mt-10 text-sm font-semibold">
+            {listed.length > shown.length ? `The ${shown.length} ${label} projects people are looking at most this week` : `All ${listed.length} ${label} projects`}
+          </h2>
+          <ul className="mt-3 grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
+            {shown.map((l, i) => (
+              <ListingCard key={l.host} listing={l} visits={visits.get(l.host) ?? 0} priority={i < 3} compact />
+            ))}
+          </ul>
+          {listed.length > shown.length && (
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm">
+              <Button asChild variant="outline">
+                <Link href={`/listed?category=${category}`}>
+                  Browse all {listed.length.toLocaleString("en-US")} {label} projects <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Link href={`/listed?category=${category}&sort=new`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                <CalendarDays className="size-4" /> Newest {label} projects, by day
+              </Link>
+            </div>
+          )}
+        </>
       )}
 
       <section className="mt-12 max-w-3xl">

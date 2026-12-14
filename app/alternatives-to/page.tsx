@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BoardViews } from "@/components/board-views";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -49,6 +50,7 @@ export default async function AlternativesToIndexPage() {
               { name: "Alternatives to" },
             ]}
           />
+          <BoardViews set="directory" />
           <div className="flex max-w-3xl flex-col gap-3">
             <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
               Indie alternatives to the tools you already pay for.

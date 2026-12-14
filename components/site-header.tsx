@@ -5,7 +5,7 @@ import { AuthNav } from "@/components/auth-nav";
 import { MobileNav } from "@/components/mobile-nav";
 import { NavMenu } from "@/components/nav-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { boardLinks, toolLinks, memberLinks, learnLinks, guideLinks, makerLinks } from "@/lib/config";
+import { boardLinks, directoryLinks, toolLinks, memberLinks, learnLinks, guideLinks, makerLinks } from "@/lib/config";
 
 /**
  * Static server component — no per-request data — so every page that uses the
@@ -21,13 +21,23 @@ export function SiteHeader() {
         </Link>
 
         <nav className="flex items-center gap-1 sm:gap-2">
-          {/* Journey order: browse the board, explore its cuts, use a tool, get
-              listed, learn. The flat Leaderboard link drops below lg so the bar
-              never wraps on tablets (it's first in Boards). */}
+          {/* Journey order: discover projects (the directory), see who gets real
+              traffic (the leaderboard), use a tool, get listed, learn. The two
+              flat links drop below lg so the bar never wraps on tablets (both
+              are first in Explore). */}
+          <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex">
+            <Link href="/listed">Directory</Link>
+          </Button>
           <Button asChild variant="ghost" size="sm" className="hidden lg:inline-flex">
             <Link href="/leaderboard">Leaderboard</Link>
           </Button>
-          <NavMenu label="Boards" sections={[{ links: boardLinks }]} />
+          <NavMenu
+            label="Explore"
+            sections={[
+              { label: "Projects", links: directoryLinks },
+              { label: "Verified sites", links: boardLinks },
+            ]}
+          />
           <NavMenu
             label="Tools"
             sections={[

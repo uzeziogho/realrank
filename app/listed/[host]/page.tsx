@@ -404,9 +404,9 @@ export default async function ListingProfilePage({ params }: { params: Params })
               Browse all →
             </Link>
           </div>
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
             {related.map((l) => (
-              <ListingCard key={l.host} listing={l} visits={visitsMap.get(l.host) ?? 0} standing={boardStandings.get(l.host)} surface="related" />
+              <ListingCard key={l.host} listing={l} visits={visitsMap.get(l.host) ?? 0} standing={boardStandings.get(l.host)} surface="related" compact />
             ))}
           </ul>
         </section>

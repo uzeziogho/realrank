@@ -165,7 +165,7 @@ export default function Image() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ display: "flex", width: 9, height: 9, borderRadius: 999, background: GREEN }} />
-                <div style={{ color: INK, fontSize: 22, fontWeight: 600 }}>Just listed</div>
+                <div style={{ color: INK, fontSize: 22, fontWeight: 600 }}>New today</div>
               </div>
               <div
                 style={{

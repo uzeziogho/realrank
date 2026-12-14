@@ -2,37 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The board, as one thing with several cuts. These pages used to be six
- * separate nav items; this strip reframes them as tabs of a single board so
- * the IA reads as "the leaderboard, sliced" rather than a pile of boards.
+ * Tabs for the two things you can explore, kept apart so each reads as one
+ * place sliced different ways:
+ * - the directory (projects anyone can list): all projects, new by day, alternatives;
+ * - the verified leaderboard (sites ranked by real Search Console clicks):
+ *   top, fastest-growing, movers, underdogs, launches.
+ * Each set ends with a link across to the other.
  */
-const VIEWS = [
-  { href: "/leaderboard", label: "Top" },
+const DIRECTORY = [
+  { href: "/listed", label: "All projects", exact: true },
+  { href: "/listed/new", label: "New by day" },
+  { href: "/alternatives-to", label: "Alternatives" },
+] as const;
+
+const BOARD = [
+  { href: "/leaderboard", label: "Top", exact: true },
+  { href: "/best/fastest-growing", label: "Fastest-growing" },
   { href: "/movers", label: "Movers" },
   { href: "/underdogs", label: "Underdogs" },
   { href: "/launches", label: "Launches" },
-  { href: "/listed", label: "Directory" },
 ] as const;
 
-export function BoardViews({ className }: { className?: string }) {
+export function BoardViews({ className, set }: { className?: string; set?: "directory" | "board" }) {
   const pathname = usePathname();
+  const which = set ?? (pathname.startsWith("/listed") || pathname.startsWith("/alternatives-to") ? "directory" : "board");
+  const views = which === "directory" ? DIRECTORY : BOARD;
+  const across = which === "directory" ? { href: "/leaderboard", label: "Verified leaderboard" } : { href: "/listed", label: "Project directory" };
 
   return (
     <nav
-      aria-label="Board views"
-      className={cn(
-        "flex flex-wrap items-center gap-1.5 overflow-x-auto",
-        className,
-      )}
+      aria-label={which === "directory" ? "Directory views" : "Leaderboard views"}
+      className={cn("flex flex-wrap items-center gap-1.5 overflow-x-auto", className)}
     >
-      {VIEWS.map((v) => {
-        const active =
-          v.href === "/leaderboard"
-            ? pathname === "/leaderboard"
-            : pathname === v.href || pathname.startsWith(`${v.href}/`);
+      {views.map((v) => {
+        const active = "exact" in v && v.exact ? pathname === v.href : pathname === v.href || pathname.startsWith(`${v.href}/`);
         return (
           <Link
             key={v.href}
@@ -40,15 +47,19 @@ export function BoardViews({ className }: { className?: string }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-              active
-                ? "border-primary/40 bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:text-foreground",
+              active ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
             )}
           >
             {v.label}
           </Link>
         );
       })}
+      <Link
+        href={across.href}
+        className="inline-flex shrink-0 items-center gap-1 px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        {across.label} <ArrowRight className="size-3.5" />
+      </Link>
     </nav>
   );
 }

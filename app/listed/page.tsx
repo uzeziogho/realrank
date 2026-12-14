@@ -4,6 +4,7 @@ import { WeeklyActivity, joinedThisWeek } from "@/components/weekly-activity";
 import { BadgeCheck, ShieldCheck, Shuffle, RefreshCw, Sparkles, CalendarDays } from "lucide-react";
 import { TrackedLink } from "@/components/tracked-link";
 import { dailyShuffle } from "@/lib/rotate";
+import { trendingOrder } from "@/lib/trending";
 import { Button } from "@/components/ui/button";
 import { ListingCard } from "@/components/listing-card";
 import { standingsByHost } from "@/lib/standings";
@@ -117,12 +118,8 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   } else if (sort === "az") {
     listings = [...listings].sort((a, b) => a.displayName.localeCompare(b.displayName));
   } else if (sort === "trending") {
-    // This week's attention: a visit sent to the site counts 3× a view of the
-    // listing page. Ties (including no activity) fall back to newest.
-    const score = (h: string) => (weekVisits.get(h) ?? 0) * 3 + (weekViews.get(h) ?? 0);
-    listings = [...listings].sort(
-      (a, b) => score(b.host) - score(a.host) || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0),
-    );
+    // This week's attention (lib/trending.ts): visits sent count 3× listing views.
+    listings = trendingOrder(listings, weekVisits, weekViews);
   }
 
   // Recently updated: owners who edited their listing this week resurface here
@@ -239,22 +236,19 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
               latestName={joined.latest?.displayName ?? null}
               latestAt={joined.latest?.createdAt ?? null}
               noun="the directory"
+              unit="projects"
               visits={visitsThisWeek}
-              cta={{ label: "List yours free", href: "/submit", event: "list_click", source: "directory_activity" }}
+              cta={{ label: "List your project — free", href: "/submit", event: "list_click", source: "directory_activity" }}
             />
           )}
 
+          {/* Written for the visitor: what's here and how it's ordered. The rules
+              for makers (verification, nofollow) sit in the note at the bottom. */}
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Open to everyone, free to join. The{" "}
-            <Link href="/leaderboard" className="text-primary hover:underline">
-              ranked board
-            </Link>{" "}
-            stays verified-only (real Google Search Console clicks). A{" "}
-            <BadgeCheck className="inline-block size-4 align-[-0.2em] text-primary" /> means the owner
-            proved they control the site.{" "}
-            {verifiedCount > 0 && (
-              <span className="text-muted-foreground/80">{verifiedCount} verified so far.</span>
-            )}
+            Indie products, SaaS and AI tools from makers everywhere. The ones people are opening and visiting this
+            week come first, and new projects arrive every day. A{" "}
+            <BadgeCheck className="inline-block size-4 align-[-0.2em] text-primary" /> means the owner proved the
+            site is theirs.
           </p>
 
           {!q && all.length > 0 && (
@@ -390,6 +384,19 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
                 </div>
               ) : (
                 <>
+                  {/* Names the list, so it reads apart from the "New today" strip above it. */}
+                  <h2 className="-mb-2 text-sm font-semibold">
+                    {q
+                      ? `Projects matching “${qRaw?.trim()}”`
+                      : sort === "visited"
+                        ? "Most visited"
+                        : sort === "az"
+                          ? "A–Z"
+                          : "Trending this week"}
+                    {sort === "trending" && !q && (
+                      <span className="ml-2 font-normal text-muted-foreground">most opened and visited in the last 7 days</span>
+                    )}
+                  </h2>
                   <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
                     {pageListings.filter((l) => !inStrip.has(l.host)).map((l, i) => (
                       <ListingCard
@@ -456,9 +463,29 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
             </nav>
           )}
 
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="size-3.5 shrink-0" />
-            Listings are unverified until their owner adds a badge or connects Search Console. Unverified outbound links are nofollow.
+          {/* Phones: the sidebar's "Built something?" card isn't on screen, so the
+              page ends with the maker's next step instead. */}
+          <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-5 lg:hidden">
+            <p className="font-medium">Built something?</p>
+            <p className="text-sm text-muted-foreground">
+              List it free in a minute and it&apos;s in front of everyone browsing here, starting with &ldquo;New
+              today&rdquo;.
+            </p>
+            <Button asChild>
+              <Link href="/submit">List your project — free</Link>
+            </Button>
+          </div>
+
+          <p className="mt-2 text-xs text-muted-foreground">
+            <ShieldCheck className="mr-1.5 inline-block size-3.5 align-[-0.15em]" />
+            Open to everyone, free to join. Listings are unverified until their owner adds a badge or connects Search
+            Console; unverified links are nofollow.{" "}
+            {verifiedCount > 0 && <>{verifiedCount.toLocaleString("en-US")} owner-verified so far. </>}
+            Ranks come only from the{" "}
+            <Link href="/leaderboard" className="text-primary hover:underline">
+              verified leaderboard
+            </Link>
+            .
           </p>
         </main>
       </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BoardViews } from "@/components/board-views";
 import { getListedSites } from "@/lib/listed";
 import { siteConfig } from "@/lib/config";
 import { countByDay, dayLabel } from "@/lib/listing-dates";
@@ -37,13 +38,8 @@ export default async function NewByDayPage() {
 
   return (
     <section className="container max-w-5xl py-8">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-        <Link href="/listed" className="hover:text-foreground">
-          Directory
-        </Link>{" "}
-        › <span className="text-foreground">By day</span>
-      </nav>
-      <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">New projects by day</h1>
+      <BoardViews set="directory" className="mb-6" />
+      <h1 className=" text-2xl font-bold tracking-tight sm:text-3xl">New projects by day</h1>
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
         Every project in the directory, filed under the day it was listed. Each day has its own page that never
         changes, so you can always find a project again.

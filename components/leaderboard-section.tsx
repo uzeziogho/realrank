@@ -47,6 +47,7 @@ export async function LeaderboardSection({
   page,
   interactive,
   openSlot = false,
+  limit,
 }: {
   data: LeaderboardData;
   view: RankingView;
@@ -55,6 +56,11 @@ export async function LeaderboardSection({
   interactive: boolean;
   /** Show an unsold sponsor position as "Your site here" (the /leaderboard page only). */
   openSlot?: boolean;
+  /**
+   * Homepage: show only the top `limit` sites, on every screen size, as one
+   * chapter of the page's story, with one way on to the full board.
+   */
+  limit?: number;
 }) {
   const filtered = query
     ? data.organic.filter(
@@ -67,7 +73,7 @@ export async function LeaderboardSection({
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(Math.max(page, 1), totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pageOrganic = filtered.slice(start, start + PAGE_SIZE);
+  const pageOrganic = filtered.slice(start, !interactive && limit ? start + limit : start + PAGE_SIZE);
   // Sponsored slots only inject on an unfiltered page 1. Attach sparklines for
   // just this page's rows.
   const pageRows = await attachSparklines(
@@ -83,13 +89,15 @@ export async function LeaderboardSection({
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">
-            {view === "momentum" ? "Momentum leaders" : "Volume leaders"}
+            {limit ? "The verified leaderboard" : view === "momentum" ? "Momentum leaders" : "Volume leaders"}
           </h2>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <TrendingUp className="size-4" />
-            {view === "momentum"
-              ? "Ranked by growth velocity: last 7 days vs. the prior 21."
-              : "Ranked by total organic clicks over the last 28 days."}
+            <TrendingUp className="size-4 shrink-0" />
+            {limit
+              ? "Sites ranked by real Google Search Console clicks, fastest-growing first: last 7 days vs. the prior 21."
+              : view === "momentum"
+                ? "Ranked by growth velocity: last 7 days vs. the prior 21."
+                : "Ranked by total organic clicks over the last 28 days."}
           </p>
         </div>
 
@@ -102,7 +110,7 @@ export async function LeaderboardSection({
               <RankingToggle view={view} counts={data.counts} />
             </Suspense>
           </div>
-        ) : (
+        ) : limit ? null : (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div
               role="tablist"
@@ -151,8 +159,8 @@ export async function LeaderboardSection({
         <RankingExplainer />
       </div>
 
-      {/* Category filter */}
-      <div className="mb-6 flex flex-wrap gap-2">
+      {/* Category filter (the full board only: on the homepage it's one more row of links before the sites) */}
+      <div className={cn("mb-6 flex flex-wrap gap-2", limit && "hidden")}>
         {categories.map((c) => (
           <Link
             key={c.slug}
@@ -205,11 +213,20 @@ export async function LeaderboardSection({
             rows={pageRows}
             view={view}
             foundingCutoff={data.founding.cutoff}
-            mobileLimit={interactive ? undefined : HOME_MOBILE_ROWS}
+            mobileLimit={interactive || limit ? undefined : HOME_MOBILE_ROWS}
           />
 
+          {/* Homepage with a limit: one clear way to the rest, on every screen. */}
+          {!interactive && limit && filtered.length > pageOrganic.length && (
+            <div className="mt-6 text-center">
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link href="/leaderboard">See all {filtered.length} ranked sites →</Link>
+              </Button>
+            </div>
+          )}
+
           {/* Homepage on a phone: the top rows, then one clear way to the rest. */}
-          {!interactive && pageRows.length > HOME_MOBILE_ROWS && (
+          {!interactive && !limit && pageRows.length > HOME_MOBILE_ROWS && (
             <div className="mt-6 text-center sm:hidden">
               <Button asChild className="w-full">
                 <Link href="/leaderboard">See all {filtered.length} ranked sites →</Link>
@@ -224,6 +241,7 @@ export async function LeaderboardSection({
               buildHref={(p) => boardHref(view, p, query)}
             />
           ) : (
+            !limit &&
             filtered.length > pageOrganic.length && (
               <div className="mt-8 hidden text-center sm:block">
                 <Button asChild variant="outline">

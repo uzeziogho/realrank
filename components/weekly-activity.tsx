@@ -30,6 +30,7 @@ export function WeeklyActivity({
   latestName,
   latestAt,
   noun,
+  unit = "sites",
   visits,
   cta,
   className,
@@ -41,12 +42,14 @@ export function WeeklyActivity({
   latestAt: string | null;
   /** "the board" / "the directory" */
   noun: string;
+  /** What joins: "sites" on the leaderboard, "projects" in the directory. */
+  unit?: string;
   visits?: number;
   className?: string;
 }) {
   const parts: string[] = [];
   if (joined >= JOINED_FLOOR) {
-    parts.push(`${joined} sites joined ${noun} this week`);
+    parts.push(`${joined.toLocaleString("en-US")} ${unit} joined ${noun} this week`);
   } else if (latestName && latestAt && Date.now() - new Date(latestAt).getTime() <= LATEST_MAX_DAYS * DAY_MS) {
     parts.push(`Latest: ${latestName} joined ${timeAgo(latestAt)}`);
   }

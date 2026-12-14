@@ -125,7 +125,26 @@ export interface NavLink {
   description?: string;
 }
 
-/** Places to browse: the ranked board sliced different ways + the directory. Header "Boards" menu. */
+/** Places to discover projects: the open directory. Header "Explore" menu, first section. */
+export const directoryLinks: NavLink[] = [
+  {
+    href: "/listed",
+    label: "Directory",
+    description: "Every listed project, the ones people are looking at first.",
+  },
+  {
+    href: "/listed/new",
+    label: "New by day",
+    description: "Every day's new projects, back to the first.",
+  },
+  {
+    href: "/alternatives-to",
+    label: "Alternatives to popular tools",
+    description: "Indie projects that replace the tools you pay for.",
+  },
+];
+
+/** The verified leaderboard, sliced different ways. Header "Explore" menu, second section. */
 export const boardLinks: NavLink[] = [
   {
     href: "/leaderboard",
@@ -143,9 +162,9 @@ export const boardLinks: NavLink[] = [
     description: "The week's biggest climbs and falls.",
   },
   {
-    href: "/listed",
-    label: "Directory",
-    description: "Browse every listed project — open and free to join.",
+    href: "/underdogs",
+    label: "Underdogs",
+    description: "Small sites growing faster than the big ones.",
   },
   {
     href: "/stats",
@@ -154,7 +173,7 @@ export const boardLinks: NavLink[] = [
   },
   {
     href: "/founding",
-    label: "Founding sites",
+    label: "The Founding 50",
     description: "The first 50 verified sites, with a permanent badge.",
   },
 ];

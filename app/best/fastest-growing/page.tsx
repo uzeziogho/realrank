@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BoardViews } from "@/components/board-views";
 import { GetOnBoard } from "@/components/get-on-board";
 import { Prose } from "@/components/prose";
 import { Leaderboard } from "@/components/leaderboard";
@@ -101,6 +102,7 @@ export default async function FastestGrowingPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       <LeaderboardJsonLd sites={top} />
 
+      <BoardViews set="board" className="mb-8" />
       <div className="max-w-3xl">
         <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
           {monthLabel()} · updated {data.lastUpdated ? timeAgo(data.lastUpdated) : "daily"}

@@ -78,7 +78,7 @@ export default async function LaunchesPage() {
             <Rocket className="size-4 text-primary" /> The verified launch board
           </span>
           <h1 className="max-w-2xl text-balance text-4xl font-bold tracking-tight sm:text-5xl">
-            Launch your site. Ranked today by real traffic.
+            Launch your project. Get seen today, ranked by real traffic.
           </h1>
           <p className="mt-4 max-w-xl text-balance text-lg text-muted-foreground">
             Your real Google Search Console clicks set your spot — verified, updated
@@ -189,7 +189,7 @@ export default async function LaunchesPage() {
             <section>
               <div className="mb-4 flex items-center gap-2">
                 <Sparkles className="size-5 text-primary" />
-                <h2 className="text-xl font-semibold tracking-tight">Just launched</h2>
+                <h2 className="text-xl font-semibold tracking-tight">New on the leaderboard</h2>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {justLaunched.map((row) => (
@@ -205,11 +205,11 @@ export default async function LaunchesPage() {
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                   <div className="flex items-center gap-2">
                     <Rocket className="size-5 text-primary" />
-                    <h2 className="text-xl font-semibold tracking-tight">Fresh listings</h2>
+                    <h2 className="text-xl font-semibold tracking-tight">New in the directory</h2>
                   </div>
                   <Button asChild variant="outline" size="sm" className="shrink-0">
                     <Link href="/listed">
-                      Browse all {listed.length} <ArrowUpRight className="size-4" />
+                      Browse all {listed.length.toLocaleString("en-US")} projects <ArrowUpRight className="size-4" />
                     </Link>
                   </Button>
                 </div>
@@ -217,9 +217,9 @@ export default async function LaunchesPage() {
                   Newly listed projects — free and open to join, no account needed. Not
                   ranked: connect Search Console to earn a verified spot above.
                 </p>
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <ul className="grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
                   {freshListings.map((l) => (
-                    <ListingCard key={l.host} listing={l} />
+                    <ListingCard key={l.host} listing={l} compact />
                   ))}
                 </ul>
                 <div className="mt-5">

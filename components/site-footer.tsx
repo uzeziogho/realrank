@@ -5,6 +5,7 @@ import {
   siteConfig,
   categories,
   boardLinks,
+  directoryLinks,
   toolLinks,
   memberLinks,
   learnLinks,
@@ -40,9 +41,19 @@ export function SiteFooter() {
         </div>
 
         {/* Same groups, same order, same names as the header menus. */}
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">
           <div>
-            <p className="text-sm font-medium">Boards</p>
+            <p className="text-sm font-medium">Projects</p>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              {directoryLinks.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="hover:text-foreground">{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-medium">Verified sites</p>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               {boardLinks.map((l) => (
                 <li key={l.href}>

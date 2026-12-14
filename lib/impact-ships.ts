@@ -33,6 +33,8 @@ export const SHIPS: Ship[] = [
   { date: "2026-11-19", goal: "listings", title: "Directory: true Newest order, Added filter, New badge" },
   { date: "2026-12-04", goal: "listings", title: "Listing pages lead with the product; homepage trimmed to key numbers" },
 
+  { date: "2026-12-14", goal: "listings", title: "Site-wide story pass: one set of buttons, List your project at the end of directory and day pages" },
+
   // ── Send visitors on to projects ──────────────────────────────────────
   { date: "2026-11-16", goal: "visits", title: "Directory paginated (24 per page)" },
   { date: "2026-12-04", goal: "visits", title: "Followed link from verified site profiles; compact phone rows" },
@@ -45,6 +47,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-09", goal: "discovery", title: "Trending sort, rotating rail, Recently updated, Random project" },
   { date: "2026-12-12", goal: "discovery", title: "Projects block on blog posts; Next project button" },
   { date: "2026-12-14", goal: "discovery", title: "Directory: Trending by default, New today strip, Newest by day, day archive" },
+  { date: "2026-12-14", goal: "discovery", title: "Homepage leads with discovery (Explore projects, Trending this week); Directory top-level in the nav" },
 
   // ── Search and AI-answer traffic to realrank.lol ──────────────────────
   { date: "2026-11-10", goal: "search", title: "Fastest-growing hub; self-canonicals; thin-page guards" },

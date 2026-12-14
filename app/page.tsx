@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ShieldCheck, Plus } from "lucide-react";
+import { ShieldCheck, Plus, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LeaderboardSection } from "@/components/leaderboard-section";
-import { JustListed } from "@/components/just-listed";
+import { TrendingProjects, NewToday, newTodayItems, NEW_TODAY } from "@/components/home-projects";
 import { SpotlightLane } from "@/components/spotlight-lane";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
-import { getLeaderboardData, getOutboundClicks } from "@/lib/data";
+import { getLeaderboardData, getOutboundClicks, getListingViews } from "@/lib/data";
 import { getListedSites } from "@/lib/listed";
 import { BadgeMarquee } from "@/components/badge-marquee";
 import { siteConfig } from "@/lib/config";
 import { cn, formatCompact, timeAgo } from "@/lib/utils";
 
-// How many freshly-listed projects to preview under the board (verified-owner
-// listings sort first, so the head of the list is the highest-trust slice).
-const HOMEPAGE_LISTED_LIMIT = 6;
+// Verified sites shown on the homepage before "See all ranked sites".
+const HOMEPAGE_BOARD_ROWS = 10;
 
 // Incremental Static Regeneration — full ranked list is in the initial HTML,
 // refreshed at most hourly (and on-demand after the cron writes new data).
@@ -27,15 +26,19 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  // The homepage is the board. It renders the default momentum view so it
-  // prerenders (ISR) and serves cached HTML — search, the volume toggle, the
-  // rank checker and every marketing section live on their own pages
-  // (/leaderboard, /about, /movers, /founding), reachable from the nav.
-  const [data, listed, outboundClicks] = await Promise.all([
+  // The homepage tells RealRank's story in the order a visitor lives it:
+  // discover projects people are looking at → see which sites really get
+  // traffic (the verified board) → get seen (Spotlight) → list yours (new
+  // today). It prerenders (ISR) and serves cached HTML; search, the volume
+  // toggle and every detail live on their own pages.
+  const [data, listed, outboundClicks, weekVisits, weekViews] = await Promise.all([
     getLeaderboardData("momentum"),
     getListedSites(),
-    // Visits each listing has sent its site (28d) — social proof on the cards.
+    // Visits each listing has sent its site (all time): social proof on the cards.
     getOutboundClicks(),
+    // This week's attention, for "Trending this week".
+    getOutboundClicks(7),
+    getListingViews(7),
   ]);
 
   return (
@@ -69,32 +72,37 @@ export default async function HomePage() {
             </Link>
 
             <h1 className="max-w-2xl text-balance text-3xl font-bold tracking-tight sm:text-5xl">
-              The leaderboard for sites that actually get traffic.
+              Discover new projects, and see which ones actually get traffic.
             </h1>
             <p className="max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
               <ShieldCheck
                 className="mr-1.5 inline-block size-4 align-[-0.2em] text-primary"
                 aria-hidden="true"
               />
-              Ranked by opted-in Google Search Console clicks — momentum, not votes or estimates.
+              {listed.length > 0 ? `${listed.length.toLocaleString("en-US")} projects to explore, and a` : "A"} leaderboard
+              of sites ranked by real Google Search Console clicks. Verified, not votes or estimates.
             </p>
 
-            {/* Two paths, equal weight: list free today, or earn a verified rank. */}
+            {/* Visitors first (explore), then makers (list free); site owners get their own line. */}
             <div className="flex w-full flex-col items-start gap-2">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button asChild size="lg">
+                  <Link href="/listed">
+                    <Compass className="size-4" /> Explore {listed.length > 0 ? `${formatCompact(listed.length)} ` : ""}projects
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
                   <Link href="/submit">
                     <Plus className="size-4" /> List your project — free
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/login">
-                    <ShieldCheck className="size-4" /> Get a verified rank
-                  </Link>
-                </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Listing is free and permanent · a verified rank is free too — connect Search Console (read-only)
+                Own a site with Google traffic?{" "}
+                <Link href="/login" className="font-medium text-primary hover:underline">
+                  Get a verified rank
+                </Link>{" "}
+                free: connect Search Console (read-only).
               </p>
             </div>
 
@@ -111,17 +119,28 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Board 1 — the verified momentum leaderboard (the thesis). */}
+      {/* 1 · Discover: what visitors are opening and visiting this week. */}
+      <TrendingProjects
+        exclude={new Set(newTodayItems(listed).items.slice(0, NEW_TODAY).map((l) => l.host))}
+        listings={listed}
+        total={listed.length}
+        visits={outboundClicks}
+        weekVisits={weekVisits}
+        weekViews={weekViews}
+      />
+
+      {/* 2 · Proof: the verified leaderboard, the top sites, then the full board. */}
       <LeaderboardSection
         data={data}
         view="momentum"
         query=""
         page={1}
         interactive={false}
+        limit={HOMEPAGE_BOARD_ROWS}
       />
 
-      {/* Spotlight — earned (this week's fastest-growing verified site) beside
-          paid (labelled, owner-verified listings). Never part of the ranking above. */}
+      {/* 3 · Get seen: Spotlight, earned (this week's fastest-growing verified
+          site) beside paid (labelled, owner-verified listings). Never part of the ranking. */}
       {listed.length > 0 && (
         <section className="border-t border-border/60">
           <div className="container py-10">
@@ -136,13 +155,8 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Board 2 — the open directory of freshly listed projects. Visually
-          separated and unranked so it never reads as a verified ranking. */}
-      <JustListed
-        listings={listed.slice(0, HOMEPAGE_LISTED_LIMIT)}
-        total={listed.length}
-        visits={outboundClicks}
-      />
+      {/* 4 · Join: today's new projects, and the way to list yours. */}
+      <NewToday listings={listed} visits={outboundClicks} />
 
       {/* Featured-on badges — scrolling marquee */}
       <BadgeMarquee />
@@ -222,22 +236,21 @@ function HeroStats({ stats, updated }: { stats: HeroStat[]; updated: string | nu
 }
 
 /**
- * The three-step "how ranking works" explainer, shown beside the hero. Reinforces
- * the thesis right where a first-time visitor lands: read-only data in, momentum
- * scoring, daily updates, and — the whole point — no votes and no pay-to-rank.
+ * The three-step "how RealRank works" card beside the hero: the same story the
+ * page tells below it. Discover projects, list yours free, prove your traffic.
  */
 const RANK_STEPS = [
   {
-    title: "Connect Search Console",
-    body: "Read-only. We only see click counts — never your queries or revenue.",
+    title: "Discover projects",
+    body: "Browse what people are opening this week, or what launched today, and visit the ones you like.",
   },
   {
-    title: "We score momentum",
-    body: "Your last 7 days of clicks vs. the prior 21. Small sites can outrank big ones.",
+    title: "List yours, free",
+    body: "A permanent listing in a minute. Every visit we send is tagged ?ref=realrank.lol in your analytics.",
   },
   {
-    title: "The board updates daily",
-    body: "No votes, no pay-to-rank. Real growth decides the order.",
+    title: "Prove your traffic",
+    body: "Connect Search Console (read-only) for a verified rank. Real clicks decide it: no votes, no pay-to-rank.",
   },
 ] as const;
 
@@ -247,7 +260,7 @@ function HowItWorksCard() {
     // carries its own "How does ranking work?" explainer.
     <div className="hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
       <div className="border-b border-border/70 px-5 py-3.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-        How ranking works
+        How RealRank works
       </div>
       <ol className="divide-y divide-border/60">
         {RANK_STEPS.map((step, i) => (

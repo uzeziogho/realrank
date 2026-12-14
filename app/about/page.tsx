@@ -129,10 +129,15 @@ momentum = (1 + growth) × log10(clicks_7d + 1) × 100`}
       </div>
 
       <div className="mt-16 flex flex-col items-center gap-3 text-center">
-        <p className="text-muted-foreground">Ready to see where you rank?</p>
-        <Button asChild size="lg">
-          <Link href="/dashboard">Add my site</Link>
-        </Button>
+        <p className="text-muted-foreground">Ready to see where you rank? Or just getting started?</p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button asChild size="lg">
+            <Link href="/login">Get a verified rank</Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/submit">List your project — free</Link>
+          </Button>
+        </div>
       </div>
 
       <FaqJsonLd items={FAQ_ITEMS} />

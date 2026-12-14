@@ -66,9 +66,9 @@ export default async function AlternativesToPage({ params }: { params: Params })
         Each one added our badge to earn its spot — a community directory, not a paid ranking.
       </p>
 
-      <ul className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul className="mt-8 grid gap-2.5 sm:gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
         {listings.map((l) => (
-          <ListingCard key={l.host} listing={l} />
+          <ListingCard key={l.host} listing={l} compact />
         ))}
       </ul>
 
