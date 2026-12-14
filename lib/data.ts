@@ -138,6 +138,31 @@ export async function getFoundingInfo(): Promise<FoundingInfo> {
   return computeFounding(sites);
 }
 
+export interface FoundingMember {
+  /** Founder number: 1 for the first site to join, up to siteConfig.foundingSpots. */
+  number: number;
+  /** The site's live row on the momentum board. */
+  row: RankedSite;
+}
+
+/**
+ * The founding members in join order (#1 first), each with its live board row.
+ * Members are the first siteConfig.foundingSpots active sites by join date,
+ * the same rule as the Founder badge. A member missing from the board read
+ * (rare: a failed refresh) is left out rather than shown with made-up numbers.
+ */
+export async function getFoundingMembers(): Promise<FoundingMember[]> {
+  const [{ sites }, board] = await Promise.all([getActiveSites(), getLeaderboardData("momentum").catch(() => null)]);
+  const byId = new Map((board?.organic ?? []).map((r) => [r.id, r]));
+  return [...sites]
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1))
+    .slice(0, siteConfig.foundingSpots)
+    .flatMap((s, i) => {
+      const row = byId.get(s.id);
+      return row ? [{ number: i + 1, row }] : [];
+    });
+}
+
 /**
  * Attach a compact recent daily-click series to each organic row for the inline
  * sparkline. One batched query for all visible rows (call it on a single page's

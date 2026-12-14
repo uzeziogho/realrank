@@ -109,7 +109,7 @@ export default function MomentumScorePage() {
                 href="/founding"
                 className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
               >
-                Claim a founding spot
+                See the founding sites
               </Link>
             </div>
             <p className="mt-3 text-sm text-muted-foreground">

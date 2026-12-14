@@ -4,20 +4,35 @@ import { Sparkles, ShieldCheck, TrendingUp, Award, Share2, ArrowRight } from "lu
 import { Button } from "@/components/ui/button";
 import { CopyLink } from "@/components/copy-link";
 import { ConnectNote } from "@/components/connect-note";
-import { getFoundingInfo } from "@/lib/data";
+import { getFoundingInfo, getFoundingMembers } from "@/lib/data";
+import { FoundingFifty, FoundingMembersGrid } from "@/components/founding-fifty";
 import { siteConfig } from "@/lib/config";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "Founding Sites — Claim a Founder Spot on RealRank",
-  description:
-    "The first 50 sites on RealRank become founding members: a permanent Founder badge, top billing while the board is small, and first-mover discovery. Connect Google Search Console to claim your spot — free.",
-  alternates: { canonical: "/founding" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const founding = await getFoundingInfo();
+  if (founding.spotsLeft === 0) {
+    return {
+      title: `The Founding ${founding.total} — RealRank's first verified sites`,
+      description: `The first ${founding.total} sites to prove their traffic on RealRank with Google Search Console, with their live verified rank, growth and clicks.`,
+      alternates: { canonical: "/founding" },
+    };
+  }
+  return {
+    title: "Founding Sites — Claim a Founder Spot on RealRank",
+    description:
+      "The first 50 sites on RealRank become founding members: a permanent Founder badge, top billing while the board is small, and first-mover discovery. Connect Google Search Console to claim your spot — free.",
+    alternates: { canonical: "/founding" },
+  };
+}
 
 export default async function FoundingPage() {
-  const founding = await getFoundingInfo();
+  const [founding, members] = await Promise.all([getFoundingInfo(), getFoundingMembers()]);
+  // Every spot taken: the page becomes the founders' showcase.
+  if (founding.spotsLeft === 0) {
+    return <FoundingFifty members={members} total={founding.total} shareUrl={`${siteConfig.url}/founding`} />;
+  }
   const pct = Math.round((founding.claimed / founding.total) * 100);
   const shareUrl = `${siteConfig.url}/founding`;
   const shareText = `${siteConfig.name} is opening its board — the first ${founding.total} sites become founding members with a permanent Founder badge. Ranked by verified organic momentum (Google Search Console), not estimates. ${founding.spotsLeft} spots left 👇`;
@@ -109,6 +124,15 @@ export default async function FoundingPage() {
             body="Your rank is real organic clicks from Google Search Console — read-only, free, no pay-to-win."
           />
         </div>
+
+        {members.length > 0 && (
+          <div className="mt-12">
+            <h2 className="mb-4 text-lg font-semibold tracking-tight">
+              Founding members so far <span className="font-normal text-muted-foreground">{members.length} of {founding.total}</span>
+            </h2>
+            <FoundingMembersGrid members={members} />
+          </div>
+        )}
 
         {/* How */}
         <div className="mt-12 rounded-2xl border border-border bg-card p-6 sm:p-8">
