@@ -7,7 +7,7 @@
  * work (upgrades, speed, caching) stays out: it isn't meant to move a goal.
  */
 
-export type ImpactGoal = "money" | "listings" | "visits" | "search" | "email";
+export type ImpactGoal = "money" | "listings" | "visits" | "search" | "email" | "discovery";
 
 export interface Ship {
   /** UTC day it went live (YYYY-MM-DD). */
@@ -40,6 +40,11 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-09", goal: "visits", title: "Trending sort, rotating rail, Recently updated, Random project" },
   { date: "2026-12-12", goal: "visits", title: "Projects block on blog posts; sticky Visit bar with Next project" },
   { date: "2026-12-14", goal: "visits", title: "Directory: Trending by default, New today strip, Newest by day, Load more, day archive" },
+
+  // ── Help visitors see more projects (pages opened, different projects) ─
+  { date: "2026-12-09", goal: "discovery", title: "Trending sort, rotating rail, Recently updated, Random project" },
+  { date: "2026-12-12", goal: "discovery", title: "Projects block on blog posts; Next project button" },
+  { date: "2026-12-14", goal: "discovery", title: "Directory: Trending by default, New today strip, Newest by day, day archive" },
 
   // ── Search and AI-answer traffic to realrank.lol ──────────────────────
   { date: "2026-11-10", goal: "search", title: "Fastest-growing hub; self-canonicals; thin-page guards" },

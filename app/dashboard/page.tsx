@@ -34,6 +34,8 @@ import { getNotifications, getSetupCheck } from "@/lib/admin-log";
 import { AdminBell, AdminPanel } from "@/components/dashboard/admin-panel";
 import { getGrowthSummary } from "@/lib/growth";
 import { WeeklyInsights } from "@/components/dashboard/weekly-insights";
+import { StorySummary } from "@/components/dashboard/story-summary";
+import { getStory } from "@/lib/impact";
 import type { DirectoryStatus } from "@/components/dashboard/site-manager";
 import { siteConfig } from "@/lib/config";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -141,6 +143,8 @@ export default async function DashboardPage({
   const [adminNotes, adminSetup, adminGrowth] = admin
     ? await Promise.all([getNotifications(10), getSetupCheck(), getGrowthSummary()])
     : [null, null, null];
+  // The owner's Overview opens with the last 7 days as one story (details in Analytics).
+  const story = isOwner(user.email) ? await getStory() : null;
 
   return (
     <DashFrame admin={admin} unread={adminNotes?.unread ?? 0}>
@@ -170,6 +174,12 @@ export default async function DashboardPage({
           setupProblems={adminSetup.filter((s) => !s.ok).length}
           growth={adminGrowth}
         />
+      )}
+
+      {story && (
+        <div className="mt-6">
+          <StorySummary story={story} compact />
+        </div>
       )}
 
       {!admin && <DashboardTabs owner={isOwner(user.email)} />}

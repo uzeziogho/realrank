@@ -16,6 +16,7 @@ const GOAL_COLOR: Record<string, DashColor> = {
   visits: "blue",
   search: "violet",
   email: "pink",
+  discovery: "cyan",
 };
 
 const VERDICT: Record<Verdict, { label: string; className: string }> = {
@@ -54,8 +55,9 @@ export function ImpactView({ impact }: { impact: Impact }) {
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Impact</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Did what we shipped move the number it was meant to? One number per goal, compared per visitor where traffic would
-          otherwise skew it. Each change is read over the 14 days before it went live vs the 14 days after.
+          Did what we shipped move the number it was meant to? The goals follow a visitor&apos;s path: they arrive, discover
+          projects, visit them, list their own, and pay. One number each, compared per visitor where traffic would
+          otherwise skew it, and each change read over the 14 days before it went live vs the 14 days after.
         </p>
       </header>
 
@@ -90,6 +92,7 @@ function Scorecard({ goals }: { goals: GoalImpact[] }) {
             <a href={`#goal-${g.goal}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-accent/50">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: dashVar[GOAL_COLOR[g.goal]] }} aria-hidden />
               <span className="min-w-0 flex-1">
+                {g.step && <span className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{g.step}</span>}
                 <span className="block text-sm font-semibold">{g.label}</span>
                 <span className="block text-xs text-muted-foreground">{g.metric}</span>
               </span>
@@ -121,6 +124,7 @@ function GoalSection({ goal }: { goal: GoalImpact }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={`goal-${goal.goal}-h`} className="inline-flex items-center gap-2 text-lg font-semibold">
           <span className="size-2.5 rounded-full" style={{ background: dashVar[color] }} aria-hidden />
+          {goal.step && <span className="font-mono text-xs font-normal uppercase tracking-wider text-muted-foreground">{goal.step}</span>}
           {goal.label}
         </h2>
         <p className="text-sm text-muted-foreground">{goal.question}</p>

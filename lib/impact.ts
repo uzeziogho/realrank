@@ -63,6 +63,8 @@ export interface Reading {
 
 export interface GoalImpact {
   goal: ImpactGoal;
+  /** Where the goal sits in the visitor's story ("1 · Arrive"…), set when goals are ordered. */
+  step?: string;
   label: string;
   /** The question this goal answers, in plain words. */
   question: string;
@@ -187,6 +189,33 @@ interface RawData {
   revenue: { cur: number; prev: number; paidCur: number; paidPrev: number };
   emailVisits: [string, number][];
   emailsSent: [string, number][];
+  /** Project (listing) pages viewed per day, last DISCOVERY_DAYS days. */
+  views: [string, number][];
+  /** Discovery and story numbers per window (see Win). */
+  windows: Record<WinKey, Win>;
+}
+
+/** Listing-view history read for Discovery: 8 weeks (28 days vs the 28 before). */
+const DISCOVERY_DAYS = 56;
+
+type WinKey = "c28" | "p28" | "c7" | "p7";
+
+/** One window's discovery and story numbers. */
+export interface Win {
+  visitors: number;
+  views: number;
+  /** Different projects with at least one page view. */
+  viewedProjects: number;
+  /** Views of projects older than 30 days on the day of the view / views of known projects. */
+  olderViews: [number, number];
+  visitsSent: number;
+  /** Different projects sent at least one visit. */
+  visitedProjects: number;
+  listings: number;
+  verifiedListings: number;
+  checkouts: number;
+  paid: number;
+  revenue: number;
 }
 
 const readRaw = unstable_cache(
@@ -197,7 +226,8 @@ const readRaw = unstable_cache(
     const firstDay = addDays(lastDay, -(SPAN - 1));
     const firstIso = `${firstDay}T00:00:00Z`;
 
-    const [traffic, events, listed, outbound, payments, emailVisits, emailLog, live] = await Promise.all([
+    const viewsFrom = addDays(lastDay, -(DISCOVERY_DAYS - 1));
+    const [traffic, events, listed, outbound, payments, emailVisits, emailLog, live, viewRows] = await Promise.all([
       fetchAll((a, b) =>
         supabase.from("site_traffic_daily").select("day, visitors").gte("day", firstDay).lte("day", lastDay).order("day").range(a, b),
       ),
@@ -241,6 +271,18 @@ const readRaw = unstable_cache(
       ),
       fetchAll((a, b) => supabase.from("email_log").select("id, sent_at").gte("sent_at", firstIso).order("id").range(a, b)),
       getListedSites(),
+      // Project-page views per project per day (the listing_view beacon, bots excluded).
+      fetchAll((a, b) =>
+        supabase
+          .from("site_events")
+          .select("day, label, hits")
+          .eq("event", "listing_view")
+          .gte("day", viewsFrom)
+          .lte("day", lastDay)
+          .order("day")
+          .order("label")
+          .range(a, b),
+      ),
     ]);
 
     const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
@@ -299,8 +341,55 @@ const readRaw = unstable_cache(
       if (d <= lastDay) add(sent, d, 1);
     }
 
+    // Discovery and the story: per window, how many project pages were opened,
+    // how many different projects they covered, and the rest of the funnel.
+    const ranges: Record<WinKey, [string, string]> = {
+      c28: [curFrom, lastDay],
+      p28: [prevFrom, addDays(lastDay, -28)],
+      c7: [addDays(lastDay, -6), lastDay],
+      p7: [addDays(lastDay, -13), addDays(lastDay, -7)],
+    };
+    const views = new Map<string, number>();
+    for (const r of viewRows) if (r.label) add(views, r.day, Number(r.hits));
+    const inRange = (d: string, [a, b]: [string, string]) => d >= a && d <= b;
+    const windows = {} as Record<WinKey, Win>;
+    for (const key of Object.keys(ranges) as WinKey[]) {
+      const rg = ranges[key];
+      const w: Win = { visitors: 0, views: 0, viewedProjects: 0, olderViews: [0, 0], visitsSent: 0, visitedProjects: 0, listings: 0, verifiedListings: 0, checkouts: 0, paid: 0, revenue: 0 };
+      for (const r of traffic) if (inRange(r.day, rg)) w.visitors += Number(r.visitors);
+      const viewed = new Set<string>();
+      for (const r of viewRows) {
+        if (!r.label || !inRange(r.day, rg)) continue;
+        const hits = Number(r.hits);
+        w.views += hits;
+        viewed.add(r.label);
+        const c = created.get(r.label);
+        if (c != null) {
+          w.olderViews[1] += hits;
+          if (Date.parse(`${r.day}T00:00:00Z`) - c > 30 * DAY_MS) w.olderViews[0] += hits;
+        }
+      }
+      w.viewedProjects = viewed.size;
+      const visited = new Set<string>();
+      for (const r of outbound) if (inRange(r.day, rg)) (w.visitsSent += Number(r.hits)), visited.add(r.host);
+      w.visitedProjects = visited.size;
+      for (const r of listed) {
+        const d = r.created_at.slice(0, 10);
+        if (inRange(d, rg)) (w.listings += 1), (w.verifiedListings += r.owner_verified ? 1 : 0);
+      }
+      for (const r of events) if (inRange(r.day, rg)) w.checkouts += Number(r.hits);
+      for (const p of payments) {
+        if (p.refunded_at || !PAID(p.payment_id) || !inRange(p.created_at.slice(0, 10), rg)) continue;
+        w.paid += 1;
+        w.revenue += p.plan === "boost" ? dollars(LAUNCH_BOOST.price) : dollars(SPOTLIGHT.price);
+      }
+      windows[key] = w;
+    }
+
     return {
       lastDay,
+      views: [...views],
+      windows,
       visitors: [...visitors],
       checkouts: [...checkouts],
       listings: [...listings],
@@ -313,7 +402,7 @@ const readRaw = unstable_cache(
       emailsSent: [...sent],
     };
   },
-  ["impact-v1"],
+  ["impact-v2"],
   { revalidate: 1800 },
 );
 
@@ -490,6 +579,31 @@ export async function getImpact(userId: string): Promise<Impact> {
       lastDay: raw.lastDay,
     });
 
+    // Discover: are visitors opening more project pages, and more different ones?
+    const viewDays = daysFrom(raw.lastDay).slice(-DISCOVERY_DAYS);
+    const w = raw.windows;
+    const olderShare = (b: [number, number]) => (b[1] ? b[0] / b[1] : 0);
+    goals.push({
+      goal: "discovery",
+      label: "See more projects",
+      question: "Are visitors opening more projects, and more different ones?",
+      metric: "project pages viewed per 100 visitors",
+      available: true,
+      ...analyse({ days: viewDays, num: new Map(raw.views), den: visitors, scale: 100 }, "discovery", raw.lastDay),
+      readings: [
+        { label: "Project pages viewed", cur: fmt(w.c28.views), prev: fmt(w.p28.views), direction: direction(w.c28.views, w.p28.views) },
+        { label: "Different projects viewed", cur: fmt(w.c28.viewedProjects), prev: fmt(w.p28.viewedProjects), direction: direction(w.c28.viewedProjects, w.p28.viewedProjects) },
+        { label: "Different projects sent a visit", cur: fmt(w.c28.visitedProjects), prev: fmt(w.p28.visitedProjects), direction: direction(w.c28.visitedProjects, w.p28.visitedProjects) },
+        {
+          label: "Views of projects older than 30 days",
+          cur: pct(olderShare(w.c28.olderViews)),
+          prev: pct(olderShare(w.p28.olderViews)),
+          direction: direction(olderShare(w.c28.olderViews), olderShare(w.p28.olderViews)),
+        },
+      ],
+      lastDay: raw.lastDay,
+    });
+
     // Email: visits back per 100 emails sent.
     const ev = new Map(raw.emailVisits);
     const sent = new Map(raw.emailsSent);
@@ -547,5 +661,37 @@ export async function getImpact(userId: string): Promise<Impact> {
     goals.splice(Math.min(3, goals.length), 0, unavailable("search", searchLabel[0], searchLabel[1], searchLabel[2], note, lastDay));
   }
 
-  return { available: Boolean(raw), goals, searchProperty: search?.property ?? null };
+  // Tell it as the visitor's story: arrive → discover → visit → list → pay, then come back.
+  const ordered = STORY.flatMap(({ goal, step }) => goals.filter((g) => g.goal === goal).map((g) => ({ ...g, step })));
+  return { available: Boolean(raw), goals: ordered, searchProperty: search?.property ?? null };
+}
+
+/** The order the dashboard tells things in, and each goal's place in it. */
+export const STORY: { goal: ImpactGoal; step: string; chapter: string }[] = [
+  { goal: "search", step: "1 · Arrive", chapter: "arrive" },
+  { goal: "discovery", step: "2 · Discover", chapter: "discover" },
+  { goal: "visits", step: "3 · Visit", chapter: "visit" },
+  { goal: "listings", step: "4 · List", chapter: "list" },
+  { goal: "money", step: "5 · Pay", chapter: "pay" },
+  { goal: "email", step: "Come back", chapter: "return" },
+];
+
+/** Last 7 complete days vs the 7 before, for the story at the top of Analytics. */
+export interface Story {
+  available: boolean;
+  lastDay: string;
+  cur: Win;
+  prev: Win;
+}
+
+export async function getStory(): Promise<Story | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const raw = await readRaw();
+    return { available: true, lastDay: raw.lastDay, cur: raw.windows.c7, prev: raw.windows.p7 };
+  } catch (err) {
+    console.error("[impact] story read failed:", err);
+    return null;
+  }
+
 }

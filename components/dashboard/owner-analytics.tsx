@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Activity, Layers, Sparkles, Filter, CalendarRange, Bot, Compass } from "lucide-react";
+import { Activity, Layers, Sparkles, Filter, CalendarRange, Bot, Users, Eye, History, MousePointerClick, PlusCircle, DollarSign, Wrench, ChevronDown, ArrowRight } from "lucide-react";
 import { StatTile } from "@/components/dash/stat-tile";
 import { GrowthSection } from "@/components/dash/growth-section";
 import { getGrowth } from "@/lib/growth";
 import { EventsAreaChart } from "@/components/dash/events-area-chart";
 import { TrafficBreakdown } from "@/components/traffic-breakdown";
-import { ActionBoard } from "@/components/dashboard/action-board";
+import { Actions, MoneyFunnelView, OutboundView, SourcesView, VisitorsRevenue, delta, pct } from "@/components/dashboard/action-board";
+import { StorySummary } from "@/components/dashboard/story-summary";
+import { getStory } from "@/lib/impact";
 import { getActionBoard } from "@/lib/action-board";
 import {
   getEventStats,
@@ -90,12 +92,13 @@ function kpiDelta(cur: number, prev: number): { label: string; direction: "up" |
 }
 
 /**
- * The owner's analytics, on /dashboard/analytics (owner only):
- * signups growth first, then feature usage, bots, the connect funnel and
- * where traffic comes from. `period` drives the comparison report.
+ * The owner's analytics, told as one story, in the order a visitor moves:
+ * they arrive, discover projects, visit them, list their own, and pay. The
+ * last 7 days in a paragraph first, then what to do next, then one chapter
+ * per step, and the technical detail folded away at the end.
  */
 export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
-  const [stats, funnel, report, bots, stats60, breakdown, growth, board] = await Promise.all([
+  const [stats, funnel, report, bots, stats60, breakdown, growth, board, story] = await Promise.all([
     getEventStats(30),
     getConnectFunnel(30),
     getFeatureUsageReport(period),
@@ -104,6 +107,7 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
     getTrafficBreakdown(30),
     getGrowth(),
     getActionBoard(),
+    getStory(),
   ]);
   const topFeature = stats.events[0] ? labelFor(stats.events[0].event) : "—";
 
@@ -113,145 +117,348 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
     .slice(-30)
     .reduce((s, d) => s + d.hits, 0);
   const eventsDelta = kpiDelta(stats.total, eventsPrev);
+  const c7 = story?.cur;
+  const p7 = story?.prev;
+  const kpi = (cur: number, prev: number) => kpiDelta(cur, prev);
 
   return (
     <section id="analytics">
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
         <p className="mt-1 text-muted-foreground">
-          What to do next, then the detail behind it. Aggregate, privacy-safe counts; no cookies, no PII. Only you can
-          see this.
+          How visitors move through RealRank: they arrive, discover projects, visit them, list their own, and pay.
+          Aggregate, privacy-safe counts; only you can see this.
         </p>
       </div>
 
-      {/* Decisions first: ranked actions, the four numbers that matter, the money
-          funnel and sources this week vs last. The detailed reports follow. */}
-      <div className="mb-12">
-        <ActionBoard board={board} />
-      </div>
+      <ChapterNav />
 
-      {/* Signups: listings, verified sites, accounts. */}
-      <div className="mb-10">
-        <GrowthSection growth={growth} />
-      </div>
+      <div className="mt-6 flex flex-col gap-10">
+        <StorySummary story={story} />
 
-      {/* Period comparison — the same events read against the window before */}
-      <section className="mt-10">
-        <div className="mb-1 flex items-center gap-2">
-          <CalendarRange className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">Feature usage report</h2>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Every feature event in the current window against the one before it.
-        </p>
-      {/* Feature usage at a glance */}
-      <section className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatTile
-          color="green"
-          label="Events (30d)"
-          value={formatCompact(stats.total)}
-          sub="vs prior 30 days"
-          delta={eventsDelta}
-          icon={<Activity className="size-4" />}
-          spark={stats.daily.map((d) => d.hits)}
-        />
-        <StatTile
-          color="blue"
-          label="Distinct features"
-          value={String(stats.distinct)}
-          sub="with at least one use"
-          icon={<Layers className="size-4" />}
-        />
-        <StatTile
-          color="violet"
-          label="Top feature"
-          value={topFeature}
-          sub={stats.events[0] ? `${formatCompact(stats.events[0].hits)} uses` : "no data yet"}
-          icon={<Sparkles className="size-4" />}
-        />
-      </section>
-        <PeriodTabs active={report.period} />
-        <div className="mt-4 rounded-xl border border-border bg-card p-6">
-          <UsageReport report={report} />
-        </div>
-      </section>
+        {board.available && <Actions actions={board.actions} />}
 
-      {/* Filtered bot traffic — what the beacon classified as automated */}
-      <section className="mt-10">
-        <div className="mb-1 flex items-center gap-2">
-          <Bot className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">Filtered bot traffic</h2>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Automated hits the beacon classified and kept out of the public
-          figures, last {bots.days} days.
-        </p>
-        <div className="rounded-xl border border-border bg-card p-6">
-          <BotTrafficView bots={bots} />
-        </div>
-      </section>
+        {/* 1 · Arrive */}
+        <Chapter id="arrive" n="1" title="Arrive" lede="Who comes to RealRank, and from where.">
+          {board.available && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <StatTile
+                color="green"
+                label="Visitors (30d)"
+                value={formatCompact(board.visitors.cur)}
+                sub="people, bots excluded"
+                spark={board.daily.map((d) => d.visitors)}
+                delta={delta(board.visitors)}
+                icon={<Users className="size-4" />}
+              />
+              {c7 && p7 && (
+                <StatTile
+                  color="blue"
+                  label="Visitors (7d)"
+                  value={formatCompact(c7.visitors)}
+                  sub="vs the 7 days before"
+                  delta={kpi(c7.visitors, p7.visitors)}
+                  icon={<Users className="size-4" />}
+                />
+              )}
+            </div>
+          )}
+          {board.available && <SourcesView board={board} />}
+          <div>
+            <h3 className="mb-1 text-lg font-semibold">Referrers, landing pages, countries and devices</h3>
+            <p className="mb-4 text-sm text-muted-foreground">First-party, cookieless, aggregate. Last 30 days.</p>
+            <TrafficBreakdown data={breakdown} />
+          </div>
+        </Chapter>
 
-      {/* Connect funnel — visits to sites on the board */}
-      <section className="mt-10">
-        <div className="mb-1 flex items-center gap-2">
-          <Filter className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">Connect funnel</h2>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Visits to sites on the board, last {funnel.days} days. &quot;Sites on the
-          board&quot; is the cumulative total, so treat the last step as a running tally.
-        </p>
-        <div className="rounded-xl border border-border bg-card p-6">
-          <ConnectFunnelView funnel={funnel} />
-        </div>
-      </section>
+        {/* 2 · Discover */}
+        <Chapter
+          id="discover"
+          n="2"
+          title="Discover"
+          lede="Do visitors find projects worth opening, and more than the same few?"
+          more={{ href: "/dashboard/impact#goal-discovery", label: "Trend and what moved it" }}
+        >
+          {c7 && p7 ? (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              <StatTile
+                color="cyan"
+                label="Project pages viewed (7d)"
+                value={formatCompact(c7.views)}
+                sub={c7.visitors > 0 ? `${(c7.views / c7.visitors).toFixed(2)} per visitor` : "per visitor: —"}
+                delta={kpi(c7.views, p7.views)}
+                icon={<Eye className="size-4" />}
+              />
+              <StatTile
+                color="violet"
+                label="Different projects viewed (7d)"
+                value={formatCompact(c7.viewedProjects)}
+                sub="with at least one page view"
+                delta={kpi(c7.viewedProjects, p7.viewedProjects)}
+                icon={<Layers className="size-4" />}
+              />
+              <StatTile
+                color="amber"
+                label="Views of older projects (7d)"
+                value={c7.olderViews[1] > 0 ? pct(c7.olderViews[0] / c7.olderViews[1]) : "—"}
+                sub="listed more than 30 days before"
+                icon={<History className="size-4" />}
+              />
+            </div>
+          ) : (
+            <Empty>Discovery numbers appear once the database can be read.</Empty>
+          )}
+        </Chapter>
 
-      {/* Where traffic comes from — owner-only acquisition detail (referrers,
-          landing pages, countries, devices, and the split-Direct rows). Moved
-          off the public /stats page, which keeps only the citable Index and the
-          visitor trend. */}
-      <section className="mt-10">
-        <div className="mb-1 flex items-center gap-2">
-          <Compass className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold">Where traffic comes from</h2>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Top referrers, landing pages, countries and devices — first-party,
-          cookieless, aggregate. Last 30 days.
-        </p>
-        <TrafficBreakdown data={breakdown} />
-      </section>
+        {/* 3 · Visit */}
+        <Chapter
+          id="visit"
+          n="3"
+          title="Visit"
+          lede="Do they click through to the projects? This is what makes a listing, or a Spotlight, worth having."
+          more={{ href: "/dashboard/impact#goal-visits", label: "Trend and what moved it" }}
+        >
+          {board.available && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <StatTile
+                color="violet"
+                label="Visits sent (30d)"
+                value={formatCompact(board.visitsSent.cur)}
+                sub="to listed sites: what buyers judge"
+                delta={delta(board.visitsSent)}
+                icon={<MousePointerClick className="size-4" />}
+              />
+              {c7 && p7 && (
+                <StatTile
+                  color="cyan"
+                  label="Projects visited (7d)"
+                  value={formatCompact(c7.visitedProjects)}
+                  sub="sent at least one visit"
+                  delta={kpi(c7.visitedProjects, p7.visitedProjects)}
+                  icon={<Layers className="size-4" />}
+                />
+              )}
+            </div>
+          )}
+          {board.available && <OutboundView board={board} />}
+        </Chapter>
 
-      {stats.total === 0 ? (
-        <div className="mt-10 rounded-xl border border-border bg-card p-6">
-          <h2 className="text-lg font-semibold">No events yet</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Feature-usage events start counting as visitors use the calculators,
-            rank checker, report card and badge. They&apos;ll chart here once the
-            first ones land.
+        {/* 4 · List */}
+        <Chapter
+          id="list"
+          n="4"
+          title="List"
+          lede="Do visitors become makers: listing a project, or connecting Search Console for a verified rank?"
+          more={{ href: "/dashboard/impact#goal-listings", label: "Trend and what moved it" }}
+        >
+          {board.available && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <StatTile
+                color="blue"
+                label="New listings (30d)"
+                value={formatCompact(board.listings.cur)}
+                sub={`${pct(board.listingRate)} of visitors list a project`}
+                delta={delta(board.listings)}
+                icon={<PlusCircle className="size-4" />}
+              />
+            </div>
+          )}
+          <GrowthSection growth={growth} />
+          <div>
+            <div className="mb-1 flex items-center gap-2">
+              <Filter className="size-5 text-muted-foreground" />
+              <h3 className="text-lg font-semibold">Connect funnel</h3>
+            </div>
+            <p className="mb-4 text-sm text-muted-foreground">
+              From visiting a site on the board to connecting Search Console, last {funnel.days} days. &quot;Sites on the
+              board&quot; is the running total.
+            </p>
+            <div className="rounded-xl border border-border bg-card p-6">
+              <ConnectFunnelView funnel={funnel} />
+            </div>
+          </div>
+        </Chapter>
+
+        {/* 5 · Pay */}
+        <Chapter
+          id="pay"
+          n="5"
+          title="Pay"
+          lede="Do makers pay for visibility? From seeing the offer to a paid Spotlight or Launch boost."
+          more={{ href: "/dashboard/impact#goal-money", label: "Trend and what moved it" }}
+        >
+          {board.available && (
+            <>
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <StatTile
+                  color="amber"
+                  label="Revenue (30d)"
+                  value={`$${board.revenue.cur.toLocaleString("en-US")}`}
+                  sub={`$${board.revenuePerVisitor.toFixed(2)} per visitor${board.activeSponsors > 0 ? ` · + $${board.sponsorMrr}/mo sponsors` : ""}`}
+                  delta={delta(board.revenue)}
+                  icon={<DollarSign className="size-4" />}
+                />
+              </div>
+              <MoneyFunnelView board={board} />
+              <VisitorsRevenue board={board} />
+            </>
+          )}
+        </Chapter>
+
+        {/* Come back */}
+        <Chapter
+          id="return"
+          n="↻"
+          title="Come back"
+          lede="Emails bring owners and makers back. Their numbers and controls live on their own pages."
+        >
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <Link href="/dashboard/impact#goal-email" className="text-primary hover:underline">
+              Visits back per 100 emails →
+            </Link>
+            <Link href="/admin/emails" className="text-primary hover:underline">
+              Email controls →
+            </Link>
           </p>
-        </div>
-      ) : (
-        <>
-          {/* Daily trend */}
-          <section className="mt-10">
-            <h2 className="mb-4 text-lg font-semibold">Daily events</h2>
-            <div className="rounded-xl border border-border bg-card p-6">
-              <EventsAreaChart days={stats.daily} />
-            </div>
-          </section>
+        </Chapter>
 
-          {/* Feature usage bar list */}
-          <section className="mt-10">
-            <h2 className="mb-4 text-lg font-semibold">Feature usage</h2>
-            <div className="rounded-xl border border-border bg-card p-6">
-              <FeatureBars events={stats.events} />
-            </div>
-          </section>
-        </>
-      )}
+        {/* Under the hood: detail for checking the numbers, not for deciding. */}
+        <details className="group rounded-2xl border border-border bg-card/40 p-5">
+          <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+            <Wrench className="size-4 text-muted-foreground" />
+            <span className="font-semibold">Under the hood</span>
+            <span className="text-sm text-muted-foreground">feature usage, period report, bot traffic, daily events</span>
+            <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-6 flex flex-col gap-10">
+            <section>
+              <div className="mb-1 flex items-center gap-2">
+                <CalendarRange className="size-5 text-muted-foreground" />
+                <h2 className="text-lg font-semibold">Feature usage report</h2>
+              </div>
+              <p className="mb-4 text-sm text-muted-foreground">Every feature event in the current window against the one before it.</p>
+              <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
+                <StatTile
+                  color="green"
+                  label="Events (30d)"
+                  value={formatCompact(stats.total)}
+                  sub="vs prior 30 days"
+                  delta={eventsDelta}
+                  icon={<Activity className="size-4" />}
+                  spark={stats.daily.map((d) => d.hits)}
+                />
+                <StatTile color="blue" label="Distinct features" value={String(stats.distinct)} sub="with at least one use" icon={<Layers className="size-4" />} />
+                <StatTile
+                  color="violet"
+                  label="Top feature"
+                  value={topFeature}
+                  sub={stats.events[0] ? `${formatCompact(stats.events[0].hits)} uses` : "no data yet"}
+                  icon={<Sparkles className="size-4" />}
+                />
+              </div>
+              <PeriodTabs active={report.period} />
+              <div className="mt-4 rounded-xl border border-border bg-card p-6">
+                <UsageReport report={report} />
+              </div>
+            </section>
+
+            {stats.total > 0 && (
+              <>
+                <section>
+                  <h2 className="mb-4 text-lg font-semibold">Daily events</h2>
+                  <div className="rounded-xl border border-border bg-card p-6">
+                    <EventsAreaChart days={stats.daily} />
+                  </div>
+                </section>
+                <section>
+                  <h2 className="mb-4 text-lg font-semibold">Feature usage</h2>
+                  <div className="rounded-xl border border-border bg-card p-6">
+                    <FeatureBars events={stats.events} />
+                  </div>
+                </section>
+              </>
+            )}
+
+            <section>
+              <div className="mb-1 flex items-center gap-2">
+                <Bot className="size-5 text-muted-foreground" />
+                <h2 className="text-lg font-semibold">Filtered bot traffic</h2>
+              </div>
+              <p className="mb-4 text-sm text-muted-foreground">
+                Automated hits the beacon classified and kept out of the public figures, last {bots.days} days.
+              </p>
+              <div className="rounded-xl border border-border bg-card p-6">
+                <BotTrafficView bots={bots} />
+              </div>
+            </section>
+          </div>
+        </details>
+      </div>
     </section>
   );
+}
+
+const CHAPTERS = [
+  { id: "arrive", n: "1", label: "Arrive" },
+  { id: "discover", n: "2", label: "Discover" },
+  { id: "visit", n: "3", label: "Visit" },
+  { id: "list", n: "4", label: "List" },
+  { id: "pay", n: "5", label: "Pay" },
+];
+
+/** The story's steps as a row of jump links. */
+function ChapterNav() {
+  return (
+    <nav aria-label="Chapters" className="-mx-1 flex flex-wrap items-center gap-1.5 px-1 text-sm">
+      {CHAPTERS.map((c, i) => (
+        <span key={c.id} className="inline-flex items-center gap-1.5">
+          <a href={`#${c.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 hover:border-primary/50">
+            <span className="font-mono text-xs text-primary">{c.n}</span> {c.label}
+          </a>
+          {i < CHAPTERS.length - 1 && <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden />}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function Chapter({
+  id,
+  n,
+  title,
+  lede,
+  more,
+  children,
+}: {
+  id: string;
+  n: string;
+  title: string;
+  lede: string;
+  more?: { href: string; label: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-border/60 pt-8">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 id={`${id}-h`} className="flex items-baseline gap-2 text-2xl font-bold tracking-tight">
+            <span className="font-mono text-base text-primary">{n}</span> {title}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">{lede}</p>
+        </div>
+        {more && (
+          <Link href={more.href} className="text-sm text-primary hover:underline">
+            {more.label} →
+          </Link>
+        )}
+      </div>
+      <div className="flex flex-col gap-8">{children}</div>
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 /** Horizontal bar list — the datafast/umami "most-used" view, colored by rank. */

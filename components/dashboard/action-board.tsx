@@ -1,85 +1,33 @@
 import Link from "next/link";
-import { ArrowRight, Users, PlusCircle, DollarSign, MousePointerClick, AlertTriangle, TrendingUp, Eye, Wrench, Compass } from "lucide-react";
-import { StatTile } from "@/components/dash/stat-tile";
+import { ArrowRight, DollarSign, MousePointerClick, AlertTriangle, TrendingUp, Eye, Wrench, Compass } from "lucide-react";
 import { VisitorsRevenueChart } from "@/components/dash/visitors-revenue-chart";
 import type { Action, ActionBoard as Board, Kpi } from "@/lib/action-board";
 import { cn, formatCompact } from "@/lib/utils";
 
 /**
- * The top of the owner's Analytics: what to do next (ranked actions worked out
- * from the numbers), the four numbers that drive decisions, the money funnel
- * from the Spotlight lane to a paid booking, and sources this week vs last.
- * The detailed reports sit below it.
+ * Pieces of the owner's Analytics, each a step of the visitor's story
+ * (components/dashboard/owner-analytics.tsx puts them in order): what to do
+ * next, visitors and revenue, sources, where visits to projects start, and
+ * the money funnel. Data from lib/action-board.ts.
  */
-export function ActionBoard({ board }: { board: Board }) {
-  if (!board.available) {
-    return (
-      <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        The action board needs the database; it&apos;ll appear once the numbers can be read.
-      </p>
-    );
-  }
+
+/** Visitors (area) and revenue (bars) per day, last 30 days. */
+export function VisitorsRevenue({ board }: { board: Board }) {
   return (
-    <div className="flex flex-col gap-10">
-      <Actions actions={board.actions} />
-
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile
-          color="green"
-          label="Visitors (30d)"
-          value={formatCompact(board.visitors.cur)}
-          sub="people, bots excluded"
-          spark={board.daily.map((d) => d.visitors)}
-          delta={delta(board.visitors)}
-          icon={<Users className="size-4" />}
-        />
-        <StatTile
-          color="blue"
-          label="New listings (30d)"
-          value={formatCompact(board.listings.cur)}
-          sub={`${pct(board.listingRate)} of visitors list a project`}
-          delta={delta(board.listings)}
-          icon={<PlusCircle className="size-4" />}
-        />
-        <StatTile
-          color="amber"
-          label="Revenue (30d)"
-          value={`$${board.revenue.cur.toLocaleString("en-US")}`}
-          sub={`$${board.revenuePerVisitor.toFixed(2)} per visitor${
-            board.activeSponsors > 0 ? ` · + $${board.sponsorMrr}/mo sponsors` : ""
-          }`}
-          delta={delta(board.revenue)}
-          icon={<DollarSign className="size-4" />}
-        />
-        <StatTile
-          color="violet"
-          label="Visits sent (30d)"
-          value={formatCompact(board.visitsSent.cur)}
-          sub="to listed sites: what buyers judge"
-          delta={delta(board.visitsSent)}
-          icon={<MousePointerClick className="size-4" />}
-        />
-      </section>
-
-      <section>
-        <div className="mb-1 flex items-center gap-2">
-          <TrendingUp className="size-5 text-muted-foreground" />
-          <h3 className="text-lg font-semibold">Visitors and revenue · last 30 days</h3>
-        </div>
-        <p className="mb-4 text-sm text-muted-foreground">Revenue is paid Spotlights and Launch boosts, by the day they were paid.</p>
-        <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-          <VisitorsRevenueChart days={board.daily} />
-        </div>
-      </section>
-
-      <MoneyFunnelView board={board} />
-      <OutboundView board={board} />
-      <SourcesView board={board} />
-    </div>
+    <section>
+      <div className="mb-1 flex items-center gap-2">
+        <TrendingUp className="size-5 text-muted-foreground" />
+        <h3 className="text-lg font-semibold">Visitors and revenue · last 30 days</h3>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">Revenue is paid Spotlights and Launch boosts, by the day they were paid.</p>
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+        <VisitorsRevenueChart days={board.daily} />
+      </div>
+    </section>
   );
 }
 
-function delta(k: Kpi): { label: string; direction: "up" | "down" | "flat" } | undefined {
+export function delta(k: Kpi): { label: string; direction: "up" | "down" | "flat" } | undefined {
   if (k.prev <= 0) return undefined;
   const r = (k.cur - k.prev) / k.prev;
   return { label: `${r > 0 ? "+" : ""}${Math.round(r * 100)}%`, direction: r > 0.005 ? "up" : r < -0.005 ? "down" : "flat" };
@@ -92,7 +40,7 @@ const KIND: Record<Action["kind"], { label: string; icon: React.ReactNode; cls: 
   watch: { label: "Watch", icon: <AlertTriangle className="size-3.5" />, cls: "bg-muted text-muted-foreground" },
 };
 
-function Actions({ actions }: { actions: Action[] }) {
+export function Actions({ actions }: { actions: Action[] }) {
   return (
     <section>
       <h3 className="text-lg font-semibold">What to do next</h3>
@@ -137,7 +85,7 @@ function Actions({ actions }: { actions: Action[] }) {
   );
 }
 
-function MoneyFunnelView({ board }: { board: Board }) {
+export function MoneyFunnelView({ board }: { board: Board }) {
   const f = board.funnel;
   const steps = [
     { label: "Spotlight lane seen", value: f.laneViews, hint: "times it was on screen" },
@@ -214,7 +162,7 @@ const SURFACE_LABEL: Record<string, string> = {
 };
 
 /** Which pages send visitors on to listed sites, so changes to them can be measured. */
-function OutboundView({ board }: { board: Board }) {
+export function OutboundView({ board }: { board: Board }) {
   const rows = board.outboundBySurface;
   const total = rows.reduce((n, r) => n + r.clicks, 0);
   const max = Math.max(1, ...rows.map((r) => r.clicks));
@@ -250,9 +198,9 @@ function OutboundView({ board }: { board: Board }) {
   );
 }
 
-const pct = (r: number) => `${(r * 100).toFixed(r > 0 && r < 0.1 ? 1 : 0)}%`;
+export const pct = (r: number) => `${(r * 100).toFixed(r > 0 && r < 0.1 ? 1 : 0)}%`;
 
-function SourcesView({ board }: { board: Board }) {
+export function SourcesView({ board }: { board: Board }) {
   const rows = board.sourceRows;
   return (
     <section id="sources" className="scroll-mt-24">
