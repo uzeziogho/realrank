@@ -51,7 +51,7 @@ function toListing(row: ListedSite): Listing {
     siteUrl: row.site_url,
     displayName: row.display_name,
     tagline: row.tagline,
-    description: row.description,
+    description: row.description ?? null,
     category: row.category,
     alternativeTo: row.alternative_to,
     // Fields added by a later migration — tolerate their absence (?? ) so the
@@ -450,7 +450,11 @@ export async function createListing(
       throw error;
     }
 
-    revalidateTag(LISTED_TAG);
+    // No revalidateTag here. With ~200 new listings a day, busting the cache
+    // on each one made the next visitor re-read the whole directory from
+    // Supabase every few minutes (the main source of database egress). The
+    // new listing's own page reads its row directly, so it works at once; the
+    // directory, homepage and roundups pick it up on their next refresh.
     return { ok: true, host, ownerVerified: false };
   } catch (err) {
     console.error("[listed] create failed:", err);
@@ -460,12 +464,14 @@ export async function createListing(
 
 
 /**
- * Listing columns the directory, roundups and sitemap use. The long `details`
- * text is left out (only the listing's own page shows it, and that page reads
- * its row directly), which keeps each cached page small.
+ * Listing columns the directory, roundups and sitemap use. The long
+ * `description` and `details` texts are left out: only the listing's own page
+ * (and its edit page) shows them, and those read the row directly. Cards show
+ * the tagline. This keeps every full read of the directory small, which is
+ * what Supabase bills as egress.
  */
 const LIST_COLUMNS =
-  "id, host, site_url, display_name, tagline, description, category, alternative_to, pricing, platforms, owner_verified, created_at, spotlight_started_at, spotlight_until";
+  "id, host, site_url, display_name, tagline, category, alternative_to, pricing, platforms, owner_verified, created_at, spotlight_started_at, spotlight_until";
 
 /** Rows per cached page: well under both Supabase's row cap and Vercel's 2 MB cache limit. */
 const LIST_PAGE = 500;
@@ -488,8 +494,10 @@ const readListedPage = unstable_cache(
     if (error) throw error;
     return (data ?? []).map((row) => toListing(row as unknown as ListedSite));
   },
-  ["listed-sites-page-v2"],
-  { revalidate: 300, tags: [LISTED_TAG] },
+  // v3: new column set. Refreshed every 30 minutes (each refresh re-reads the
+  // whole directory, so this is the main lever on database egress).
+  ["listed-sites-page-v3"],
+  { revalidate: 1800, tags: [LISTED_TAG] },
 );
 
 /**

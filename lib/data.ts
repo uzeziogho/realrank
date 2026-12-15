@@ -545,7 +545,7 @@ export async function getConnectFunnel(days = 30): Promise<ConnectFunnel> {
  */
 /**
  * Per-host totals, paged past Supabase's 1,000-row cap (one row per host per
- * day adds up fast) and cached for 10 minutes so the directory doesn't re-read
+ * day adds up fast) and cached for 30 minutes so the directory doesn't re-read
  * every row on each visit. Returned as pairs: Maps don't survive the cache.
  */
 const readOutboundTotals = unstable_cache(
@@ -563,7 +563,8 @@ const readOutboundTotals = unstable_cache(
     return [...totals];
   },
   ["outbound-totals-v1"],
-  { revalidate: 600 },
+  // 30 minutes: each refresh reads every matching row (egress), and visit counts don't need to be fresher.
+  { revalidate: 1800 },
 );
 
 export async function getOutboundClicks(days?: number): Promise<Map<string, number>> {
@@ -580,7 +581,7 @@ export async function getOutboundClicks(days?: number): Promise<Map<string, numb
 /**
  * Listing-page views per host over the last `days` (the listing_view event,
  * bots excluded). With visits sent, the signal behind the directory's
- * "Trending" sort. Cached for 10 minutes; pairs because Maps don't survive the cache.
+ * "Trending" sort. Cached for 30 minutes; pairs because Maps don't survive the cache.
  */
 const readListingViews = unstable_cache(
   async (days: number): Promise<[string, number][]> => {
@@ -601,7 +602,8 @@ const readListingViews = unstable_cache(
     return [...totals];
   },
   ["listing-views-v1"],
-  { revalidate: 600 },
+  // 30 minutes: each refresh reads every matching row (egress), and visit counts don't need to be fresher.
+  { revalidate: 1800 },
 );
 
 export async function getListingViews(days = 7): Promise<Map<string, number>> {
