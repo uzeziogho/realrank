@@ -9,6 +9,8 @@ import { Actions, MoneyFunnelView, OutboundView, SourcesView, VisitorsRevenue, d
 import { StorySummary } from "@/components/dashboard/story-summary";
 import { getStory, type Story } from "@/lib/impact";
 import { heardFromName } from "@/lib/heard-from";
+import { buildTrendingPost, weekLabel, xLength } from "@/lib/weekly-trending";
+import { TrendingPostBox } from "@/components/dashboard/trending-post-box";
 import { getActionBoard } from "@/lib/action-board";
 import {
   getEventStats,
@@ -52,6 +54,8 @@ const EVENT_LABELS: Record<string, string> = {
   permalink_copy: "Listing link copied",
   share_click: "Listing shared",
   listing_heard_from: "How did you hear (list form)",
+  trending_post_copy: "Monday trending post copied",
+  trending_post_share: "Monday trending post: Post to X clicked",
   claim_start: "Claim started",
   claim_code_copy: "Claim code copied",
   claim_verified: "Claim verified",
@@ -100,7 +104,7 @@ function kpiDelta(cur: number, prev: number): { label: string; direction: "up" |
  * per step, and the technical detail folded away at the end.
  */
 export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
-  const [stats, funnel, report, bots, stats60, breakdown, growth, board, story] = await Promise.all([
+  const [stats, funnel, report, bots, stats60, breakdown, growth, board, story, trendingPost] = await Promise.all([
     getEventStats(30),
     getConnectFunnel(30),
     getFeatureUsageReport(period),
@@ -110,6 +114,7 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
     getGrowth(),
     getActionBoard(),
     getStory(),
+    buildTrendingPost(),
   ]);
   const topFeature = stats.events[0] ? labelFor(stats.events[0].event) : "—";
 
@@ -181,6 +186,15 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
           lede="Do visitors find projects worth opening, and more than the same few?"
           more={{ href: "/dashboard/impact#goal-discovery", label: "Trend and what moved it" }}
         >
+          <TrendingPostBox
+            short={trendingPost.short}
+            long={trendingPost.long}
+            xIntent={trendingPost.xIntent}
+            length={xLength(trendingPost.short)}
+            week={weekLabel(trendingPost.week.from, trendingPost.week.to)}
+            url={trendingPost.url}
+            empty={trendingPost.empty}
+          />
           {c7 && p7 ? (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               <StatTile

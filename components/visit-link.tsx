@@ -18,7 +18,8 @@ export type OutboundSurface =
   | "underdogs"
   | "launches"
   | "alternatives"
-  | "stats_report";
+  | "stats_report"
+  | "trending_week";
 
 /**
  * Outbound link to a listed site, recorded first-party on click.

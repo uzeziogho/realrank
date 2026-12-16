@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
  */
 const DIRECTORY = [
   { href: "/listed", label: "All projects", exact: true },
+  { href: "/listed/trending", label: "Top 10 last week" },
   { href: "/listed/new", label: "New by day" },
   { href: "/alternatives-to", label: "Alternatives" },
 ] as const;

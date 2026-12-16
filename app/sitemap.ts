@@ -246,6 +246,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.6,
     },
+    {
+      url: `${base}/listed/trending`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    },
     ...countByDay(listed)
       .filter((d) => d.count >= 3)
       .map((d) => ({

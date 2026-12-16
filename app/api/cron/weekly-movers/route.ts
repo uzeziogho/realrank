@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildMoversDigest } from "@/lib/digest";
 import { sendDigestEmails } from "@/lib/digest-email";
+import { buildTrendingPost } from "@/lib/weekly-trending";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,6 +55,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // The directory's Monday post: last week's trending projects. Its own
+  // webhook (TRENDING_POST_WEBHOOK_URL), so it can go to X while the movers
+  // digest goes elsewhere. Optional; with none set the owner posts it from
+  // Analytics. Skipped when nothing was visited last week.
+  const trending = await postTrending();
+
   // Mail after the webhook: a send takes a request per recipient, and the
   // webhook post shouldn't wait behind it. Never throws (see sendDigestEmails).
   const email = await sendDigestEmails(digest);
@@ -66,6 +73,31 @@ export async function GET(req: NextRequest) {
     skippedQuietWeek: digest.empty,
     weekOf: digest.weekOf,
     text: digest.text,
+    trending,
     email,
   });
+}
+
+async function postTrending() {
+  const webhook = process.env.TRENDING_POST_WEBHOOK_URL?.trim();
+  try {
+    const post = await buildTrendingPost();
+    if (!webhook || post.empty) return { configured: Boolean(webhook), posted: false, skippedQuietWeek: post.empty, text: post.short };
+    const res = await fetch(webhook, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: post.short,
+        long: post.long,
+        url: post.url,
+        week: { from: post.week.from, to: post.week.to },
+        projects: post.week.items.map((i) => ({ rank: i.rank, name: i.listing.displayName, host: i.listing.host })),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return { configured: true, posted: res.ok, status: res.status, text: post.short };
+  } catch (err) {
+    console.error("[cron] trending post failed:", err);
+    return { configured: Boolean(webhook), posted: false };
+  }
 }

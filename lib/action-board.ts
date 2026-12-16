@@ -309,6 +309,19 @@ export async function getActionBoard(now = Date.now()): Promise<ActionBoard> {
         cta: "Open setup",
       });
     }
+    // Monday and Tuesday: last week's top 10 is fresh. Posting it on X and
+    // the makers sharing their "#N trending" placement brings people back.
+    const weekday = new Date(now).getUTCDay();
+    if (weekday === 1 || weekday === 2) {
+      actions.push({
+        priority: 70,
+        kind: "grow",
+        title: "Post last week's trending projects on X",
+        why: "The new top 10 is ready, written to fit one post. The projects in it now show a \"#N trending\" chip with a Share button, so their makers can repost it.",
+        href: "/dashboard/analytics#x-post",
+        cta: "Open the post",
+      });
+    }
     if (funnel.paid === 0 && funnel.checkoutClicks >= 3) {
       actions.push({
         priority: 90,

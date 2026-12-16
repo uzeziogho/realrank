@@ -13,6 +13,8 @@ import { StickyVisit } from "@/components/sticky-visit";
 import { VisitsChain } from "@/components/visits-chain";
 import { VerifyListing } from "@/components/verify-listing";
 import { ShareListing } from "@/components/share-listing";
+import { TrendingChip } from "@/components/trending-chip";
+import { trendingRankFor, weekLabel } from "@/lib/weekly-trending";
 import { TrackedLink } from "@/components/tracked-link";
 import { SPOTLIGHT, LAUNCH_BOOST, recommendedPlan, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { ListingCard } from "@/components/listing-card";
@@ -63,10 +65,11 @@ export default async function ListingProfilePage({ params }: { params: Params })
   // RealRank sent it, shown as the attribution chain (only above VISITS_FLOOR).
   // The same read + the directory feed the "more to explore" rail, so a visitor
   // who lands on one profile has somewhere to go next instead of a dead end.
-  const [visitsMap, allListings, board] = await Promise.all([
+  const [visitsMap, allListings, board, trending] = await Promise.all([
     getOutboundClicks(),
     getListedSites(),
     getLeaderboardData("momentum").catch(() => null),
+    trendingRankFor(listing.host).catch(() => null),
   ]);
   // Also verified on the ranked board (Search Console)? Then show its rank and growth.
   const boardStandings = standingsByHost(board?.organic);
@@ -220,6 +223,14 @@ export default async function ListingProfilePage({ params }: { params: Params })
           >
             <TrendingUp className="size-3.5" /> #{standing.rank} on the leaderboard · {formatGrowth(standing.growthRate)}
           </Link>
+        )}
+        {trending && (
+          <TrendingChip
+            rank={trending.rank}
+            name={listing.displayName}
+            url={`${siteConfig.url}/listed/${listing.host}`}
+            week={weekLabel(trending.from, trending.to)}
+          />
         )}
       </div>
 
