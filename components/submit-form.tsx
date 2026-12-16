@@ -17,6 +17,7 @@ import {
   PLATFORM_LABELS,
 } from "@/lib/config";
 import { track, withSourceMeta } from "@/lib/track";
+import { HEARD_FROM_OPTIONS } from "@/lib/heard-from";
 import { cn } from "@/lib/utils";
 
 type Phase = "form" | "done";
@@ -74,6 +75,7 @@ export function SubmitForm() {
   // Controlled only for the live character counter; the value still submits.
   const [desc, setDesc] = useState("");
   const [platforms, setPlatforms] = useState<string[]>([]);
+  const [heardFrom, setHeardFrom] = useState("");
 
   // Submitting runs a liveness check and an AI review, which can take half a
   // minute. A bare spinner reads as "hung" — so narrate what's happening.
@@ -105,6 +107,8 @@ export function SubmitForm() {
       platforms,
       details: String(fd.get("details") ?? ""),
       email: String(fd.get("email") ?? ""),
+      heardFrom,
+      heardFromOther: String(fd.get("heardFromOther") ?? ""),
       company: String(fd.get("company") ?? ""), // honeypot
     };
     try {
@@ -219,6 +223,29 @@ export function SubmitForm() {
       <Field label="Email" hint="Optional — we'll send your permanent link, verify steps and occasional updates about your listing.">
         <input name="email" type="email" placeholder="you@company.com" className={inputClass} />
       </Field>
+
+      {/* Optional, one tap: tells us which channels bring makers in. Counted
+          as an aggregate only (lib/heard-from.ts). */}
+      <Field label="How did you hear about RealRank?" hint="Optional">
+        <select
+          name="heardFrom"
+          value={heardFrom}
+          onChange={(e) => setHeardFrom(e.target.value)}
+          className={inputClass}
+        >
+          <option value="">Choose one</option>
+          {HEARD_FROM_OPTIONS.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {heardFrom === "other" && (
+        <Field label="Where?" hint="Optional">
+          <input name="heardFromOther" type="text" maxLength={40} placeholder="e.g. Indie Hackers" className={inputClass} />
+        </Field>
+      )}
 
       {/* Everything below is optional. Hidden by default so the form stays
           short; inputs stay mounted (hidden) so their values still submit. */}
@@ -360,11 +387,15 @@ function ListedSuccess({ host, name, offer }: { host: string; name: string; offe
       {/* Peak intent: the moment they've listed is when being seen matters most. */}
       {host && <SpotlightOfferCard host={host} name={name || host} offer={offer} />}
 
-      {/* ...and when they're likeliest to share. */}
+      {/* ...and when they're likeliest to share. Every share is free
+          distribution: other makers see it and list theirs. */}
       {host && (
-        <div>
-          <p className="text-sm font-medium">Tell people you&apos;re listed</p>
-          <ShareListing url={permalink} name={name || host} className="mt-2" />
+        <div className="rounded-xl border border-border bg-card p-5">
+          <p className="font-semibold">Tell people you&apos;re listed</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            A quick post sends your followers to {name || host}, and your listing link counts as a backlink.
+          </p>
+          <ShareListing url={permalink} name={name || host} className="mt-3" maker />
         </div>
       )}
 

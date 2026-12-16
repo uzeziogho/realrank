@@ -11,6 +11,7 @@ import { getUserGscClient, listUserProperties } from "@/lib/gsc-server";
 import { fetchSearchRange } from "@/lib/google";
 import { siteConfig } from "@/lib/config";
 import { SHIPS, type ImpactGoal } from "@/lib/impact-ships";
+import { HEARD_FROM_EVENT } from "@/lib/heard-from";
 
 /**
  * The owner's Impact view: did the changes we shipped move the numbers they
@@ -95,6 +96,8 @@ export interface PageMove {
 export interface Impact {
   available: boolean;
   goals: GoalImpact[];
+  /** Is the directory still worth being in? Last 7 days vs the 7 before. */
+  health: Health | null;
   /** Search Console property used for realrank.lol, if any. */
   searchProperty: string | null;
 }
@@ -200,6 +203,8 @@ const DISCOVERY_DAYS = 56;
 
 type WinKey = "c28" | "p28" | "c7" | "p7";
 
+const CHECKOUT_EVENTS = new Set(["spotlight_checkout_click", "boost_checkout_click", "sponsor_checkout_click"]);
+
 /** One window's discovery and story numbers. */
 export interface Win {
   visitors: number;
@@ -213,6 +218,16 @@ export interface Win {
   visitedProjects: number;
   listings: number;
   verifiedListings: number;
+  /** Projects live in the directory on the window's last day (today's list, by listing date). */
+  liveListings: number;
+  /** Listings whose badge was confirmed (owner-verified) during the window. */
+  badgesLive: number;
+  /** Share clicks after listing or on a listing page (X, LinkedIn, copied post). */
+  shares: number;
+  /** Badge snippets copied. */
+  badgeCopies: number;
+  /** "How did you hear about RealRank?" answers, most first. */
+  heardFrom: [string, number][];
   checkouts: number;
   paid: number;
   revenue: number;
@@ -227,7 +242,7 @@ const readRaw = unstable_cache(
     const firstIso = `${firstDay}T00:00:00Z`;
 
     const viewsFrom = addDays(lastDay, -(DISCOVERY_DAYS - 1));
-    const [traffic, events, listed, outbound, payments, emailVisits, emailLog, live, viewRows] = await Promise.all([
+    const [traffic, events, listed, outbound, payments, emailVisits, emailLog, live, viewRows, verifiedRows] = await Promise.all([
       fetchAll((a, b) =>
         supabase.from("site_traffic_daily").select("day, visitors").gte("day", firstDay).lte("day", lastDay).order("day").range(a, b),
       ),
@@ -235,7 +250,7 @@ const readRaw = unstable_cache(
         supabase
           .from("site_events")
           .select("day, event, label, hits")
-          .in("event", ["spotlight_checkout_click", "boost_checkout_click", "sponsor_checkout_click"])
+          .in("event", [...CHECKOUT_EVENTS, "share_click", "badge_copy", HEARD_FROM_EVENT])
           .gte("day", firstDay)
           .lte("day", lastDay)
           .order("day")
@@ -283,13 +298,17 @@ const readRaw = unstable_cache(
           .order("label")
           .range(a, b),
       ),
+      // When each badge was confirmed (a listing turning owner-verified), whenever it was listed.
+      fetchAll((a, b) =>
+        supabase.from("listed_sites").select("id, verified_at").gte("verified_at", firstIso).order("id").range(a, b),
+      ),
     ]);
 
     const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
     const visitors = new Map<string, number>();
     for (const r of traffic) add(visitors, r.day, Number(r.visitors));
     const checkouts = new Map<string, number>();
-    for (const r of events) add(checkouts, r.day, Number(r.hits));
+    for (const r of events) if (CHECKOUT_EVENTS.has(r.event)) add(checkouts, r.day, Number(r.hits));
     const listings = new Map<string, number>();
     const curFrom = addDays(lastDay, -27);
     const prevFrom = addDays(lastDay, -55);
@@ -355,7 +374,24 @@ const readRaw = unstable_cache(
     const windows = {} as Record<WinKey, Win>;
     for (const key of Object.keys(ranges) as WinKey[]) {
       const rg = ranges[key];
-      const w: Win = { visitors: 0, views: 0, viewedProjects: 0, olderViews: [0, 0], visitsSent: 0, visitedProjects: 0, listings: 0, verifiedListings: 0, checkouts: 0, paid: 0, revenue: 0 };
+      const w: Win = {
+        visitors: 0,
+        views: 0,
+        viewedProjects: 0,
+        olderViews: [0, 0],
+        visitsSent: 0,
+        visitedProjects: 0,
+        listings: 0,
+        verifiedListings: 0,
+        liveListings: 0,
+        badgesLive: 0,
+        shares: 0,
+        badgeCopies: 0,
+        heardFrom: [],
+        checkouts: 0,
+        paid: 0,
+        revenue: 0,
+      };
       for (const r of traffic) if (inRange(r.day, rg)) w.visitors += Number(r.visitors);
       const viewed = new Set<string>();
       for (const r of viewRows) {
@@ -377,7 +413,19 @@ const readRaw = unstable_cache(
         const d = r.created_at.slice(0, 10);
         if (inRange(d, rg)) (w.listings += 1), (w.verifiedListings += r.owner_verified ? 1 : 0);
       }
-      for (const r of events) if (inRange(r.day, rg)) w.checkouts += Number(r.hits);
+      const endMs = Date.parse(`${rg[1]}T23:59:59.999Z`);
+      w.liveListings = live.filter((l) => Date.parse(l.createdAt) <= endMs).length;
+      for (const r of verifiedRows) if (r.verified_at && inRange(r.verified_at.slice(0, 10), rg)) w.badgesLive += 1;
+      const heard = new Map<string, number>();
+      for (const r of events) {
+        if (!inRange(r.day, rg)) continue;
+        const hits = Number(r.hits);
+        if (CHECKOUT_EVENTS.has(r.event)) w.checkouts += hits;
+        else if (r.event === "share_click") w.shares += hits;
+        else if (r.event === "badge_copy") w.badgeCopies += hits;
+        else if (r.event === HEARD_FROM_EVENT && r.label) add(heard, r.label, hits);
+      }
+      w.heardFrom = [...heard].sort((a, b) => b[1] - a[1]);
       for (const p of payments) {
         if (p.refunded_at || !PAID(p.payment_id) || !inRange(p.created_at.slice(0, 10), rg)) continue;
         w.paid += 1;
@@ -402,9 +450,30 @@ const readRaw = unstable_cache(
       emailsSent: [...sent],
     };
   },
-  ["impact-v2"],
+  ["impact-v3"],
   { revalidate: 1800 },
 );
+
+/**
+ * The early warning for growth: visits sent per listed project. If listings
+ * rise faster than visits, each project gets less, makers stop finding it
+ * worthwhile, and listings follow down.
+ */
+export interface Health {
+  lastDay: string;
+  cur: Win;
+  prev: Win;
+}
+
+/** Visits sent per listed project in a window (null with no listings). */
+export function visitsPerListing(w: Win): number | null {
+  return w.liveListings ? w.visitsSent / w.liveListings : null;
+}
+
+/** Share of listed projects that were sent at least one visit in a window. */
+export function visitedShare(w: Win): number | null {
+  return w.liveListings ? w.visitedProjects / w.liveListings : null;
+}
 
 // ── Search: realrank.lol's own Search Console ─────────────────────────────
 
@@ -498,7 +567,7 @@ export async function getImpact(userId: string): Promise<Impact> {
     readings: [],
     lastDay,
   });
-  if (!isSupabaseConfigured()) return { available: false, goals: [], searchProperty: null };
+  if (!isSupabaseConfigured()) return { available: false, goals: [], health: null, searchProperty: null };
 
   const [raw, search] = await Promise.all([
     readRaw().catch((err) => {
@@ -569,6 +638,12 @@ export async function getImpact(userId: string): Promise<Impact> {
       ...analyse({ days, num: outbound, den: visitors, scale: 100 }, "visits", raw.lastDay),
       readings: [
         { label: "Visits sent", cur: fmt(sumCur(outbound)), prev: fmt(sumPrev(outbound)), direction: direction(sumCur(outbound), sumPrev(outbound)) },
+        {
+          label: "Visits per listed project",
+          cur: fmt(visitsPerListing(raw.windows.c28) ?? 0, 2),
+          prev: fmt(visitsPerListing(raw.windows.p28) ?? 0, 2),
+          direction: direction(visitsPerListing(raw.windows.c28) ?? 0, visitsPerListing(raw.windows.p28) ?? 0),
+        },
         {
           label: "Share to listings older than 30 days",
           cur: pct(older(raw.olderShare.cur)),
@@ -663,7 +738,8 @@ export async function getImpact(userId: string): Promise<Impact> {
 
   // Tell it as the visitor's story: arrive → discover → visit → list → pay, then come back.
   const ordered = STORY.flatMap(({ goal, step }) => goals.filter((g) => g.goal === goal).map((g) => ({ ...g, step })));
-  return { available: Boolean(raw), goals: ordered, searchProperty: search?.property ?? null };
+  const health = raw ? { lastDay: raw.lastDay, cur: raw.windows.c7, prev: raw.windows.p7 } : null;
+  return { available: Boolean(raw), goals: ordered, health, searchProperty: search?.property ?? null };
 }
 
 /** The order the dashboard tells things in, and each goal's place in it. */
@@ -682,13 +758,15 @@ export interface Story {
   lastDay: string;
   cur: Win;
   prev: Win;
+  /** Last 28 complete days, for counts too small to read week by week. */
+  month: Win;
 }
 
 export async function getStory(): Promise<Story | null> {
   if (!isSupabaseConfigured()) return null;
   try {
     const raw = await readRaw();
-    return { available: true, lastDay: raw.lastDay, cur: raw.windows.c7, prev: raw.windows.p7 };
+    return { available: true, lastDay: raw.lastDay, cur: raw.windows.c7, prev: raw.windows.p7, month: raw.windows.c28 };
   } catch (err) {
     console.error("[impact] story read failed:", err);
     return null;

@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
@@ -14,14 +16,34 @@ export function ShareListing({
   name,
   className,
   stacked = false,
+  maker = false,
 }: {
   url: string;
   name: string;
   className?: string;
   /** Always one button per row — for narrow containers like a half-width panel. */
   stacked?: boolean;
+  /**
+   * The maker's own share, right after listing: written in their voice, plus a
+   * "Copy post" button for places without a share link (Reddit, Indie Hackers,
+   * Threads, Discord, Slack). Copies count as share_click "copy".
+   */
+  maker?: boolean;
 }) {
-  const text = `${name} is now listed on RealRank — the directory where rank comes from verified Google traffic, not votes.`;
+  const [copied, setCopied] = useState(false);
+  const text = maker
+    ? `I just listed ${name} on RealRank, the directory where rank comes from verified Google traffic, not votes.`
+    : `${name} is now listed on RealRank — the directory where rank comes from verified Google traffic, not votes.`;
+  async function copyPost() {
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      track("share_click", "copy");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked — no-op */
+    }
+  }
   const x = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
   const linkedin = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
 
@@ -52,6 +74,12 @@ export function ShareListing({
       >
         <LinkedInLogo /> Share on LinkedIn
       </a>
+      {maker && (
+        <button type="button" onClick={copyPost} className={btn}>
+          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? "Copied" : "Copy post"}
+        </button>
+      )}
     </div>
   );
 }

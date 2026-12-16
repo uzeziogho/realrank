@@ -5,6 +5,9 @@ import { SPOTLIGHT, LAUNCH_BOOST, spotlightAvailability, spotlightCheckoutUrl } 
 import { isBlockedCountry } from "@/lib/geo";
 import { sendEmail, listingConfirmationEmail } from "@/lib/email";
 import { offTopicReason } from "@/lib/offtopic";
+import { HEARD_FROM_EVENT, heardFromLabel } from "@/lib/heard-from";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +50,8 @@ export async function POST(req: Request) {
     platforms?: string[];
     details?: string;
     email?: string;
+    heardFrom?: string;
+    heardFromOther?: string;
     company?: string; // honeypot — must stay empty
   } = {};
   try {
@@ -105,6 +110,17 @@ export async function POST(req: Request) {
   );
 
   if (result.ok) {
+    // "How did you hear about us?": counted once per accepted listing, as an
+    // aggregate (no link to the listing or the person). Best-effort.
+    const heard = result.host ? heardFromLabel(body.heardFrom, body.heardFromOther) : null;
+    if (heard && isSupabaseConfigured()) {
+      try {
+        const { error } = await createServiceClient().rpc("bump_event", { p_event: HEARD_FROM_EVENT, p_label: heard });
+        if (error) throw error;
+      } catch (err) {
+        console.error("[list] heard-from count failed:", err);
+      }
+    }
     // Transactional confirmation to the submitter's own address — their link +
     // how to claim the checkmark. Best-effort: awaited so it runs before the
     // serverless function returns, but it never throws and never blocks the

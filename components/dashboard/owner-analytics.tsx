@@ -7,7 +7,8 @@ import { EventsAreaChart } from "@/components/dash/events-area-chart";
 import { TrafficBreakdown } from "@/components/traffic-breakdown";
 import { Actions, MoneyFunnelView, OutboundView, SourcesView, VisitorsRevenue, delta, pct } from "@/components/dashboard/action-board";
 import { StorySummary } from "@/components/dashboard/story-summary";
-import { getStory } from "@/lib/impact";
+import { getStory, type Story } from "@/lib/impact";
+import { heardFromName } from "@/lib/heard-from";
 import { getActionBoard } from "@/lib/action-board";
 import {
   getEventStats,
@@ -50,6 +51,7 @@ const EVENT_LABELS: Record<string, string> = {
   signup: "Signed up",
   permalink_copy: "Listing link copied",
   share_click: "Listing shared",
+  listing_heard_from: "How did you hear (list form)",
   claim_start: "Claim started",
   claim_code_copy: "Claim code copied",
   claim_verified: "Claim verified",
@@ -263,6 +265,8 @@ export async function OwnerAnalytics({ period }: { period: ReportPeriod }) {
               />
             </div>
           )}
+          {story && <HeardFromView story={story} />}
+          {story && <SpreadView story={story} />}
           <GrowthSection growth={growth} />
           <div>
             <div className="mb-1 flex items-center gap-2">
@@ -407,6 +411,119 @@ const CHAPTERS = [
 ];
 
 /** The story's steps as a row of jump links. */
+/**
+ * What makers answered to "How did you hear about RealRank?" on the list form.
+ * Self-reported, so it names channels a referrer can't see (an AI answer, a
+ * friend, a directory list read elsewhere). The referrer view is Sources.
+ */
+function HeardFromView({ story }: { story: Story }) {
+  const cur = new Map(story.cur.heardFrom);
+  const prev = new Map(story.prev.heardFrom);
+  const rows = story.month.heardFrom.slice(0, 12);
+  const answered = rows.reduce((n, [, v]) => n + v, 0);
+  const listings28 = story.month.listings;
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-2">
+        <Users className="size-5 text-muted-foreground" />
+        <h3 className="text-lg font-semibold">How new makers found RealRank</h3>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Their own answer on the list form (optional).{" "}
+        {listings28 > 0 && answered > 0
+          ? `${answered.toLocaleString("en-US")} of ${listings28.toLocaleString("en-US")} listings in the last 28 days answered. `
+          : ""}
+        For the site that sent them, see{" "}
+        <a href="#sources" className="text-primary hover:underline">
+          Sources
+        </a>
+        .
+      </p>
+      {rows.length === 0 ? (
+        <Empty>No answers yet. They appear as new listings come in.</Empty>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[480px] text-sm">
+            <thead className="whitespace-nowrap bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2 text-left font-medium">Answer</th>
+                <th className="px-3 py-2 text-right font-medium">Last 7 days</th>
+                <th className="px-3 py-2 text-right font-medium">7 days before</th>
+                <th className="px-4 py-2 text-right font-medium">Last 28 days</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map(([label, n]) => {
+                const c = cur.get(label) ?? 0;
+                const p = prev.get(label) ?? 0;
+                return (
+                  <tr key={label}>
+                    <td className="max-w-[18rem] truncate px-4 py-2" title={heardFromName(label)}>
+                      {heardFromName(label)}
+                    </td>
+                    <td className={cn("px-3 py-2 text-right tabular-nums", c > p && "text-success", c < p && "text-danger")}>{c}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{p}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      {n} <span className="text-xs text-muted-foreground">({Math.round((n / answered) * 100)}%)</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Does each new listing bring in the next one? Shares after listing, badge
+ * snippets copied, and badges confirmed live (each is a backlink and a way in
+ * for the next maker). Last 7 days vs the 7 before.
+ */
+function SpreadView({ story }: { story: Story }) {
+  const { cur, prev } = story;
+  const per100 = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(0)} per 100 new listings` : undefined);
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-2">
+        <Sparkles className="size-5 text-muted-foreground" />
+        <h3 className="text-lg font-semibold">Spreading the word</h3>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Does each new listing bring in the next maker? Last 7 days vs the 7 before.
+      </p>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatTile
+          color="violet"
+          label="Shares"
+          value={cur.shares.toLocaleString("en-US")}
+          sub={per100(cur.shares, cur.listings) ?? "X, LinkedIn and copied posts"}
+          delta={kpiDelta(cur.shares, prev.shares)}
+          icon={<Sparkles className="size-4" />}
+        />
+        <StatTile
+          color="cyan"
+          label="Badges copied"
+          value={cur.badgeCopies.toLocaleString("en-US")}
+          sub={per100(cur.badgeCopies, cur.listings) ?? "Badge snippets taken"}
+          delta={kpiDelta(cur.badgeCopies, prev.badgeCopies)}
+          icon={<Layers className="size-4" />}
+        />
+        <StatTile
+          color="green"
+          label="Badges live"
+          value={cur.badgesLive.toLocaleString("en-US")}
+          sub="Listings confirmed with the badge on their site"
+          delta={kpiDelta(cur.badgesLive, prev.badgesLive)}
+          icon={<Activity className="size-4" />}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ChapterNav() {
   return (
     <nav aria-label="Chapters" className="-mx-1 flex flex-wrap items-center gap-1.5 px-1 text-sm">

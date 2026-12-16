@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dashVar, dashTint, type DashColor } from "@/lib/dash-colors";
-import type { GoalImpact, Impact, Reading, ShipResult, Verdict } from "@/lib/impact";
+import { visitedShare, visitsPerListing, type GoalImpact, type Health, type Impact, type Reading, type ShipResult, type Verdict } from "@/lib/impact";
 
 /**
  * The owner's Impact page: a scorecard (one row per goal), then one section
@@ -67,6 +67,7 @@ export function ImpactView({ impact }: { impact: Impact }) {
         </p>
       ) : (
         <>
+          {impact.health && <HealthCheck health={impact.health} />}
           <Scorecard goals={impact.goals} />
           <div className="mt-12 flex flex-col gap-12">
             {impact.goals.map((g) => (
@@ -77,6 +78,101 @@ export function ImpactView({ impact }: { impact: Impact }) {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The early warning, above everything else: is being listed still worth it?
+ * Visits sent per listed project, last 7 days vs the 7 before. If listings grow
+ * faster than visits, each project gets less, makers stop finding it
+ * worthwhile, and listings follow down.
+ */
+function HealthCheck({ health }: { health: Health }) {
+  const { cur, prev } = health;
+  const vpl = visitsPerListing(cur);
+  const vplPrev = visitsPerListing(prev);
+  const share = visitedShare(cur);
+  const sharePrev = visitedShare(prev);
+  const change = (a: number | null, b: number | null) => (a != null && b ? a / b - 1 : null);
+  const vplChange = change(vpl, vplPrev);
+  const listingsChange = change(cur.listings, prev.listings);
+
+  let verdict: { tone: "good" | "bad" | "neutral"; text: string };
+  if (vplChange == null) verdict = { tone: "neutral", text: "Not enough data yet to compare weeks." };
+  else if (vplChange < -0.1 && (listingsChange ?? 0) > 0)
+    verdict = {
+      tone: "bad",
+      text: "Listings are growing faster than the visits sent to them, so each project gets less. Put the next week into bringing visitors in (search pages, the Monday post, the blog) rather than more listings.",
+    };
+  else if (vplChange < -0.1)
+    verdict = { tone: "bad", text: "Each project got fewer visits than the week before. Check where visitors stopped coming from on Analytics." };
+  else if (vplChange > 0.1)
+    verdict = { tone: "good", text: "Visits are growing faster than listings: being listed is getting more worthwhile." };
+  else verdict = { tone: "neutral", text: "Visits are keeping pace with new listings." };
+
+  const tiles: { label: string; value: string; prev: string; up: boolean | null }[] = [
+    {
+      label: "Visits sent per listed project",
+      value: vpl == null ? "—" : vpl.toFixed(2),
+      prev: vplPrev == null ? "—" : vplPrev.toFixed(2),
+      up: vplChange == null || Math.abs(vplChange) < 0.02 ? null : vplChange > 0,
+    },
+    {
+      label: "Projects sent at least one visit",
+      value: share == null ? "—" : `${Math.round(share * 100)}%`,
+      prev: sharePrev == null ? "—" : `${Math.round(sharePrev * 100)}%`,
+      up: share == null || sharePrev == null || Math.abs(share - sharePrev) < 0.005 ? null : share > sharePrev,
+    },
+    {
+      label: "Visits sent",
+      value: cur.visitsSent.toLocaleString("en-US"),
+      prev: prev.visitsSent.toLocaleString("en-US"),
+      up: cur.visitsSent === prev.visitsSent ? null : cur.visitsSent > prev.visitsSent,
+    },
+    {
+      label: "New listings",
+      value: cur.listings.toLocaleString("en-US"),
+      prev: prev.listings.toLocaleString("en-US"),
+      up: cur.listings === prev.listings ? null : cur.listings > prev.listings,
+    },
+  ];
+
+  return (
+    <section aria-labelledby="health" className="mt-8 rounded-xl border border-border bg-card p-5">
+      <h2 id="health" className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        Growth health · last 7 days vs the 7 before
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Is being listed still worth it? If listings grow faster than visits, each project gets less and makers stop
+        coming. {cur.liveListings.toLocaleString("en-US")} projects listed as of {fmtDay(health.lastDay)}.
+      </p>
+      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t, i) => (
+          <div key={t.label} className={cn("rounded-lg border border-border p-3", i === 0 && "border-primary/40 bg-primary/[0.04]")}>
+            <dt className="text-xs text-muted-foreground">{t.label}</dt>
+            <dd className="mt-1 flex items-baseline gap-1.5 tabular-nums">
+              <span className={cn("font-semibold", i === 0 ? "text-2xl" : "text-lg")}>{t.value}</span>
+              {t.up != null && (
+                <span aria-label={t.up ? "up" : "down"} className={cn("text-sm", t.up ? "text-success" : "text-danger")}>
+                  {t.up ? "▲" : "▼"}
+                </span>
+              )}
+            </dd>
+            <dd className="text-xs text-muted-foreground">from {t.prev}</dd>
+          </div>
+        ))}
+      </dl>
+      <p
+        className={cn(
+          "mt-4 rounded-lg px-3 py-2 text-sm",
+          verdict.tone === "bad" && "border border-danger/30 bg-danger/10 text-danger",
+          verdict.tone === "good" && "border border-success/30 bg-success/10 text-success",
+          verdict.tone === "neutral" && "bg-muted text-muted-foreground",
+        )}
+      >
+        {verdict.text}
+      </p>
+    </section>
   );
 }
 
