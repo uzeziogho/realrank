@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { showcaseOnly, showcaseReady } from "@/lib/showcase";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -85,8 +86,10 @@ export default async function ListingProfilePage({ params }: { params: Params })
   const boostCheckout = canBook ? spotlightCheckoutUrl(listing.host, "boost") : null;
   const rec = recommendedPlan(listing.createdAt);
   const visits = visitsMap.get(listing.host) ?? 0;
+  // Rails and Next show only well-filled listings (lib/showcase.ts).
+  const ready = showcaseOnly(allListings);
   const sameCategory = listing.category
-    ? allListings.filter((l) => l.host !== listing.host && l.category === listing.category)
+    ? ready.filter((l) => l.host !== listing.host && l.category === listing.category)
     : [];
   // Always a full rail of 6: same category first, topped up from the rest.
   // Both pools rotate once a day (the same for everyone that day, so the page
@@ -95,7 +98,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
   const related = [
     ...dailyShuffle(sameCategory, `related:${listing.host}`),
     ...dailyShuffle(
-      allListings.filter((l) => l.host !== listing.host && l.category !== listing.category),
+      ready.filter((l) => l.host !== listing.host && l.category !== listing.category),
       `related-rest:${listing.host}`,
     ),
   ].slice(0, 6);
@@ -103,11 +106,12 @@ export default async function ListingProfilePage({ params }: { params: Params })
   // (the whole directory when it has none), wrapping at the end. Following Next
   // walks the visitor through every project in the category, old ones included.
   const loop = dailyShuffle(
-    listing.category ? allListings.filter((l) => l.category === listing.category) : allListings,
+    listing.category ? ready.filter((l) => l.category === listing.category) : ready,
     `next:${listing.category ?? "all"}`,
   );
+  // A listing below the bar isn't in the loop itself: its Next is the loop's first.
   const at = loop.findIndex((l) => l.host === listing.host);
-  const nextListing = loop.length > 1 && at >= 0 ? loop[(at + 1) % loop.length] : null;
+  const nextListing = at >= 0 ? (loop.length > 1 ? loop[(at + 1) % loop.length] : null) : (loop[0] ?? null);
   const altSlug = listing.alternativeTo ? altToSlug(listing.alternativeTo) : "";
   const listedOn = new Date(listing.createdAt).toLocaleDateString("en-US", {
     month: "short",
@@ -304,6 +308,12 @@ export default async function ListingProfilePage({ params }: { params: Params })
           <p>
             <span className="font-medium">Own {listing.host}?</span>{" "}
             <span className="text-muted-foreground">
+              {!showcaseReady(listing) && (
+                <span className="font-medium text-foreground">
+                  Add a one-line pitch (and a project name, not just the domain) to appear on the homepage, in New
+                  today and in Trending.{" "}
+                </span>
+              )}
               Claim it to edit the description, pricing and details. Need help?{" "}
               <a
                 href={`mailto:${siteConfig.email.support}?subject=${encodeURIComponent(`Listing: ${listing.host}`)}`}

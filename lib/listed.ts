@@ -1,4 +1,5 @@
 import "server-only";
+import { restrictedContent, RESTRICTED_MESSAGE } from "@/lib/content-policy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { randomUUID } from "node:crypto";
@@ -327,6 +328,10 @@ export async function createListing(
       error: `Add a description of at least ${DESC_MIN} characters — what it does, who it's for, and what makes it different.`,
       code: "invalid",
     };
+  }
+  // Content rule: no adult or gambling sites (lib/content-policy.ts).
+  if (restrictedContent({ host, displayName, tagline, description })) {
+    return { ok: false, error: RESTRICTED_MESSAGE, code: "invalid" };
   }
   const category = input.category && VALID_CATEGORIES.has(input.category) ? input.category : null;
   // Required since Dec 17: 58% of a month's listings ended up with no category
@@ -1306,6 +1311,11 @@ export async function updateListing(
       patch.platforms = (Array.isArray(input.platforms) ? input.platforms : []).filter((p) => VALID_PLATFORMS.has(p)).slice(0, 8);
     }
     if (input.details !== undefined) patch.details = input.details.trim().slice(0, MAX.details) || null;
+
+    // The content rule applies to edits too, so a listing can't turn into one later.
+    if (restrictedContent({ host, displayName: patch.display_name, tagline: patch.tagline, description: patch.description })) {
+      return { ok: false, error: RESTRICTED_MESSAGE };
+    }
 
     const { error: upErr } = await supabase.from("listed_sites").update(patch).eq("host", host);
     if (upErr) {

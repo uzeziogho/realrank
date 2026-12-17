@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readyFirst, showcaseOnly } from "@/lib/showcase";
 import Link from "next/link";
 import { WeeklyActivity, joinedThisWeek } from "@/components/weekly-activity";
 import { BadgeCheck, ShieldCheck, Shuffle, RefreshCw, Sparkles, CalendarDays } from "lucide-react";
@@ -119,7 +120,8 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
     listings = [...listings].sort((a, b) => a.displayName.localeCompare(b.displayName));
   } else if (sort === "trending") {
     // This week's attention (lib/trending.ts): visits sent count 3× listing views.
-    listings = trendingOrder(listings, weekVisits, weekViews);
+    // Well-filled listings lead; the rest still follow (lib/showcase.ts).
+    listings = readyFirst(trendingOrder(listings, weekVisits, weekViews));
   }
 
   // Recently updated: owners who edited their listing this week resurface here
@@ -127,7 +129,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   // they're already at the top of Newest. One row of three, picked by a daily
   // shuffle of the week's edits, so editing again and again doesn't hold the spot.
   const recentlyUpdated = dailyShuffle(
-    all.filter(
+    showcaseOnly(all).filter(
       (l) =>
         edited.has(l.host) &&
         now - Date.parse(l.createdAt) > 7 * 86_400_000 &&
@@ -171,7 +173,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   // "New today": today's listings (yesterday's just after midnight UTC), so every
   // new project gets its day at the top whatever the sort.
   const today = utcDay(new Date(now).toISOString());
-  const scoped = all.filter((l) => (!active || l.category === active) && (!verified || l.ownerVerified));
+  const scoped = showcaseOnly(all).filter((l) => (!active || l.category === active) && (!verified || l.ownerVerified));
   const newestScoped = [...scoped].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   let freshDay = today;
   let fresh = newestScoped.filter((l) => utcDay(l.createdAt) === today);

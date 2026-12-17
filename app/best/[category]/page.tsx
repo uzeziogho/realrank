@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readyFirst } from "@/lib/showcase";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plus, BadgeCheck, ArrowRight, CalendarDays } from "lucide-react";
@@ -62,7 +63,7 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
     getListingViews(7),
   ]);
   const listed = all.filter((l) => l.category === category);
-  const shown = trendingOrder(listed, weekVisits, weekViews).slice(0, SHOWN);
+  const shown = readyFirst(trendingOrder(listed, weekVisits, weekViews)).slice(0, SHOWN);
   const verifiedCount = listed.filter((l) => l.ownerVerified).length;
   const laneSpotlights = activeSpotlights(all).filter((l) => l.category === category);
   const { slotsLeft } = spotlightAvailability(all);

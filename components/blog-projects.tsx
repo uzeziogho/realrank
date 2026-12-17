@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { showcaseOnly } from "@/lib/showcase";
 import { Shuffle } from "lucide-react";
 import { ListingCard } from "@/components/listing-card";
 import { TrackedLink } from "@/components/tracked-link";
@@ -24,7 +25,7 @@ export async function BlogProjects({ slug, category }: { slug: string; category?
     getOutboundClicks(7),
     getListingViews(7),
   ]);
-  const verified = all.filter((l) => l.ownerVerified);
+  const verified = showcaseOnly(all).filter((l) => l.ownerVerified);
   const inCategory = category ? verified.filter((l) => l.category === category) : [];
   // A category needs enough projects to fill the row; otherwise use the whole directory.
   const pool = inCategory.length >= SHOW ? inCategory : verified;

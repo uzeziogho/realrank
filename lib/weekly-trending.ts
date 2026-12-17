@@ -1,5 +1,6 @@
 import "server-only";
 
+import { showcaseOnly } from "@/lib/showcase";
 import { unstable_cache } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -75,7 +76,7 @@ export async function getTrendingWeek(limit = TRENDING_WEEK_SIZE): Promise<Trend
     const [week, all] = await Promise.all([readWeek(from, to), getListedSites()]);
     const visits = new Map(week.visits);
     const views = new Map(week.views);
-    const active = all.filter((l) => trendingScore(l.host, visits, views) > 0);
+    const active = showcaseOnly(all).filter((l) => trendingScore(l.host, visits, views) > 0);
     const items = trendingOrder(active, visits, views)
       .slice(0, limit)
       .map((listing, i) => ({ rank: i + 1, listing, visits: visits.get(listing.host) ?? 0, views: views.get(listing.host) ?? 0 }));

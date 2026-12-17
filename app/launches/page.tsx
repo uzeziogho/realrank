@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { showcaseOnly } from "@/lib/showcase";
 import Link from "next/link";
 import { Rocket, TrendingUp, ShieldCheck, ArrowUpRight, Sparkles, Trophy } from "lucide-react";
 import { VisitLink } from "@/components/visit-link";
@@ -47,7 +48,7 @@ export default async function LaunchesPage() {
 
   // Free directory listings (not ranked) — newest first, so listing (not just
   // connecting Search Console) also earns a visible launch moment here.
-  const freshListings = listed.slice(0, 6);
+  const freshListings = showcaseOnly(listed).slice(0, 6);
 
   // Newest verified sites first (includes warming-up sites so a launch is visible
   // the moment it connects).

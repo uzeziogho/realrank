@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { showcaseOnly } from "@/lib/showcase";
 import { ArrowRight, Flame, Shuffle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListingCard } from "@/components/listing-card";
@@ -23,10 +24,10 @@ export const NEW_TODAY = 6;
 export function newTodayItems(listings: Listing[]): { day: string; today: boolean; items: Listing[] } {
   const today = utcDay(new Date().toISOString());
   const newest = [...listings].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  const items = newest.filter((l) => utcDay(l.createdAt) === today);
+  const items = showcaseOnly(newest).filter((l) => utcDay(l.createdAt) === today);
   if (items.length > 0) return { day: today, today: true, items };
   const yesterday = shiftDay(today, -1);
-  return { day: yesterday, today: false, items: newest.filter((l) => utcDay(l.createdAt) === yesterday) };
+  return { day: yesterday, today: false, items: showcaseOnly(newest).filter((l) => utcDay(l.createdAt) === yesterday) };
 }
 
 export function TrendingProjects({
@@ -47,7 +48,7 @@ export function TrendingProjects({
 }) {
   if (listings.length === 0) return null;
   const top = trendingOrder(
-    exclude ? listings.filter((l) => !exclude.has(l.host)) : listings,
+    showcaseOnly(exclude ? listings.filter((l) => !exclude.has(l.host)) : listings),
     weekVisits,
     weekViews,
   ).slice(0, TRENDING);

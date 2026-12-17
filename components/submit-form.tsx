@@ -186,7 +186,7 @@ export function SubmitForm() {
         </p>
       </Field>
 
-      <Field label="One-line pitch" hint="Shown on the board. Keep it tight.">
+      <Field label="One-line pitch" hint="Needed to appear on the homepage, in New today and in Trending.">
         <input
           name="tagline"
           type="text"
