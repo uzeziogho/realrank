@@ -36,6 +36,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-14", goal: "listings", title: "Site-wide story pass: one set of buttons, List your project at the end of directory and day pages" },
   { date: "2026-12-16", goal: "listings", title: "Share card after listing: post in the maker's voice plus Copy post" },
   { date: "2026-12-16", goal: "visits", title: "Monday trending post on X, /listed/trending page, #N trending chip with Share for makers" },
+  { date: "2026-12-17", goal: "listings", title: "Email and category required to list (watch for fewer listings)" },
 
   // ── Send visitors on to projects ──────────────────────────────────────
   { date: "2026-11-16", goal: "visits", title: "Directory paginated (24 per page)" },
