@@ -329,20 +329,13 @@ export async function createListing(
     };
   }
   const category = input.category && VALID_CATEGORIES.has(input.category) ? input.category : null;
-  // Required since Dec 17: a category files the project where visitors browse,
-  // and an email is the only way to reach the maker (link, verify steps, results).
-  if (!category) return { ok: false, error: "Choose a category for your project.", code: "invalid" };
-  const emailRaw = input.email?.trim().slice(0, 200) ?? "";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) {
-    return { ok: false, error: "Add a valid email address. We send your permanent link and verify steps there.", code: "invalid" };
-  }
   const alternativeTo = input.alternativeTo?.trim().slice(0, MAX.alternativeTo) || null;
   const pricing = input.pricing && VALID_PRICING.has(input.pricing) ? input.pricing : null;
   const platforms = Array.isArray(input.platforms)
     ? input.platforms.filter((p) => VALID_PLATFORMS.has(p)).slice(0, 8)
     : [];
   const details = input.details?.trim().slice(0, MAX.details) || null;
-  const email = emailRaw;
+  const email = input.email?.trim().slice(0, 200) || null;
 
   if (!isSupabaseConfigured()) {
     return { ok: false, error: "Listings aren't available in this environment yet.", code: "unavailable" };

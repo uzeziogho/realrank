@@ -218,23 +218,10 @@ export function SubmitForm() {
         </span>
       </Field>
 
-      <Field label="Category" hint="Where visitors will find it.">
-        <select name="category" required defaultValue="" className={inputClass}>
-          <option value="" disabled>
-            Choose a category
-          </option>
-          {categories.map((c) => (
-            <option key={c.slug} value={c.slug}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      {/* Required: it's how a lister gets their link and verify steps, and the
-          only way to reach them again. */}
-      <Field label="Email" hint="We send your permanent link, verify steps and occasional updates about your listing. Not shown publicly.">
-        <input name="email" type="email" required placeholder="you@company.com" className={inputClass} />
+      {/* Email stays visible (optional): it's how a lister gets their link and
+          verify steps, and the only way to reach them again. */}
+      <Field label="Email" hint="Optional — we'll send your permanent link, verify steps and occasional updates about your listing.">
+        <input name="email" type="email" placeholder="you@company.com" className={inputClass} />
       </Field>
 
       {/* Optional, one tap: tells us which channels bring makers in. Counted
@@ -263,6 +250,17 @@ export function SubmitForm() {
       {/* Everything below is optional. Hidden by default so the form stays
           short; inputs stay mounted (hidden) so their values still submit. */}
       <div className={showMore ? "flex flex-col gap-4" : "hidden"}>
+        <Field label="Category">
+          <select name="category" defaultValue="" className={inputClass}>
+            <option value="">Uncategorized</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+
         <Field label="Alternative to" hint="A tool yours replaces, e.g. Notion.">
           <input
             name="alternativeTo"
@@ -321,7 +319,7 @@ export function SubmitForm() {
           className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronDown className="size-4" />
-          Add pricing, platforms &amp; more{" "}
+          Add category, pricing, platforms &amp; more{" "}
           <span className="font-normal text-muted-foreground/70">(optional)</span>
         </button>
       )}
