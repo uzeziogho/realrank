@@ -445,9 +445,9 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
 
           {sidebarCategories.length > 0 && (
             <nav className="mt-6 border-t border-border/60 pt-7" aria-label="Category roundups">
-              <h2 className="text-sm font-semibold text-foreground">Browse the best of each category</h2>
+              <h2 className="text-sm font-semibold text-foreground">Browse by category</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Curated roundups of every listed project, by category.
+                Every listed project in each category, ordered by what people visit.
               </p>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {sidebarCategories.map((c) => (
@@ -456,7 +456,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
                       href={`/best/${c.slug}`}
                       className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                     >
-                      Best {c.label}
+                      {c.label}
                       <span className="tabular-nums text-muted-foreground/60">{c.count}</span>
                     </Link>
                   </li>

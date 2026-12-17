@@ -1,17 +1,19 @@
 import type { MetadataRoute } from "next";
 import { siteConfig, categories } from "@/lib/config";
 import { getAllSiteSlugs } from "@/lib/site";
-import { getListedSites, getAlternativeTargets } from "@/lib/listed";
+import { getListedSites, getAlternativeGroups } from "@/lib/listed";
 import { getLeaderboardData } from "@/lib/data";
 import { articles } from "@/lib/articles";
 import { countByDay } from "@/lib/listing-dates";
-import { getSnapshotMonths } from "@/lib/monthly";
+import { getCategorySnapshotMonths, getSnapshotMonths } from "@/lib/monthly";
 import {
   MIN_RANKED_FOR_CATEGORY,
   MIN_ALTERNATIVES,
   rankedCountsByCategory,
   rankedOnly,
   alternativeCounts,
+  isIndexableDirectoryAlternative,
+  isIndexableRoundup,
   seedComparePairs,
 } from "@/lib/indexing";
 
@@ -25,8 +27,6 @@ const LANDING_PAGES = [
 /** A fastest-growing category page needs this many ranked sites to be indexable. */
 const MIN_RANKED_FOR_SITEMAP = 3;
 
-/** A directory roundup (/best/<category>) needs this many listings to be indexable. */
-const MIN_LISTED_FOR_SITEMAP = 3;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -36,14 +36,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // so one slow or failing source never blocks the others — a cold sitemap fetch
   // takes as long as the slowest read, not their sum, which keeps Googlebot from
   // timing the request out ("Couldn't fetch").
-  const [siteSlugs, listed, altTargets, board, snapshotMonths] = await Promise.all([
+  const [siteSlugs, listed, altTargets, board, snapshotMonths, categoryMonths] = await Promise.all([
     getAllSiteSlugs()
       .then((s) => s.slice(0, 5000))
       .catch(() => [] as string[]),
     getListedSites().catch(() => [] as Awaited<ReturnType<typeof getListedSites>>),
-    getAlternativeTargets().catch(() => [] as Awaited<ReturnType<typeof getAlternativeTargets>>),
+    getAlternativeGroups().catch(() => [] as Awaited<ReturnType<typeof getAlternativeGroups>>),
     getLeaderboardData("momentum").catch(() => null),
     getSnapshotMonths().catch(() => [] as Awaited<ReturnType<typeof getSnapshotMonths>>),
+    getCategorySnapshotMonths().catch(() => [] as Awaited<ReturnType<typeof getCategorySnapshotMonths>>),
   ]);
 
   // Templated pages are submitted only when they clear the same bar their own
@@ -69,18 +70,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((l) => l.ownerVerified)
     .map((l) => l.host)
     .slice(0, 5000);
-  const listedCounts = new Map<string, number>();
-  for (const l of listed) if (l.category) listedCounts.set(l.category, (listedCounts.get(l.category) ?? 0) + 1);
   const roundupCategories = categories
     .map((c) => c.slug)
-    .filter((slug) => (listedCounts.get(slug) ?? 0) >= MIN_LISTED_FOR_SITEMAP);
+    .filter((slug) => isIndexableRoundup(listed.filter((l) => l.category === slug)));
 
-  // "Alternative to <tool>" directory pages — one per declared target, but only
-  // those with 2+ listings: a one-option "alternatives" page is thin and is
-  // noindex'd at the page level, so it must stay out of the sitemap too.
+  // "<tool> alternatives" directory pages — only those with enough filled-in
+  // listings to be a real comparison (the page noindexes itself below the same bar).
   const altSlugs = altTargets
-    .filter((t) => t.count >= 2)
-    .map((t) => t.slug)
+    .filter((g) => isIndexableDirectoryAlternative(g.listings))
+    .map((g) => g.slug)
     .slice(0, 2000);
 
   // Per-category "fastest-growing" pages — only categories with enough ranked
@@ -314,6 +312,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: new Date(Date.UTC(y, mo, 4)), // settled a few days after the month ends
         changeFrequency: "yearly" as const,
         priority: 0.5,
+      };
+    }),
+    // One category's month — only where that category alone had a real ranking.
+    ...categoryMonths.map((c) => {
+      const [y, mo] = c.month.split("-").map(Number);
+      return {
+        url: `${base}/best/fastest-growing/${c.category}/${c.month}`,
+        lastModified: new Date(Date.UTC(y, mo, 4)),
+        changeFrequency: "yearly" as const,
+        priority: 0.4,
       };
     }),
     ...growingCategories.map((slug) => ({

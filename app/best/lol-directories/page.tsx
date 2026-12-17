@@ -11,7 +11,7 @@ import { formatCompact, formatGrowth, hostname, siteHref } from "@/lib/utils";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "The best .lol directories & leaderboards (2026)",
+  title: ".lol directories & leaderboards, compared (2026)",
   description:
     "A guide to the .lol directory wave — outbid.lol's pay-to-rank board, TrustMRR's verified revenue, and RealRank's verified organic traffic. What each ranks, and which to trust.",
   alternates: { canonical: "/best/lol-directories" },
@@ -58,7 +58,7 @@ export default async function LolDirectoriesPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <h1 className="text-balance text-4xl font-bold tracking-tight">
-        The best .lol directories & leaderboards (2026)
+        .lol directories &amp; leaderboards, compared (2026)
       </h1>
       <p className="mt-4 text-lg text-muted-foreground">
         In 2026 the .lol domain became the home of a new kind of website: the

@@ -1,5 +1,6 @@
 import type { RankedSite } from "@/lib/types";
 import { hostname } from "@/lib/utils";
+import { showcaseOnly, type ShowcaseFields } from "@/lib/showcase";
 
 /**
  * Indexability rules for templated pages, shared by each page's metadata and by
@@ -13,8 +14,31 @@ import { hostname } from "@/lib/utils";
 /** A category board (/category/<slug>) needs this many ranked sites to be indexable. */
 export const MIN_RANKED_FOR_CATEGORY = 3;
 
-/** A "Top <site> alternatives" page needs this many ranked peers to be indexable. */
+/** A "<site> alternatives" comparison page needs this many ranked same-category peers to be indexable. */
 export const MIN_ALTERNATIVES = 3;
+
+/**
+ * A directory "<tool> alternatives" page (/alternatives-to/<tool>) needs this
+ * many filled-in listings (lib/showcase.ts) to be indexable: fewer isn't a
+ * comparison, and empty listings don't help anyone choosing.
+ */
+export const MIN_DIRECTORY_ALTERNATIVES = 3;
+
+/** Whether a directory alternatives page clears the bar (page metadata and sitemap). */
+export function isIndexableDirectoryAlternative(listings: ShowcaseFields[]): boolean {
+  return showcaseOnly(listings).length >= MIN_DIRECTORY_ALTERNATIVES;
+}
+
+/**
+ * A directory category page (/best/<category>) needs this many filled-in
+ * listings to be indexable: a handful of names isn't a page worth ranking.
+ */
+export const MIN_ROUNDUP_READY = 6;
+
+/** Whether a directory category page clears the bar (page metadata and sitemap). */
+export function isIndexableRoundup(listings: ShowcaseFields[]): boolean {
+  return showcaseOnly(listings).length >= MIN_ROUNDUP_READY;
+}
 
 /** How many same-category compare pairs the sitemap seeds. */
 export const MAX_COMPARE_PAIRS = 40;
@@ -35,16 +59,16 @@ export function rankedCountsByCategory(sites: RankedSite[]): Map<string, number>
 
 /**
  * How many alternatives the /alternatives/<slug> page would list for each site:
- * ranked same-category peers (or the whole board for uncategorised sites),
- * excluding the site itself. Mirrors the page's own peer query.
+ * ranked same-category peers, excluding the site itself. Mirrors the page's own
+ * peer query. An uncategorised site has none: "every other site on the board"
+ * isn't a comparison anyone searched for.
  */
 export function alternativeCounts(board: RankedSite[]): Map<string, number> {
-  const ranked = rankedOnly(board);
   const byCategory = rankedCountsByCategory(board);
   const out = new Map<string, number>();
   for (const s of board) {
-    const pool = s.category ? (byCategory.get(s.category) ?? 0) : ranked.length;
-    out.set(slugOf(s), pool - (s.pending ? 0 : 1));
+    const pool = s.category ? (byCategory.get(s.category) ?? 0) : 0;
+    out.set(slugOf(s), Math.max(0, pool - (s.pending || !s.category ? 0 : 1)));
   }
   return out;
 }

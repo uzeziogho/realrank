@@ -8,7 +8,7 @@ import { getLeaderboardData, attachSparklines } from "@/lib/data";
 import { categories, categoryLabel, siteConfig } from "@/lib/config";
 import { formatCompact } from "@/lib/utils";
 import { MonthSnapshotPage, monthSnapshotMetadata } from "@/components/month-snapshot";
-import { isMonthKey } from "@/lib/monthly";
+import { getSnapshotMonths, isMonthKey } from "@/lib/monthly";
 
 export const revalidate = 3600;
 
@@ -52,6 +52,7 @@ export default async function FastestGrowingCategoryPage({ params }: { params: P
 
   const data = await getLeaderboardData("momentum", { category: category as (typeof categories)[number]["slug"] });
   const rows = await attachSparklines(data.rows);
+  const months = await getSnapshotMonths(category);
 
   const faq = [
     {
@@ -87,7 +88,7 @@ export default async function FastestGrowingCategoryPage({ params }: { params: P
           Fastest-growing {label} websites by organic traffic
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Most &quot;top {label}&quot; lists are guesswork — third-party estimates, or whoever bought
+          Most {label} rankings are guesswork — third-party estimates, or whoever bought
           the ad. This one is different: every site below has connected Google Search Console, so the
           organic click numbers are <strong>verified</strong>, and the order is set by{" "}
           <Link href="/about">momentum</Link> — how fast each is actually growing.
@@ -120,6 +121,27 @@ export default async function FastestGrowingCategoryPage({ params }: { params: P
           <Leaderboard rows={rows} view="momentum" />
         )}
       </div>
+
+      {months.length > 0 && (
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-xl font-semibold tracking-tight">{label} by month</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Frozen rankings of each completed month, from the same verified Search Console data.
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {months.map((m) => (
+              <li key={m.month}>
+                <Link
+                  href={`/best/fastest-growing/${category}/${m.month}`}
+                  className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                >
+                  {m.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mt-10 max-w-3xl">
         <h2 className="text-2xl font-semibold tracking-tight">FAQ</h2>

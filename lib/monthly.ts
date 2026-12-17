@@ -230,18 +230,58 @@ async function allSnapshots(): Promise<MonthSnapshot[]> {
   }
 }
 
-/** One month's snapshot, or null if it's outside the window or not complete yet. */
-export async function getMonthSnapshot(month: string): Promise<MonthSnapshot | null> {
+/**
+ * One category's share of a month: the same verified entries, re-ranked within
+ * the category. Scores don't depend on the other sites, so this is the same as
+ * ranking the category on its own.
+ */
+function forCategory(snap: MonthSnapshot, category: string): MonthSnapshot {
+  const entries = snap.entries.filter((e) => e.category === category).map((e, i) => ({ ...e, rank: i + 1 }));
+  return {
+    ...snap,
+    entries,
+    totalClicks: entries.reduce((n, e) => n + e.clicks, 0),
+    prevTotalClicks: entries.reduce((n, e) => n + e.prevClicks, 0),
+    growing: entries.filter((e) => e.growthRate > 0).length,
+    indexable: entries.length >= MIN_RANKED_FOR_CATEGORY,
+  };
+}
+
+/**
+ * One month's snapshot (optionally one category's), or null if it's outside
+ * the window or not complete yet.
+ */
+export async function getMonthSnapshot(month: string, category?: string): Promise<MonthSnapshot | null> {
   if (!isMonthKey(month)) return null;
-  return (await allSnapshots()).find((s) => s.month === month) ?? null;
+  const snap = (await allSnapshots()).find((s) => s.month === month) ?? null;
+  return snap && category ? forCategory(snap, category) : snap;
 }
 
 /**
  * Months with a real ranking (enough sites), newest first — for the archive
  * links and the sitemap, which must agree with each page's own noindex rule.
+ * With a category: the months where that category alone had enough sites.
  */
-export async function getSnapshotMonths(): Promise<{ month: string; label: string; leader: string | null; count: number }[]> {
+export async function getSnapshotMonths(
+  category?: string,
+): Promise<{ month: string; label: string; leader: string | null; count: number }[]> {
   return (await allSnapshots())
+    .map((s) => (category ? forCategory(s, category) : s))
     .filter((s) => s.indexable)
     .map((s) => ({ month: s.month, label: s.label, leader: s.entries[0]?.name ?? null, count: s.entries.length }));
+}
+
+/**
+ * Every (category, month) pair with a real ranking, from one read — for the
+ * sitemap and the "by category" links, which must agree with each page's own
+ * noindex rule.
+ */
+export async function getCategorySnapshotMonths(): Promise<{ category: string; month: string }[]> {
+  const out: { category: string; month: string }[] = [];
+  for (const snap of await allSnapshots()) {
+    const counts = new Map<string, number>();
+    for (const e of snap.entries) if (e.category) counts.set(e.category, (counts.get(e.category) ?? 0) + 1);
+    for (const [category, n] of counts) if (n >= MIN_RANKED_FOR_CATEGORY) out.push({ category, month: snap.month });
+  }
+  return out;
 }

@@ -46,8 +46,8 @@ export async function generateMetadata({
   const data = await getLeaderboardData("momentum", { category: slug });
   const thin = rankedOnly(data.organic).length < MIN_RANKED_FOR_CATEGORY;
   return {
-    title: `Top ${label} Sites by Organic Traffic`,
-    description: `The fastest-growing ${label} websites ranked by verified organic Search Console clicks on ${siteConfig.name}.`,
+    title: `${label} sites ranked by verified organic traffic`,
+    description: `${label} websites ranked by momentum in their verified Google Search Console clicks on ${siteConfig.name}: measured traffic, not estimates.`,
     alternates: { canonical: `/category/${slug}` },
     ...(thin ? { robots: { index: false, follow: true } } : {}),
   };
@@ -81,7 +81,7 @@ export default async function CategoryPage({
       <div className="mt-4 mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Top {label} sites
+            {label} sites, ranked by verified traffic
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {formatCompact(data.totalSites)} sites · {formatCompact(data.totalClicks28d)}{" "}

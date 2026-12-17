@@ -293,7 +293,7 @@ export const guideLinks: NavLink[] = [
   },
   {
     href: "/best/lol-directories",
-    label: "Best .lol directories",
+    label: ".lol directories compared",
     description: "The .lol leaderboards compared, and which to trust.",
   },
 ];

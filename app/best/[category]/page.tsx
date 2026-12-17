@@ -11,15 +11,15 @@ import { getListedSites } from "@/lib/listed";
 import { getOutboundClicks, getListingViews } from "@/lib/data";
 import { trendingOrder } from "@/lib/trending";
 import { categories, categoryLabel, siteConfig } from "@/lib/config";
+import { isIndexableRoundup } from "@/lib/indexing";
 
 export const revalidate = 3600;
 
 type Params = Promise<{ category: string }>;
 
-// A roundup needs a few real entries to be worth indexing; below this it's
-// noindex (still crawled) and left out of the sitemap, flipping to indexable
-// on its own as the category fills.
-const MIN_LISTED = 3;
+// A category page needs enough filled-in listings to be worth indexing
+// (lib/indexing.ts, shared with the sitemap); below that it's noindex (still
+// crawled), flipping to indexable on its own as the category fills.
 
 const VALID = new Set<string>(categories.map((c) => c.slug));
 
@@ -39,13 +39,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!VALID.has(category)) return { title: "Not found", robots: { index: false, follow: false } };
   const label = categoryLabel(category);
   const listed = (await getListedSites()).filter((l) => l.category === category);
-  const thin = listed.length < MIN_LISTED;
-  const title = `Best ${label} tools & indie projects (2026)`;
+  const thin = !isIndexableRoundup(listed);
+  // No "best": the order is what people visit, which is evidence of interest,
+  // not a judgement of quality.
+  const title = `${label} tools & indie projects people are visiting (2026)`;
   return {
     title,
-    description: `A curated directory of ${label} tools and indie projects, each one real and listed on ${siteConfig.name} — not a pay-to-rank list. Browse ${listed.length} and find your next tool.`,
+    description: `${listed.length} ${label} tools and indie projects listed on ${siteConfig.name}, ordered by how many people opened and visited each one this week. Listed free, never a paid ranking.`,
     alternates: { canonical: `/best/${category}` },
-    keywords: [`best ${label} tools`, `${label} tools`, `free ${label} tools`, `indie ${label}`, `${label} directory`],
+    keywords: [`${label} tools`, `free ${label} tools`, `indie ${label}`, `${label} directory`, `new ${label} tools`],
     openGraph: { title, url: `${siteConfig.url}/best/${category}` },
     ...(thin ? { robots: { index: false, follow: true } } : {}),
   };
@@ -70,8 +72,8 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
 
   const faq = [
     {
-      q: `How are these ${label} tools chosen?`,
-      a: `Every project here was submitted to the ${siteConfig.name} directory and passed a liveness and quality check — a real, reachable product, not a dead link or affiliate page. Placement is earned, never paid; you can't buy a spot.`,
+      q: `How are these ${label} tools ordered?`,
+      a: `By what people did on ${siteConfig.name} this week: visits sent to each site count three times as much as views of its listing. Fully filled-in listings come first. It's a measure of interest, not a quality score, and placement can't be bought (sponsored spots are labelled and sit apart).`,
     },
     {
       q: "Are these verified?",
@@ -86,7 +88,7 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: `Best ${label} tools & indie projects`,
+    name: `${label} tools & indie projects people are visiting`,
     numberOfItems: listed.length,
     itemListElement: shown.map((l, i) => ({
       "@type": "ListItem",
@@ -101,11 +103,12 @@ export default async function BestCategoryPage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <div className="max-w-3xl">
-        <h1 className="text-balance text-4xl font-bold tracking-tight">Best {label} tools &amp; indie projects</h1>
+        <h1 className="text-balance text-4xl font-bold tracking-tight">
+          {label} tools &amp; indie projects people are visiting
+        </h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          A curated, growing directory of {label} tools — every one real, reachable, and listed on{" "}
-          {siteConfig.name}. Unlike most &quot;best tools&quot; lists, nothing here is a paid placement or a
-          third-party estimate: projects are listed free and earn a{" "}
+          {label} projects listed on {siteConfig.name}, ordered by what people actually opened and visited this
+          week. No paid placements and no third-party estimates: projects are listed free and earn a{" "}
           <BadgeCheck className="inline-block size-4 align-[-0.2em] text-primary" /> by proving ownership,
           then a ranked spot by connecting Google Search Console.
         </p>
