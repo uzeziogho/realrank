@@ -329,6 +329,10 @@ export async function createListing(
     };
   }
   const category = input.category && VALID_CATEGORIES.has(input.category) ? input.category : null;
+  // Required since Dec 17: 58% of a month's listings ended up with no category
+  // (the automatic fill only runs with an AI key), so they never appeared on
+  // category pages, filters or "More in…" rails.
+  if (!category) return { ok: false, error: "Choose a category for your project.", code: "invalid" };
   const alternativeTo = input.alternativeTo?.trim().slice(0, MAX.alternativeTo) || null;
   const pricing = input.pricing && VALID_PRICING.has(input.pricing) ? input.pricing : null;
   const platforms = Array.isArray(input.platforms)
