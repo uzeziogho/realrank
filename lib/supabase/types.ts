@@ -353,6 +353,46 @@ export interface Database {
         Update: { id?: number; received_at?: string; delivery_id?: string | null; event_type?: string | null; http_status?: number; outcome?: string | null; error?: string | null; summary?: Json | null };
         Relationships: [];
       };
+      page_sponsors: {
+        Row: {
+          id: string;
+          page: string;
+          display_name: string;
+          site_url: string;
+          description: string | null;
+          starts_at: string;
+          ends_at: string;
+          is_active: boolean;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          page: string;
+          display_name: string;
+          site_url: string;
+          description?: string | null;
+          starts_at?: string;
+          ends_at: string;
+          is_active?: boolean;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          page?: string;
+          display_name?: string;
+          site_url?: string;
+          description?: string | null;
+          starts_at?: string;
+          ends_at?: string;
+          is_active?: boolean;
+          note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       app_settings: {
         Row: { key: string; value: Json; updated_at: string };
         Insert: { key: string; value?: Json; updated_at?: string };

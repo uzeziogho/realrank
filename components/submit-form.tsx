@@ -17,6 +17,9 @@ import {
   PLATFORM_LABELS,
 } from "@/lib/config";
 import { track, withSourceMeta } from "@/lib/track";
+import { TrackedLink } from "@/components/tracked-link";
+import { PageSponsorRow } from "@/components/page-sponsor-row";
+import type { PageSponsorAd } from "@/lib/page-sponsor-terms";
 import { HEARD_FROM_OPTIONS } from "@/lib/heard-from";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +47,7 @@ const DESC_MIN = 100;
  * Console for a full ranked spot. That panel also lives on /listed/<host>,
  * because adding the badge means leaving this page and shipping a change.
  */
-export function SubmitForm() {
+export function SubmitForm({ sponsorAds = [] }: { sponsorAds?: PageSponsorAd[] } = {}) {
   const [phase, setPhase] = useState<Phase>("form");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +55,7 @@ export function SubmitForm() {
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [host, setHost] = useState<string>("");
   const [name, setName] = useState<string>("");
+  const [category, setCategory] = useState<string>("");
   const [offer, setOffer] = useState<SpotlightOffer | null>(null);
   // Inline "name already taken" hint, checked when the name field loses focus.
   const [nameTaken, setNameTaken] = useState<string | null>(null);
@@ -133,6 +137,7 @@ export function SubmitForm() {
       track("listing_created", data.host ?? undefined);
       setHost(data.host ?? "");
       setName(payload.name);
+      setCategory(payload.category);
       setOffer(data.offer ?? null);
       setPhase("done");
     } catch {
@@ -142,7 +147,7 @@ export function SubmitForm() {
   }
 
   if (phase === "done") {
-    return <ListedSuccess host={host} name={name} offer={offer} />;
+    return <ListedSuccess host={host} name={name} category={category} offer={offer} sponsorAds={sponsorAds} />;
   }
 
   return (
@@ -363,7 +368,20 @@ export function SubmitForm() {
   );
 }
 
-function ListedSuccess({ host, name, offer }: { host: string; name: string; offer: SpotlightOffer | null }) {
+function ListedSuccess({
+  host,
+  name,
+  category,
+  offer,
+  sponsorAds,
+}: {
+  host: string;
+  name: string;
+  category: string;
+  offer: SpotlightOffer | null;
+  sponsorAds: PageSponsorAd[];
+}) {
+  const categoryName = categories.find((c) => c.slug === category)?.label ?? null;
   const permalink = `${siteConfig.url}/listed/${host}`;
   const badge = `<a href="${permalink}" target="_blank" rel="noopener">Listed on ${siteConfig.name} →</a>`;
 
@@ -424,7 +442,63 @@ function ListedSuccess({ host, name, offer }: { host: string; name: string; offe
           from a Search Console export — private, nothing saved.
         </p>
       </div>
+
+      {/* Last, once their own next steps are done: where the project now shows
+          up, and the pages makers come back to. */}
+      <div>
+        <p className="text-sm font-medium">Where people find {name || host}</p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {categoryName && (
+            <ExploreLink
+              href={`/best/${category}`}
+              label="category"
+              title={`${categoryName} projects`}
+              body="Your category page, ordered by what people visit."
+            />
+          )}
+          <ExploreLink
+            href="/listed/trending"
+            label="trending_week"
+            title="Last week's top 10"
+            body="The most visited projects of the week, posted every Monday."
+          />
+          {categoryName && (
+            <ExploreLink
+              href={`/best/fastest-growing/${category}`}
+              label="fastest_growing"
+              title={`Fastest-growing ${categoryName} sites`}
+              body="Verified Google traffic. Connect Search Console to join."
+            />
+          )}
+          <ExploreLink
+            href="/launches"
+            label="launches"
+            title="This week's climbers"
+            body="Launches and the sites climbing fastest on real Google traffic."
+          />
+        </ul>
+      </div>
+
+      <PageSponsorRow ads={sponsorAds} />
     </div>
+  );
+}
+
+function ExploreLink({ href, label, title, body }: { href: string; label: string; title: string; body: string }) {
+  return (
+    <li>
+      <TrackedLink
+        href={href}
+        event="success_explore_click"
+        label={label}
+        className="group flex h-full flex-col rounded-lg border border-border bg-card px-3.5 py-2.5 transition-colors hover:border-primary/50"
+      >
+        <span className="inline-flex items-center gap-1 text-sm font-medium group-hover:text-primary">
+          {title} <ArrowRight className="size-3.5" />
+        </span>
+        <span className="mt-0.5 text-xs text-muted-foreground">{body}</span>
+      </TrackedLink>
+    </li>
   );
 }
 

@@ -24,6 +24,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-11-19", goal: "money", title: "Revenue and conversion shown where decisions happen" },
   { date: "2026-12-04", goal: "money", title: "Spotlight open to every listing; $49 Launch boost; offer after listing" },
   { date: "2026-12-06", goal: "money", title: "Spotlight reach numbers, direct clicks, free re-run; support links" },
+  { date: "2026-12-18", goal: "money", title: "Page sponsors: labelled row on the listing confirmation and directory, sold by hand" },
 
   // ── Get more listings ─────────────────────────────────────────────────
   { date: "2026-11-09", goal: "listings", title: "Conversion batch: ref links, submit form, sharing" },
@@ -53,6 +54,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-12", goal: "discovery", title: "Projects block on blog posts; Next project button" },
   { date: "2026-12-14", goal: "discovery", title: "Directory: Trending by default, New today strip, Newest by day, day archive" },
   { date: "2026-12-14", goal: "discovery", title: "Homepage leads with discovery (Explore projects, Trending this week); Directory top-level in the nav" },
+  { date: "2026-12-18", goal: "discovery", title: "After listing: links to the category page, top 10, fastest-growing and launches" },
 
   // ── Search and AI-answer traffic to realrank.lol ──────────────────────
   { date: "2026-11-10", goal: "search", title: "Fastest-growing hub; self-canonicals; thin-page guards" },

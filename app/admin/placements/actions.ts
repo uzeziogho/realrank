@@ -6,6 +6,8 @@ import { activateSpotlight, normalizeHost } from "@/lib/listed";
 import { createManualSponsorSlot, endSpotlightNow, updateSponsorSlot, type SlotPatch } from "@/lib/placements";
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
 import { markAllNotificationsRead } from "@/lib/admin-log";
+import { createPageSponsor, endPageSponsor } from "@/lib/page-sponsors";
+import { isSponsorPage } from "@/lib/page-sponsor-terms";
 
 // Every action re-checks the admin gate: server actions are reachable on their
 // own, not only through the page that renders their forms.
@@ -87,4 +89,29 @@ export async function markNotificationsReadAction() {
   await markAllNotificationsRead();
   revalidatePath("/admin/placements");
   revalidatePath("/dashboard");
+}
+
+/** Add a page sponsor (sold by hand: one-off payment, fixed dates). */
+export async function createPageSponsorAction(fd: FormData) {
+  await requireAdmin();
+  const page = str(fd, "page");
+  if (!isSponsorPage(page)) return;
+  const result = await createPageSponsor({
+    page,
+    url: str(fd, "url"),
+    name: str(fd, "name"),
+    pitch: str(fd, "pitch"),
+    start: str(fd, "start"),
+    days: Number(str(fd, "days")),
+    note: str(fd, "note"),
+  });
+  if (!result.ok) console.error("[admin] page sponsor not created:", result.error);
+  done();
+}
+
+export async function endPageSponsorAction(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  if (id) await endPageSponsor(id);
+  done();
 }

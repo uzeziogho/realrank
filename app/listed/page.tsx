@@ -12,6 +12,8 @@ import { standingsByHost } from "@/lib/standings";
 import { BoardViews } from "@/components/board-views";
 import { DirectorySidebar } from "@/components/directory-sidebar";
 import { SpotlightLane } from "@/components/spotlight-lane";
+import { PageSponsorRow } from "@/components/page-sponsor-row";
+import { getPageSponsors } from "@/lib/page-sponsors";
 import { getListedSites, getRecentlyEdited } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData, getListingViews } from "@/lib/data";
 import { activeSpotlights, spotlightAvailability } from "@/lib/spotlight";
@@ -59,7 +61,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
   const { category: activeRaw, sort: sortRaw, q: qRaw, verified: verifiedRaw, page: pageRaw, added: addedRaw, days: daysRaw } = await searchParams;
   // Visit counts ride along with the directory read (one query for every host)
   // and also drive the "Most visited" sort.
-  const [all, visits, weekVisits, board, weekViews, edited] = await Promise.all([
+  const [all, visits, weekVisits, board, weekViews, edited, sponsorAds] = await Promise.all([
     getListedSites(),
     getOutboundClicks(),
     getOutboundClicks(7),
@@ -68,6 +70,7 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
     getListingViews(7),
     // Owner edits in the last week: the "Recently updated" section.
     getRecentlyEdited(7),
+    getPageSponsors("listed"),
   ]);
 
   // Count per category (only categories that actually have listings show up).
@@ -263,6 +266,9 @@ export default async function ListedPage({ searchParams }: { searchParams: Searc
               className="rounded-xl border border-border/60 bg-muted/20 p-4"
             />
           )}
+
+          {/* A page sponsor (sold by hand, lib/page-sponsors.ts): the unfiltered first page only. */}
+          {!active && !q && !added && !verified && page === 1 && <PageSponsorRow ads={sponsorAds} />}
 
           {showFresh && (
             <section aria-labelledby="new-today" className="flex flex-col gap-3">

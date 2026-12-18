@@ -7,7 +7,12 @@ import { getNotifications, getRecentWebhookEvents, getSetupCheck } from "@/lib/a
 import { SPONSOR } from "@/lib/sponsor";
 import { SPOTLIGHT } from "@/lib/spotlight";
 import { cn } from "@/lib/utils";
+import { CopyField } from "@/components/copy-field";
+import { listPageSponsors, pageSponsorReport, reportText, type PageSponsor, type PageSponsorReport } from "@/lib/page-sponsors";
+import { SPONSOR_PAGES, isAdLive } from "@/lib/page-sponsor-terms";
 import {
+  createPageSponsorAction,
+  endPageSponsorAction,
   createSlotAction,
   endSpotlightAction,
   grantSpotlightAction,
@@ -41,12 +46,15 @@ function spotlightState(s: AdminSpotlight, now: number): "live" | "queued" | "en
  */
 export default async function PlacementsAdminPage() {
   await requireAdmin();
-  const [{ spotlights, sponsors }, free, setup, notes, deliveries] = await Promise.all([
+  const [{ spotlights, sponsors }, free, setup, notes, deliveries, pageSponsors] = await Promise.all([
     getPlacementsOverview().catch(() => ({ spotlights: [], sponsors: [] })),
     freeSponsorPositions().catch(() => [] as number[]),
     getSetupCheck(),
     getNotifications(15),
     getRecentWebhookEvents(25),
+    listPageSponsors()
+      .then((list) => Promise.all(list.map(async (p) => ({ p, r: await pageSponsorReport(p) }))))
+      .catch(() => [] as { p: PageSponsor; r: PageSponsorReport }[]),
   ]);
   const setupProblems = setup.filter((s) => !s.ok);
   const now = Date.now();
@@ -208,6 +216,84 @@ export default async function PlacementsAdminPage() {
           <summary className="cursor-pointer font-medium">Add a sponsor slot by hand</summary>
           <p className="mt-2 text-muted-foreground">For a sponsor paying outside Dodo. It shows until the end date.</p>
           <SlotForm action={createSlotAction} submit="Add slot" />
+        </details>
+      </section>
+
+      {/* ── Page sponsors ─────────────────────────────────────────────── */}
+      <section className="mt-12">
+        <h2 className="text-lg font-semibold">Page sponsors</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          One labelled row on a single page for fixed dates, sold by hand (take a one-off payment, then add it here).
+          Views and clicks are totals with bots left out; copy the report to send the buyer.
+        </p>
+        {pageSponsors.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No page sponsors yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-card">
+            {pageSponsors.map(({ p, r }) => {
+              const state = !p.isActive || Date.parse(p.endsAt) <= now ? "ended" : isAdLive(p, now) ? "live" : "queued";
+              return (
+                <li key={p.id} className="flex flex-col gap-3 p-4 text-sm">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2 font-medium">
+                        {p.name} <StatePill state={state} />
+                      </p>
+                      <p className="break-all text-muted-foreground">{p.url}</p>
+                      <p className="text-muted-foreground">
+                        {SPONSOR_PAGES[p.page]?.name ?? p.page} · {fmt(p.startsAt)} → {fmt(p.endsAt)}
+                        {p.note ? ` · ${p.note}` : ""}
+                      </p>
+                      <p className="mt-1">
+                        <strong className="tabular-nums">{r.views.toLocaleString("en-US")}</strong> views ·{" "}
+                        <strong className="tabular-nums">{r.clicks.toLocaleString("en-US")}</strong> clicks
+                        {r.ctr !== null ? ` · ${r.ctr}%` : ""}
+                      </p>
+                    </div>
+                    {state !== "ended" && (
+                      <form action={endPageSponsorAction} className="shrink-0">
+                        <input type="hidden" name="id" value={p.id} />
+                        <button className={cn(btn, "text-danger")}>{state === "queued" ? "Cancel" : "End now"}</button>
+                      </form>
+                    )}
+                  </div>
+                  <details>
+                    <summary className="cursor-pointer text-xs font-medium text-primary">Report to send the buyer</summary>
+                    <pre className="mt-2 whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 text-xs">{reportText(p, r)}</pre>
+                    <div className="mt-2">
+                      <CopyField value={reportText(p, r)} />
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <details className="mt-3 rounded-xl border border-dashed border-border p-4 text-sm">
+          <summary className="cursor-pointer font-medium">Add a page sponsor</summary>
+          <p className="mt-2 text-muted-foreground">
+            The link keeps the buyer&apos;s source tag (?ref=, utm_…). Name up to {SPONSOR.nameMax} characters, line up to {SPONSOR.pitchMax}. Starts at
+            00:00 UTC on the start date (today if blank) and ends after the number of days.
+          </p>
+          <form action={createPageSponsorAction} className="mt-3 flex flex-wrap items-end gap-2">
+            <Field label="Page">
+              <select name="page" defaultValue="submit" className={input}>
+                {Object.entries(SPONSOR_PAGES).map(([key, v]) => (
+                  <option key={key} value={key}>
+                    {v.name} ({v.path})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Link"><input name="url" required placeholder="https://example.com/?ref=realrank" className={cn(input, "w-72")} /></Field>
+            <Field label="Name"><input name="name" required maxLength={SPONSOR.nameMax} className={input} /></Field>
+            <Field label="One line"><input name="pitch" maxLength={SPONSOR.pitchMax} className={cn(input, "w-72")} /></Field>
+            <Field label="Start (UTC)"><input name="start" type="date" className={input} /></Field>
+            <Field label="Days"><input name="days" type="number" min={1} max={365} defaultValue={30} className={cn(input, "w-20")} /></Field>
+            <Field label="Note (buyer, payment)"><input name="note" maxLength={200} className={cn(input, "w-56")} /></Field>
+            <button className={btn}>Add</button>
+          </form>
         </details>
       </section>
 

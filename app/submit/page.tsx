@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { SubmitForm } from "@/components/submit-form";
 import { getListedSites } from "@/lib/listed";
 import { siteConfig } from "@/lib/config";
+import { getPageSponsors } from "@/lib/page-sponsors";
 
 // Keep in step with the directory's cache so the social-proof count stays fresh.
 export const revalidate = 300;
@@ -22,7 +23,7 @@ const PERKS = [
 ];
 
 export default async function SubmitPage() {
-  const listed = await getListedSites();
+  const [listed, sponsorAds] = await Promise.all([getListedSites(), getPageSponsors("submit")]);
   const count = listed.length;
 
   return (
@@ -63,7 +64,7 @@ export default async function SubmitPage() {
       </ul>
 
       <div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <SubmitForm />
+        <SubmitForm sponsorAds={sponsorAds} />
       </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
