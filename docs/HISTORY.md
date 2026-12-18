@@ -186,7 +186,7 @@ From recent changes. Tick off as done. These weren't confirmed in the session th
 - [ ] Set `MAILING_ADDRESS` (required for bulk email)
 - [ ] Set `RESEND_WEBHOOK_SECRET` and add the Resend webhook at `/api/webhooks/resend` (`email.bounced`, `email.complained`)
 - [ ] Remove `EMAIL_PAUSED` from Vercel once the email controls panel is in use
-- [ ] Run migration `20261218_page_sponsors.sql` (page sponsors: the row on the /submit confirmation and /listed, and the admin section on /admin/placements). Until it runs, pages show no sponsor and the admin list is empty.
+- [x] Migration `20261218_page_sponsors.sql` (page sponsors; confirmed Dec 18)
 - [ ] For a page sponsor sale: create a one-time product in Dodo (e.g. "Builder placement, 30 days", $99) and send its payment link. The webhook ignores it (no Spotlight metadata), so after the payment add the sponsor by hand in /admin/placements → Page sponsors.
 - [ ] Optional: set `TRENDING_POST_WEBHOOK_URL` to a Zapier/Make/Buffer webhook that posts its `text` to X, to auto-post the Monday trending post (Mondays 15:00 UTC). Without it, post it from Analytics → Discover.
 - [ ] In Google Tag Manager (GTM-K8FPL73Q), add a Google Analytics (GA4) Google tag firing on all pages, then **Publish** the container. Until it's published, the snippet loads but nothing is sent.
