@@ -19,7 +19,7 @@ import { trendingRankFor, weekLabel } from "@/lib/weekly-trending";
 import { TrackedLink } from "@/components/tracked-link";
 import { SPOTLIGHT, LAUNCH_BOOST, recommendedPlan, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { ListingCard } from "@/components/listing-card";
-import { getListingByHost, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
+import { getPublicListing, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
 import { SitePreview } from "@/components/site-preview";
 import { ImpressionBeacon } from "@/components/impression-beacon";
@@ -43,7 +43,7 @@ type Params = Promise<{ host: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { host: raw } = await params;
   const host = normalizeHost(raw) ?? raw.toLowerCase();
-  const listing = await getListingByHost(host);
+  const listing = await getPublicListing(host);
   if (!listing) return { title: "Listing not found", robots: { index: false, follow: false } };
 
   return {
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ListingProfilePage({ params }: { params: Params }) {
   const { host: raw } = await params;
   const host = normalizeHost(raw) ?? raw.toLowerCase();
-  const listing = await getListingByHost(host);
+  const listing = await getPublicListing(host);
   if (!listing) notFound();
 
   // What this listing has actually done for the site: all-time outbound clicks

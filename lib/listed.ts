@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { restrictedContent, RESTRICTED_MESSAGE } from "@/lib/content-policy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
@@ -486,48 +487,71 @@ const LIST_COLUMNS =
 const LIST_PAGE = 500;
 
 /**
- * Active listings from row `from`, cached on its own so no single cache entry
- * grows without bound. Keyed by row offset (not page number), so the loader
- * below can advance by however many rows Supabase actually returned.
+ * The directory is read in two parts, because each refresh is Supabase egress
+ * and the whole directory is thousands of rows:
+ * - recent: listings from the last two to three days (a few hundred rows),
+ *   refreshed every 30 minutes so new projects reach "New today" quickly;
+ * - older: everything before that, which rarely changes, refreshed every six
+ *   hours (and at once on any edit, through LISTED_TAG).
+ * Both are keyed by the same UTC day boundary, so no listing falls between them.
  */
-const readListedPage = unstable_cache(
-  async (from: number): Promise<Listing[]> => {
-    const { data, error } = await createServiceClient()
-      .from("listed_sites")
-      .select(LIST_COLUMNS)
-      .eq("is_active", true)
-      .order("owner_verified", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: true }) // unique tiebreaker, so pages never overlap
-      .range(from, from + LIST_PAGE - 1);
+function listBoundary(now = Date.now()): string {
+  const d = new Date(now - 2 * 86_400_000);
+  return `${d.toISOString().slice(0, 10)}T00:00:00Z`;
+}
+
+const listQuery = () =>
+  createServiceClient()
+    .from("listed_sites")
+    .select(LIST_COLUMNS)
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true }); // unique tiebreaker, so pages never overlap
+
+/** Older listings (created before `boundary`) from row `from`, one cache entry per page. */
+const readOlderPage = unstable_cache(
+  async (boundary: string, from: number): Promise<Listing[]> => {
+    const { data, error } = await listQuery().lt("created_at", boundary).range(from, from + LIST_PAGE - 1);
     if (error) throw error;
     return (data ?? []).map((row) => toListing(row as unknown as ListedSite));
   },
-  // v3: new column set. Refreshed every 30 minutes (each refresh re-reads the
-  // whole directory, so this is the main lever on database egress).
-  ["listed-sites-page-v3"],
+  ["listed-older-page-v1"],
+  { revalidate: 6 * 3600, tags: [LISTED_TAG] },
+);
+
+/** Listings created since `boundary` (a few hundred). */
+const readRecent = unstable_cache(
+  async (boundary: string): Promise<Listing[]> => {
+    const rows = await fetchAll((a, b) => listQuery().gte("created_at", boundary).range(a, b));
+    return rows.map((row) => toListing(row as unknown as ListedSite));
+  },
+  ["listed-recent-v1"],
   { revalidate: 1800, tags: [LISTED_TAG] },
 );
 
 /**
- * Every active listing, newest first (verified pinned above unverified), read
- * in pages so the directory never silently stops at Supabase's 1,000-row cap.
+ * Every active listing, verified pinned above unverified, newest first within
+ * each, read in pages so the directory never silently stops at Supabase's
+ * 1,000-row cap.
  */
 export async function getListedSites(): Promise<Listing[]> {
   if (!isSupabaseConfigured()) return [];
   try {
+    const boundary = listBoundary();
     const out: Listing[] = [];
     const seen = new Set<string>();
+    for (const r of await readRecent(boundary)) if (!seen.has(r.host)) (seen.add(r.host), out.push(r));
     // Advance by the rows actually returned, and stop on an empty page, so a
     // lower server-side row cap can never cut the directory short.
     for (let from = 0; ; ) {
-      const rows = await readListedPage(from);
+      const rows = await readOlderPage(boundary, from);
       if (rows.length === 0) break;
       // Pages refresh independently, so a row can briefly sit on two of them.
       for (const r of rows) if (!seen.has(r.host)) (seen.add(r.host), out.push(r));
       from += rows.length;
     }
-    return out;
+    // Verified first, then newest (stable sort keeps the newest-first order within each).
+    return out.sort((a, b) => Number(b.ownerVerified) - Number(a.ownerVerified));
   } catch (err) {
     console.error("[listed] read failed:", err);
     return [];
@@ -584,6 +608,33 @@ export async function getListingByHost(host: string): Promise<Listing | null> {
     return null;
   }
 }
+
+/**
+ * One listing for its public page and share image, cached per host for an hour
+ * and refreshed at once by any change to the directory (LISTED_TAG). Without
+ * this, every refresh of every project page read the full row from Supabase
+ * (three times: metadata, page and image), and crawlers revisit thousands of
+ * them a day. Edits, the webhook and checks keep using getListingByHost.
+ */
+const readPublicListing = unstable_cache(
+  async (host: string): Promise<Listing | null> => {
+    const listing = await getListingByHost(host);
+    // Never cache "not found": a project listed a minute later must show at once.
+    if (!listing) throw new Error("listing-not-found");
+    return listing;
+  },
+  ["public-listing-v1"],
+  { revalidate: 3600, tags: [LISTED_TAG] },
+);
+
+export const getPublicListing = cache(async (host: string): Promise<Listing | null> => {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    return await readPublicListing(host);
+  } catch {
+    return getListingByHost(host);
+  }
+});
 
 /** Host slugs for static params / sitemap. */
 export async function getListedHosts(): Promise<string[]> {

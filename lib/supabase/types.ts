@@ -767,6 +767,22 @@ export interface Database {
         Args: { p_event: string; p_label: string };
         Returns: undefined;
       };
+      outbound_host_totals: {
+        Args: { p_from?: string | null };
+        Returns: { host: string; hits: number }[];
+      };
+      event_label_totals: {
+        Args: { p_event: string; p_from: string; p_to: string };
+        Returns: { label: string; hits: number }[];
+      };
+      traffic_breakdown_top: {
+        Args: { p_from: string; p_limit?: number };
+        Returns: { dimension: string; label: string; hits: number }[];
+      };
+      event_day_totals: {
+        Args: { p_from: string; p_to: string };
+        Returns: { day: string; event: string; hits: number }[];
+      };
       bump_outbound_click: {
         Args: { p_host: string };
         Returns: undefined;

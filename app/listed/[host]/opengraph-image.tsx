@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getListingByHost, normalizeHost } from "@/lib/listed";
+import { getPublicListing, normalizeHost } from "@/lib/listed";
 import { getOutboundClicks } from "@/lib/data";
 import { categoryLabel, siteConfig, VISITS_FLOOR } from "@/lib/config";
 import { formatCompact, hostname } from "@/lib/utils";
@@ -61,7 +61,7 @@ async function faviconDataUri(siteUrl: string): Promise<string | null> {
 export default async function Image({ params }: { params: Promise<{ host: string }> }) {
   const { host: raw } = await params;
   const host = normalizeHost(raw) ?? raw;
-  const listing = await getListingByHost(host);
+  const listing = await getPublicListing(host);
 
   const name = listing?.displayName ?? siteConfig.name;
   const rawTagline = listing?.tagline ?? siteConfig.description;

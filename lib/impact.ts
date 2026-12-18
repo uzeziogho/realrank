@@ -451,7 +451,9 @@ const readRaw = unstable_cache(
     };
   },
   ["impact-v3"],
-  { revalidate: 1800 },
+  // Six hours: it reads complete days only, so data changes once a day, and
+  // each refresh pulls weeks of raw rows (Supabase egress).
+  { revalidate: 6 * 3600 },
 );
 
 /**

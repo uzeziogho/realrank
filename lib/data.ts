@@ -350,7 +350,18 @@ export async function getTrafficBreakdown(days = 30): Promise<TrafficBreakdown> 
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - days);
     const supabase = createServiceClient();
-    // One row per day × dimension × label: paged past the 1,000-row cap.
+    const sinceDay = since.toISOString().slice(0, 10);
+    // Top labels per dimension, summed in the database (a handful of rows).
+    try {
+      const { data: top, error } = await supabase.rpc("traffic_breakdown_top", { p_from: sinceDay, p_limit: 6 });
+      if (error) throw error;
+      const pick = (d: string) =>
+        (top ?? []).filter((r) => r.dimension === d).map((r) => ({ label: r.label, hits: Number(r.hits) }));
+      return { sources: pick("source"), pages: pick("path"), countries: pick("country"), devices: pick("device") };
+    } catch (err) {
+      if (!isMissingFunction(err)) throw err;
+    }
+    // Before migration 20261219: one row per day × dimension × label, paged past the 1,000-row cap.
     const data = await fetchAll((from, to) =>
       supabase
         .from("site_traffic_breakdown")
@@ -548,22 +559,76 @@ export async function getConnectFunnel(days = 30): Promise<ConnectFunnel> {
  * day adds up fast) and cached for 30 minutes so the directory doesn't re-read
  * every row on each visit. Returned as pairs: Maps don't survive the cache.
  */
+/**
+ * The summing functions from migration 20261219_aggregate_reads.sql return
+ * totals instead of raw rows (the main lever on Supabase egress). Until that
+ * migration runs, PostgREST answers "function not found" and each caller falls
+ * back to reading raw rows as before.
+ */
+export function isMissingFunction(err: unknown): boolean {
+  const e = err as { code?: string; message?: string } | null;
+  return e?.code === "PGRST202" || e?.code === "42883" || /could not find the function/i.test(e?.message ?? "");
+}
+
+/** Hits per label for one event between two days, summed in the database (falls back to raw rows). */
+export async function eventLabelTotals(event: string, fromDay: string, toDay: string): Promise<Map<string, number>> {
+  const supabase = createServiceClient();
+  const totals = new Map<string, number>();
+  try {
+    const rows = await fetchAll((a, b) =>
+      supabase.rpc("event_label_totals", { p_event: event, p_from: fromDay, p_to: toDay }).range(a, b),
+    );
+    for (const r of rows) totals.set(r.label, Number(r.hits));
+    return totals;
+  } catch (err) {
+    if (!isMissingFunction(err)) throw err;
+  }
+  const rows = await fetchAll((a, b) =>
+    supabase
+      .from("site_events")
+      .select("label, hits, day")
+      .eq("event", event)
+      .gte("day", fromDay)
+      .lte("day", toDay)
+      .order("label")
+      .order("day")
+      .range(a, b),
+  );
+  for (const r of rows) totals.set(r.label, (totals.get(r.label) ?? 0) + Number(r.hits));
+  return totals;
+}
+
+/** Visits sent per host from a day (null = all time), summed in the database (falls back to raw rows). */
+export async function outboundHostTotals(fromDay: string | null, toDay?: string): Promise<Map<string, number>> {
+  const supabase = createServiceClient();
+  const totals = new Map<string, number>();
+  if (!toDay) {
+    try {
+      const rows = await fetchAll((a, b) => supabase.rpc("outbound_host_totals", { p_from: fromDay }).range(a, b));
+      for (const r of rows) totals.set(r.host, Number(r.hits));
+      return totals;
+    } catch (err) {
+      if (!isMissingFunction(err)) throw err;
+    }
+  }
+  const rows = await fetchAll((a, b) => {
+    let q = supabase.from("site_outbound_clicks").select("host, hits, day");
+    if (fromDay) q = q.gte("day", fromDay);
+    if (toDay) q = q.lte("day", toDay);
+    return q.order("host").order("day").range(a, b);
+  });
+  for (const r of rows) totals.set(r.host, (totals.get(r.host) ?? 0) + Number(r.hits));
+  return totals;
+}
+
 const readOutboundTotals = unstable_cache(
   async (days: number | null): Promise<[string, number][]> => {
-    const supabase = createServiceClient();
     const sinceDay =
       days === null ? null : new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-    const rows = await fetchAll((from, to) => {
-      let q = supabase.from("site_outbound_clicks").select("host, hits, day");
-      if (sinceDay) q = q.gte("day", sinceDay);
-      return q.order("host").order("day").range(from, to);
-    });
-    const totals = new Map<string, number>();
-    for (const r of rows) totals.set(r.host, (totals.get(r.host) ?? 0) + Number(r.hits));
-    return [...totals];
+    return [...(await outboundHostTotals(sinceDay))];
   },
-  ["outbound-totals-v1"],
-  // 30 minutes: each refresh reads every matching row (egress), and visit counts don't need to be fresher.
+  ["outbound-totals-v2"],
+  // 30 minutes. Summed in the database, so a refresh reads one row per host.
   { revalidate: 1800 },
 );
 
@@ -585,24 +650,14 @@ export async function getOutboundClicks(days?: number): Promise<Map<string, numb
  */
 const readListingViews = unstable_cache(
   async (days: number): Promise<[string, number][]> => {
-    const supabase = createServiceClient();
     const sinceDay = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-    const rows = await fetchAll((from, to) =>
-      supabase
-        .from("site_events")
-        .select("label, hits, day")
-        .eq("event", "listing_view")
-        .gte("day", sinceDay)
-        .order("label")
-        .order("day")
-        .range(from, to),
-    );
-    const totals = new Map<string, number>();
-    for (const r of rows) if (r.label) totals.set(r.label, (totals.get(r.label) ?? 0) + Number(r.hits));
+    const today = new Date().toISOString().slice(0, 10);
+    const totals = await eventLabelTotals("listing_view", sinceDay, today);
+    totals.delete("");
     return [...totals];
   },
-  ["listing-views-v1"],
-  // 30 minutes: each refresh reads every matching row (egress), and visit counts don't need to be fresher.
+  ["listing-views-v2"],
+  // 30 minutes. Summed in the database, so a refresh reads one row per project.
   { revalidate: 1800 },
 );
 
@@ -947,6 +1002,14 @@ async function readEventRows(
   start: string,
   end: string,
 ): Promise<{ day: string; event: string; hits: number }[]> {
+  // Summed per (day, event) in the database: one row per event per day instead
+  // of one per label (listing views alone add one per project per day).
+  try {
+    const rows = await fetchAll((a, b) => supabase.rpc("event_day_totals", { p_from: start, p_to: end }).range(a, b));
+    return rows.map((r) => ({ day: r.day, event: r.event, hits: Number(r.hits) }));
+  } catch (err) {
+    if (!isMissingFunction(err)) throw err;
+  }
   const out: { day: string; event: string; hits: number }[] = [];
   for (let from = 0; ; from += EVENT_PAGE_SIZE) {
     const { data, error } = await supabase
