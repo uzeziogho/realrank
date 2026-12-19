@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { TrackedLink } from "@/components/tracked-link";
+import { ImpressionBeacon } from "@/components/impression-beacon";
+import { BOARD_SPONSOR_CLICK, BOARD_SPONSOR_VIEW } from "@/lib/page-sponsor-terms";
 import { SPONSOR } from "@/lib/sponsor";
 import { ArrowUpRight, TrendingUp, TrendingDown, Minus, ChevronUp, ChevronDown, Sparkles, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -312,16 +314,19 @@ function SponsoredRowItem({ row, className }: { row: SponsoredRow; className?: s
           Ad
         </span>
       </div>
+      <ImpressionBeacon event={BOARD_SPONSOR_VIEW} label={row.id} />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <a
+          <TrackedLink
+            event={BOARD_SPONSOR_CLICK}
+            label={row.id}
             href={row.siteUrl}
             target="_blank"
             rel="noopener nofollow sponsored"
             className="truncate text-base font-semibold text-foreground hover:underline"
           >
             {row.displayName}
-          </a>
+          </TrackedLink>
           <Badge variant="sponsored" className="shrink-0">
             Sponsored
           </Badge>
@@ -329,7 +334,9 @@ function SponsoredRowItem({ row, className }: { row: SponsoredRow; className?: s
         <p className="truncate text-sm text-muted-foreground">{row.description}</p>
       </div>
       <div className="col-span-2 md:col-span-3 md:col-start-3 md:flex md:items-center md:justify-end">
-        <a
+        <TrackedLink
+          event={BOARD_SPONSOR_CLICK}
+          label={row.id}
           href={row.siteUrl}
           target="_blank"
           rel="noopener nofollow sponsored"
@@ -337,7 +344,7 @@ function SponsoredRowItem({ row, className }: { row: SponsoredRow; className?: s
         >
           {row.ctaLabel ?? "Learn more"}
           <ArrowUpRight className="size-3.5" />
-        </a>
+        </TrackedLink>
       </div>
     </li>
   );

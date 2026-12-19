@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LEADERBOARD_TAG, getEventHitsBetween, getHostClicksBetween } from "@/lib/data";
 import { LISTED_TAG, activateSpotlight } from "@/lib/listed";
 import { SPOTLIGHT } from "@/lib/spotlight";
+import { BOARD_SPONSOR_CLICK, BOARD_SPONSOR_VIEW, SPOTLIGHT_VISIT } from "@/lib/page-sponsor-terms";
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
 import {
   alertOwner,
@@ -272,7 +273,7 @@ async function spotlightBuyer(supabase: ReturnType<typeof createServiceClient>, 
 }
 
 /** A payment that was bought (not a comp, a hand-started run or a free re-run), so it qualifies for the re-run promise. */
-function isPaidPayment(paymentId: string): boolean {
+export function isPaidPayment(paymentId: string): boolean {
   return !/^(admin-|manual-|rerun-)/.test(paymentId);
 }
 
@@ -428,17 +429,50 @@ export async function lastSpotlightResult(): Promise<{ host: string; days: numbe
 // Admin
 // ───────────────────────────────────────────────────────────────────────────
 
+/** Bot-filtered reach of one placement over the days it ran (up to today). */
+export interface PlacementStats {
+  fromDay: string;
+  toDay: string;
+  views: number;
+  clicks: number;
+}
+
 export interface AdminSpotlight {
   host: string;
   name: string;
   start: string | null;
   until: string;
   payments: SpotlightPayment[];
+  /** Times the card was shown, and clicks out to the site from the card (counted from Dec 19, 2026). */
+  stats: PlacementStats | null;
 }
 
 export interface AdminSponsor {
   slot: SponsoredSlot;
   billing: SponsorSubscription | null;
+  /** Views and clicks of the leaderboard row (counted from Dec 19, 2026). */
+  stats: PlacementStats | null;
+}
+
+/** Views and clicks between two instants, for one label; null for a run that hasn't started. */
+async function statsBetween(
+  viewEvent: string,
+  clickEvent: string,
+  label: string,
+  start: string | null,
+  end: string | null,
+): Promise<PlacementStats | null> {
+  const now = Date.now();
+  const from = start ? Date.parse(start) : NaN;
+  if (!Number.isFinite(from) || from > now) return null;
+  const to = Math.min(now, end && Number.isFinite(Date.parse(end)) ? Date.parse(end) - 1 : now);
+  const fromDay = isoDay(from);
+  const toDay = isoDay(Math.max(from, to));
+  const [views, clicks] = await Promise.all([
+    getEventHitsBetween(viewEvent, fromDay, toDay, label),
+    getEventHitsBetween(clickEvent, fromDay, toDay, label),
+  ]);
+  return { fromDay, toDay, views, clicks };
 }
 
 /** Everything paid, recent first: Spotlights from the last 30 days and every sponsor slot. */
@@ -456,17 +490,25 @@ export async function getPlacementsOverview(): Promise<{ spotlights: AdminSpotli
     supabase.from("sponsored_slots").select("*").order("created_at", { ascending: false }),
     supabase.from("sponsor_subscriptions").select("*"),
   ]);
-  const spotlights = (listings ?? []).map((l) => ({
-    host: l.host,
-    name: l.display_name,
-    start: l.spotlight_started_at,
-    until: l.spotlight_until!,
-    payments: (payments ?? []).filter((p) => p.host === l.host),
-  }));
-  const sponsors = (slots ?? []).map((slot) => ({
-    slot,
-    billing: (bills ?? []).find((b) => b.slot_id === slot.id || (slot.subscription_id && b.subscription_id === slot.subscription_id)) ?? null,
-  }));
+  const spotlights = await Promise.all(
+    (listings ?? []).map(async (l) => ({
+      host: l.host,
+      name: l.display_name,
+      start: l.spotlight_started_at,
+      until: l.spotlight_until!,
+      payments: (payments ?? []).filter((p) => p.host === l.host),
+      stats: await statsBetween("spotlight_view", SPOTLIGHT_VISIT, l.host, l.spotlight_started_at, l.spotlight_until),
+    })),
+  );
+  const sponsors = await Promise.all(
+    (slots ?? []).map(async (slot) => ({
+      slot,
+      billing: (bills ?? []).find((b) => b.slot_id === slot.id || (slot.subscription_id && b.subscription_id === slot.subscription_id)) ?? null,
+      stats: slot.is_active || slot.status === "ended"
+        ? await statsBetween(BOARD_SPONSOR_VIEW, BOARD_SPONSOR_CLICK, slot.id, slot.starts_at ?? slot.created_at, slot.ends_at)
+        : null,
+    })),
+  );
   return { spotlights, sponsors };
 }
 

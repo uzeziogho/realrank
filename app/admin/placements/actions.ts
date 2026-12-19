@@ -7,7 +7,7 @@ import { createManualSponsorSlot, endSpotlightNow, updateSponsorSlot, type SlotP
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
 import { markAllNotificationsRead } from "@/lib/admin-log";
 import { createPageSponsor, endPageSponsor } from "@/lib/page-sponsors";
-import { isSponsorPage } from "@/lib/page-sponsor-terms";
+import { isSponsorPage, FREE_TEST_NOTE } from "@/lib/page-sponsor-terms";
 
 // Every action re-checks the admin gate: server actions are reachable on their
 // own, not only through the page that renders their forms.
@@ -103,7 +103,7 @@ export async function createPageSponsorAction(fd: FormData) {
     pitch: str(fd, "pitch"),
     start: str(fd, "start"),
     days: Number(str(fd, "days")),
-    note: str(fd, "note"),
+    note: fd.get("free_test") === "on" ? [FREE_TEST_NOTE, str(fd, "note")].filter(Boolean).join(" · ") : str(fd, "note"),
   });
   if (!result.ok) console.error("[admin] page sponsor not created:", result.error);
   done();

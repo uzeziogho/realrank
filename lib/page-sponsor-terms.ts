@@ -20,6 +20,18 @@ export function isSponsorPage(v: string): v is SponsorPage {
 export const PAGE_SPONSOR_VIEW = "page_sponsor_view";
 export const PAGE_SPONSOR_CLICK = "page_sponsor_click";
 
+/** The leaderboard's sponsored row (label: the sponsored_slots id). */
+export const BOARD_SPONSOR_VIEW = "board_sponsor_view";
+export const BOARD_SPONSOR_CLICK = "board_sponsor_click";
+/** A click out to the site from a Spotlight card (label: host). Views are spotlight_view. */
+export const SPOTLIGHT_VISIT = "spotlight_visit";
+
+/** A placement given away to measure a spot before selling it: its note starts with this. */
+export const FREE_TEST_NOTE = "Free test";
+export function isFreeTest(note: string | null | undefined): boolean {
+  return !!note && note.toLowerCase().startsWith(FREE_TEST_NOTE.toLowerCase());
+}
+
 /** What the row needs to render. */
 export interface PageSponsorAd {
   id: string;

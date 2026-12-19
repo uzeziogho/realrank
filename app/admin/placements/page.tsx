@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
-import { getPlacementsOverview, freeSponsorPositions, type AdminSponsor, type AdminSpotlight } from "@/lib/placements";
+import { getPlacementsOverview, freeSponsorPositions, type AdminSponsor, type AdminSpotlight, type PlacementStats, isPaidPayment } from "@/lib/placements";
 import { getNotifications, getRecentWebhookEvents, getSetupCheck } from "@/lib/admin-log";
 import { SPONSOR } from "@/lib/sponsor";
 import { SPOTLIGHT } from "@/lib/spotlight";
 import { cn } from "@/lib/utils";
 import { CopyField } from "@/components/copy-field";
 import { listPageSponsors, pageSponsorReport, reportText, type PageSponsor, type PageSponsorReport } from "@/lib/page-sponsors";
-import { SPONSOR_PAGES, isAdLive } from "@/lib/page-sponsor-terms";
+import { SPONSOR_PAGES, isAdLive, isFreeTest } from "@/lib/page-sponsor-terms";
 import {
   createPageSponsorAction,
   endPageSponsorAction,
@@ -127,6 +127,33 @@ export default async function PlacementsAdminPage() {
       </dl>
 
       {/* ── Spotlights ─────────────────────────────────────────────────── */}
+      {/* ── Compare ───────────────────────────────────────────────────── */}
+      <ComparePlacements
+        rows={[
+          ...pageSponsors.map(({ p, r }) => ({
+            key: `page-${p.id}`,
+            spot: `Page row · ${SPONSOR_PAGES[p.page]?.path ?? p.page}`,
+            ad: p.name,
+            fromDay: r.fromDay,
+            toDay: r.toDay,
+            views: r.views,
+            clicks: r.clicks,
+            test: isFreeTest(p.note),
+            started: Date.parse(p.startsAt) <= now,
+          })),
+          ...spotlights.flatMap((s) =>
+            s.stats
+              ? [{ key: `spot-${s.host}`, spot: "Spotlight lane", ad: s.name, ...s.stats, test: !s.payments.some((x) => !x.refunded_at && isPaidPayment(x.payment_id)), started: true }]
+              : [],
+          ),
+          ...sponsors.flatMap((s) =>
+            s.stats
+              ? [{ key: `board-${s.slot.id}`, spot: `Leaderboard · after #${s.slot.position_after_rank}`, ad: s.slot.display_name, ...s.stats, test: !s.billing, started: true }]
+              : [],
+          ),
+        ]}
+      />
+
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Spotlights (last 30 days)</h2>
         {spotlights.length === 0 ? (
@@ -145,6 +172,7 @@ export default async function PlacementsAdminPage() {
                     </p>
                     <p className="text-muted-foreground">{s.host} · {fmt(s.start)} → {fmt(s.until)}</p>
                     <p className="text-muted-foreground">Buyer: {buyer ?? "unknown"}</p>
+                    {s.stats && <StatsLine stats={s.stats} />}
                     {s.payments.length > 0 && (
                       <ul className="mt-1 text-xs text-muted-foreground">
                         {s.payments.map((p) => (
@@ -292,6 +320,9 @@ export default async function PlacementsAdminPage() {
             <Field label="Start (UTC)"><input name="start" type="date" className={input} /></Field>
             <Field label="Days"><input name="days" type="number" min={1} max={365} defaultValue={30} className={cn(input, "w-20")} /></Field>
             <Field label="Note (buyer, payment)"><input name="note" maxLength={200} className={cn(input, "w-56")} /></Field>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input type="checkbox" name="free_test" /> Free test (the report says nothing was paid)
+            </label>
             <button className={btn}>Add</button>
           </form>
         </details>
@@ -345,6 +376,90 @@ export default async function PlacementsAdminPage() {
   );
 }
 
+const ctrOf = (views: number, clicks: number) => (views > 0 ? `${((clicks / views) * 100).toFixed(1)}%` : "—");
+
+/** Views and clicks of a Spotlight run or a leaderboard ad, bots left out. */
+function StatsLine({ stats }: { stats: PlacementStats }) {
+  return (
+    <p className="mt-1">
+      <strong className="tabular-nums">{stats.views.toLocaleString("en-US")}</strong> views ·{" "}
+      <strong className="tabular-nums">{stats.clicks.toLocaleString("en-US")}</strong> clicks · {ctrOf(stats.views, stats.clicks)}
+      <span className="text-xs text-muted-foreground"> ({stats.fromDay} → {stats.toDay})</span>
+    </p>
+  );
+}
+
+interface CompareRow {
+  key: string;
+  spot: string;
+  ad: string;
+  fromDay: string;
+  toDay: string;
+  views: number;
+  clicks: number;
+  test: boolean;
+  started: boolean;
+}
+
+/**
+ * Every placement side by side: the same counting everywhere (bots out, a view
+ * once per page load with half the ad on screen), so spots can be compared
+ * before one is priced. Per day, because tests rarely run the same length.
+ */
+function ComparePlacements({ rows }: { rows: CompareRow[] }) {
+  const ran = rows.filter((r) => r.started);
+  const days = (r: CompareRow) => Math.max(1, Math.round((Date.parse(r.toDay) - Date.parse(r.fromDay)) / 86_400_000) + 1);
+  return (
+    <section className="mt-10">
+      <h2 className="text-lg font-semibold">Compare placements</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Every spot counted the same way: bots left out, a view once per page load when half the ad is on screen, a click on
+        its link. Leaderboard and Spotlight clicks are counted from Dec 19, 2026. Treat a spot with under ~500 views as not
+        enough data yet.
+      </p>
+      {ran.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Nothing has run yet. Add a free test below to start measuring.</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">Spot</th>
+                <th className="px-3 py-2 font-medium">Ad</th>
+                <th className="px-3 py-2 font-medium">Days</th>
+                <th className="px-3 py-2 text-right font-medium">Views</th>
+                <th className="px-3 py-2 text-right font-medium">Clicks</th>
+                <th className="px-3 py-2 text-right font-medium">Click rate</th>
+                <th className="px-3 py-2 text-right font-medium">Views/day</th>
+                <th className="px-3 py-2 text-right font-medium">Clicks/day</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {ran.map((r) => (
+                <tr key={r.key}>
+                  <td className="px-3 py-2">{r.spot}</td>
+                  <td className="px-3 py-2">
+                    {r.ad}
+                    {r.test && <span className="ml-1 text-xs text-muted-foreground">(free)</span>}
+                  </td>
+                  <td className="px-3 py-2 tabular-nums text-muted-foreground">
+                    {days(r)} <span className="text-xs">({r.fromDay.slice(5)} → {r.toDay.slice(5)})</span>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{r.views.toLocaleString("en-US")}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{r.clicks.toLocaleString("en-US")}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{ctrOf(r.views, r.clicks)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{(r.views / days(r)).toFixed(1)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{(r.clicks / days(r)).toFixed(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function SponsorRow({ s, now }: { s: AdminSponsor; now: number }) {
   const { slot, billing } = s;
   const live = slot.is_active && (!slot.ends_at || Date.parse(slot.ends_at) > now);
@@ -360,6 +475,7 @@ function SponsorRow({ s, now }: { s: AdminSponsor; now: number }) {
             {slot.site_url || "no link yet"} · after #{slot.position_after_rank} · until {fmt(slot.ends_at)}
           </p>
           {slot.description && <p className="text-muted-foreground">“{slot.description}”</p>}
+          {s.stats && <StatsLine stats={s.stats} />}
           {billing ? (
             <p className="text-xs text-muted-foreground">
               {billing.subscription_id} · {billing.customer_email ?? "no email"} · billing {billing.status} · paid through{" "}

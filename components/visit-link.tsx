@@ -1,5 +1,6 @@
 "use client";
 
+import { SPOTLIGHT_VISIT } from "@/lib/page-sponsor-terms";
 import type { ReactNode } from "react";
 import { track } from "@/lib/track";
 import { withRef } from "@/lib/utils";
@@ -82,6 +83,7 @@ export function VisitLink({
 function recordVisit(host: string, surface: OutboundSurface): void {
   track("outbound_click", host);
   track("outbound_surface", surface);
+  if (surface === "spotlight") track(SPOTLIGHT_VISIT, host);
   if (firstVisitToday(host)) countVisit(host);
 }
 

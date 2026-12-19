@@ -11,8 +11,7 @@ import {
   SPONSOR_PAGES,
   isAdLive,
   type PageSponsorAd,
-  type SponsorPage,
-} from "@/lib/page-sponsor-terms";
+  type SponsorPage, isFreeTest } from "@/lib/page-sponsor-terms";
 import type { Database } from "@/lib/supabase/types";
 
 /**
@@ -189,5 +188,6 @@ export function reportText(s: PageSponsor, r: PageSponsorReport): string {
     `Times your row was shown: ${r.views.toLocaleString("en-US")}`,
     `Clicks on your link: ${r.clicks.toLocaleString("en-US")}${r.ctr !== null ? ` (${r.ctr}% of views)` : ""}`,
     `Counts are totals only, with automated traffic (bots) left out. A view is counted once per page load, when at least half the row is on screen.`,
+    ...(isFreeTest(s.note) ? ["This was a free test placement: nothing was paid."] : []),
   ].join("\n");
 }
