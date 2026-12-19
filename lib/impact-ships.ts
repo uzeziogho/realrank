@@ -55,7 +55,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-14", goal: "discovery", title: "Directory: Trending by default, New today strip, Newest by day, day archive" },
   { date: "2026-12-14", goal: "discovery", title: "Homepage leads with discovery (Explore projects, Trending this week); Directory top-level in the nav" },
   { date: "2026-12-18", goal: "discovery", title: "After listing: links to the category page, top 10, fastest-growing and launches" },
-  { date: "2026-12-20", goal: "visits", title: "Spotlight lane on every project page" },
+  { date: "2026-12-19", goal: "visits", title: "Spotlight lane on every project page" },
 
   // ── Search and AI-answer traffic to realrank.lol ──────────────────────
   { date: "2026-11-10", goal: "search", title: "Fastest-growing hub; self-canonicals; thin-page guards" },
