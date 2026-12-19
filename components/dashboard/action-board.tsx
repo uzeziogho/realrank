@@ -159,6 +159,7 @@ const SURFACE_LABEL: Record<string, string> = {
   launches: "Launches board",
   alternatives: "\"<site> alternatives\" pages",
   stats_report: "Monthly Index report",
+  trending_week: "Top 10 last week",
 };
 
 /** Which pages send visitors on to listed sites, so changes to them can be measured. */

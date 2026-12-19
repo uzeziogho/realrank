@@ -17,7 +17,9 @@ import { ShareListing } from "@/components/share-listing";
 import { TrendingChip } from "@/components/trending-chip";
 import { trendingRankFor, weekLabel } from "@/lib/weekly-trending";
 import { TrackedLink } from "@/components/tracked-link";
-import { SPOTLIGHT, LAUNCH_BOOST, recommendedPlan, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
+import { SpotlightLane } from "@/components/spotlight-lane";
+import { siteSlug } from "@/lib/site";
+import { SPOTLIGHT, LAUNCH_BOOST, activeSpotlights, recommendedPlan, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { ListingCard } from "@/components/listing-card";
 import { getPublicListing, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
@@ -81,6 +83,8 @@ export default async function ListingProfilePage({ params }: { params: Params })
   const spotlightQueued = isSpotlightQueued(listing);
   // Booking never dead-ends: with every slot taken it queues for the first free one.
   const { slotsLeft, nextOpens } = spotlightAvailability(allListings);
+  const laneSpotlights = activeSpotlights(allListings).filter((l) => l.host !== listing.host);
+  const laneMover = board?.organic.find((s) => !s.pending && siteSlug(s.siteUrl) !== listing.host) ?? null;
   const canBook = !spotlightLive && !spotlightQueued;
   const checkout = canBook ? spotlightCheckoutUrl(listing.host) : null;
   const boostCheckout = canBook ? spotlightCheckoutUrl(listing.host, "boost") : null;
@@ -301,6 +305,20 @@ export default async function ListingProfilePage({ params }: { params: Params })
           </span>
         </p>
       )}
+
+      {/* Spotlight lane: paid projects (labelled, a tap opens the site) and the
+          week's fastest-growing verified site (earned). Here because project
+          pages are where most visits to projects start; never this project itself. */}
+      <SpotlightLane
+        surface="listing"
+        spotlights={laneSpotlights}
+        mover={laneMover}
+        visits={visitsMap}
+        slotsLeft={slotsLeft}
+        eagerImages={false}
+        compact
+        className="mt-8 rounded-xl border border-border/60 bg-muted/20 p-4"
+      />
 
       {/* Owner strip: slim, below the product. Claim, share and Spotlight. */}
       <div data-sticky-hide className="mt-8 rounded-xl border border-border bg-card/60 text-sm">

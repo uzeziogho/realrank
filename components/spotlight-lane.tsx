@@ -28,9 +28,15 @@ export function SpotlightLane({
   slotsLeft,
   surface,
   className,
+  eagerImages = true,
+  compact = false,
 }: {
-  /** Where the lane is shown, for the "lane seen" count (home, directory, category). */
-  surface: "home" | "directory" | "category";
+  /** Short rows on phones (no preview image), as in the "More in…" rail on project pages. */
+  compact?: boolean;
+  /** Where the lane is shown, for the "lane seen" count (home, directory, category, a project page). */
+  surface: "home" | "directory" | "category" | "listing";
+  /** Load the first previews eagerly; off where the lane sits below the fold (project pages). */
+  eagerImages?: boolean;
   spotlights: Listing[];
   mover?: RankedSite | null;
   visits?: Map<string, number>;
@@ -56,7 +62,7 @@ export function SpotlightLane({
       <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]">
         {mover && <MoverCard site={mover} />}
         {spotlights.map((l, i) => (
-          <ListingCard key={l.host} listing={l} visits={visits?.get(l.host) ?? 0} sponsored priority={i < 2} />
+          <ListingCard key={l.host} listing={l} visits={visits?.get(l.host) ?? 0} sponsored priority={eagerImages && i < 2} compact={compact} />
         ))}
         {slotsLeft > 0 && <OpenSlotCard />}
       </ul>
