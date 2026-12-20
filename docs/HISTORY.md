@@ -181,7 +181,7 @@ Decisions we undid, and what we learned. Worth reading before trying them again.
 
 From recent changes. Tick off as done. These weren't confirmed in the session that shipped them.
 
-- [ ] Run migration `20261219_aggregate_reads.sql` (sums visits, views and traffic in the database instead of downloading every row; cuts Supabase egress. Until it runs, the site still works with the old reads)
+- [x] Run migration `20261219_aggregate_reads.sql` (sums visits, views and traffic in the database instead of downloading every row; cuts Supabase egress. Until it runs, the site still works with the old reads)
 - [ ] Run migration `20261208_app_settings.sql` (email controls panel)
 - [ ] Run migration `20261209_listing_edited_at.sql` ("Recently updated" section)
 - [ ] Set `MAILING_ADDRESS` (required for bulk email)
