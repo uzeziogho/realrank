@@ -12,7 +12,7 @@ import { listPageSponsors, pageSponsorReport, reportText, type PageSponsor, type
 import { SPONSOR_PAGES, isAdLive, isFreeTest } from "@/lib/page-sponsor-terms";
 import {
   createPageSponsorAction,
-  endPageSponsorAction,
+  endPageSponsorAction, updatePageSponsorAction,
   createSlotAction,
   endSpotlightAction,
   grantSpotlightAction,
@@ -285,6 +285,22 @@ export default async function PlacementsAdminPage() {
                       </form>
                     )}
                   </div>
+                  {p.pitch && <p className="text-muted-foreground">&ldquo;{p.pitch}&rdquo; <span className="text-xs">({p.pitch.length}/{SPONSOR.pitchMax})</span></p>}
+                  {state !== "ended" && (
+                    <details>
+                      <summary className="cursor-pointer text-xs font-medium text-primary">Edit name, link or line</summary>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Saves in place: the dates, views and clicks carry on. Line up to {SPONSOR.pitchMax} characters.
+                      </p>
+                      <form action={updatePageSponsorAction} className="mt-2 flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <Field label="Link"><input name="url" required defaultValue={p.url} className={cn(input, "w-72")} /></Field>
+                        <Field label="Name"><input name="name" required defaultValue={p.name} className={input} /></Field>
+                        <Field label="One line"><input name="pitch" defaultValue={p.pitch ?? ""} className={cn(input, "w-96 max-w-full")} /></Field>
+                        <button className={btn}>Save</button>
+                      </form>
+                    </details>
+                  )}
                   <details>
                     <summary className="cursor-pointer text-xs font-medium text-primary">Report to send the buyer</summary>
                     <pre className="mt-2 whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 text-xs">{reportText(p, r)}</pre>
@@ -301,7 +317,7 @@ export default async function PlacementsAdminPage() {
         <details className="mt-3 rounded-xl border border-dashed border-border p-4 text-sm">
           <summary className="cursor-pointer font-medium">Add a page sponsor</summary>
           <p className="mt-2 text-muted-foreground">
-            The link keeps the buyer&apos;s source tag (?ref=, utm_…). Name up to {SPONSOR.nameMax} characters, line up to {SPONSOR.pitchMax}. Starts at
+            The link keeps the buyer&apos;s source tag (?ref=, utm_…). Name up to {SPONSOR.nameMax} characters, line up to {SPONSOR.pitchMax}: anything longer ends at the last whole word with &ldquo;…&rdquo;, so check the saved line below. Starts at
             00:00 UTC on the start date (today if blank) and ends after the number of days.
           </p>
           <form action={createPageSponsorAction} className="mt-3 flex flex-wrap items-end gap-2">
@@ -315,8 +331,8 @@ export default async function PlacementsAdminPage() {
               </select>
             </Field>
             <Field label="Link"><input name="url" required placeholder="https://example.com/?ref=realrank" className={cn(input, "w-72")} /></Field>
-            <Field label="Name"><input name="name" required maxLength={SPONSOR.nameMax} className={input} /></Field>
-            <Field label="One line"><input name="pitch" maxLength={SPONSOR.pitchMax} className={cn(input, "w-72")} /></Field>
+            <Field label="Name"><input name="name" required className={input} /></Field>
+            <Field label="One line"><input name="pitch" className={cn(input, "w-72")} /></Field>
             <Field label="Start (UTC)"><input name="start" type="date" className={input} /></Field>
             <Field label="Days"><input name="days" type="number" min={1} max={365} defaultValue={30} className={cn(input, "w-20")} /></Field>
             <Field label="Note (buyer, payment)"><input name="note" maxLength={200} className={cn(input, "w-56")} /></Field>

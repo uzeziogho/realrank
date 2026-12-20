@@ -29,12 +29,24 @@ export interface SponsorDetails {
   pitch: string | null;
 }
 
+/**
+ * Fit text to a limit without cutting a word in half: past the limit it ends at
+ * the last whole word, with "…", so a too-long line still reads as a sentence.
+ */
+export function clipText(text: string, max: number): string {
+  const s = text.trim().replace(/\s+/g, " ");
+  if (s.length <= max) return s;
+  let cut = s.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  if (space >= max * 0.6) cut = cut.slice(0, space);
+  return cut.replace(/[\s,.;:!?–—-]+$/, "") + "…";
+}
+
 /** Validate the advertiser's details; null when they aren't usable. */
 export function cleanSponsorDetails(input: { url?: unknown; name?: unknown; pitch?: unknown }): SponsorDetails | null {
   const rawUrl = typeof input.url === "string" ? input.url.trim() : "";
-  const name = typeof input.name === "string" ? input.name.trim().replace(/\s+/g, " ").slice(0, SPONSOR.nameMax) : "";
-  const pitch =
-    typeof input.pitch === "string" ? input.pitch.trim().replace(/\s+/g, " ").slice(0, SPONSOR.pitchMax) || null : null;
+  const name = typeof input.name === "string" ? clipText(input.name, SPONSOR.nameMax) : "";
+  const pitch = typeof input.pitch === "string" ? clipText(input.pitch, SPONSOR.pitchMax) || null : null;
   if (!rawUrl || name.length < 2) return null;
   let url: URL;
   try {

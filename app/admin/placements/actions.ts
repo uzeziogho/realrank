@@ -6,7 +6,7 @@ import { activateSpotlight, normalizeHost } from "@/lib/listed";
 import { createManualSponsorSlot, endSpotlightNow, updateSponsorSlot, type SlotPatch } from "@/lib/placements";
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
 import { markAllNotificationsRead } from "@/lib/admin-log";
-import { createPageSponsor, endPageSponsor } from "@/lib/page-sponsors";
+import { createPageSponsor, endPageSponsor, updatePageSponsor } from "@/lib/page-sponsors";
 import { isSponsorPage, FREE_TEST_NOTE } from "@/lib/page-sponsor-terms";
 
 // Every action re-checks the admin gate: server actions are reachable on their
@@ -106,6 +106,15 @@ export async function createPageSponsorAction(fd: FormData) {
     note: fd.get("free_test") === "on" ? [FREE_TEST_NOTE, str(fd, "note")].filter(Boolean).join(" · ") : str(fd, "note"),
   });
   if (!result.ok) console.error("[admin] page sponsor not created:", result.error);
+  done();
+}
+
+export async function updatePageSponsorAction(fd: FormData) {
+  await requireAdmin();
+  const id = str(fd, "id");
+  if (!id) return;
+  const result = await updatePageSponsor(id, { url: str(fd, "url"), name: str(fd, "name"), pitch: str(fd, "pitch") });
+  if (!result.ok) console.error("[admin] page sponsor not updated:", result.error);
   done();
 }
 

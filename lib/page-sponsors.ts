@@ -136,6 +136,27 @@ export async function createPageSponsor(input: {
   return { ok: true };
 }
 
+/** Change a running page sponsor's name, link or line. Its id, dates and counts stay as they are. */
+export async function updatePageSponsor(
+  id: string,
+  input: { url: string; name: string; pitch: string },
+): Promise<CreateResult> {
+  if (!isSupabaseConfigured()) return { ok: false, error: "Supabase isn't configured." };
+  const details = cleanSponsorDetails(input);
+  if (!details) return { ok: false, error: "Add a name (2+ characters) and a valid link." };
+  const supabase = createServiceClient();
+  const { error } = await supabase
+    .from("page_sponsors")
+    .update({ display_name: details.name, site_url: details.url, description: details.pitch, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) {
+    console.error("[page-sponsors] update failed:", error);
+    return { ok: false, error: "Couldn't save the change." };
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** End a page sponsor now (refund, mistake, or early finish). */
 export async function endPageSponsor(id: string): Promise<void> {
   if (!isSupabaseConfigured()) return;
