@@ -12,7 +12,7 @@ import { listPageSponsors, pageSponsorReport, reportText, type PageSponsor, type
 import { SPONSOR_PAGES, isAdLive, isFreeTest } from "@/lib/page-sponsor-terms";
 import {
   createPageSponsorAction,
-  endPageSponsorAction, updatePageSponsorAction,
+  endPageSponsorAction, refreshListingAction, updatePageSponsorAction,
   createSlotAction,
   endSpotlightAction,
   grantSpotlightAction,
@@ -204,6 +204,18 @@ export default async function PlacementsAdminPage() {
             })}
           </ul>
         )}
+
+        <details className="mt-3 rounded-xl border border-dashed border-border p-4 text-sm">
+          <summary className="cursor-pointer font-medium">Refresh a project page</summary>
+          <p className="mt-2 text-muted-foreground">
+            Changed a listing directly in Supabase (text, removal)? Project pages are cached for a day; this shows the
+            change now. Edits made on the site refresh on their own.
+          </p>
+          <form action={refreshListingAction} className="mt-3 flex flex-wrap items-end gap-2">
+            <Field label="Host"><input name="host" required placeholder="example.com" className={input} /></Field>
+            <button className={btn}>Refresh</button>
+          </form>
+        </details>
 
         <details className="mt-3 rounded-xl border border-dashed border-border p-4 text-sm">
           <summary className="cursor-pointer font-medium">Start a Spotlight by hand</summary>

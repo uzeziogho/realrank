@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LEADERBOARD_TAG, getEventHitsBetween, getHostClicksBetween } from "@/lib/data";
-import { LISTED_TAG, activateSpotlight } from "@/lib/listed";
+import { LISTED_TAG, activateSpotlight, refreshListing } from "@/lib/listed";
 import { SPOTLIGHT } from "@/lib/spotlight";
 import { BOARD_SPONSOR_CLICK, BOARD_SPONSOR_VIEW, SPOTLIGHT_VISIT } from "@/lib/page-sponsor-terms";
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
@@ -522,7 +522,7 @@ export async function endSpotlightNow(host: string): Promise<void> {
     .from("listed_sites")
     .update(notStarted ? { spotlight_started_at: null, spotlight_until: null } : { spotlight_until: iso(now) })
     .eq("host", host);
-  revalidateTag(LISTED_TAG);
+  refreshListing(host);
 }
 
 export type SlotPatch = Partial<

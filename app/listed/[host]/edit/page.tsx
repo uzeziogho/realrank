@@ -39,11 +39,12 @@ type Params = Promise<{ host: string }>;
 export default async function ClaimEditPage({ params }: { params: Params }) {
   const { host: raw } = await params;
   const host = normalizeHost(raw) ?? raw.toLowerCase();
-  const listing = await getListingByHost(host);
-  if (!listing) notFound();
-
+  // Signed-out visitors (and crawlers) go to sign-in before any database read.
   const user = await getOptionalUser();
   if (!user) redirect(`/login?next=/listed/${host}/edit`);
+
+  const listing = await getListingByHost(host);
+  if (!listing) notFound();
 
   const claim = await getListingClaimInfo(host);
   const isOwner = claim?.claimedBy === user.id;

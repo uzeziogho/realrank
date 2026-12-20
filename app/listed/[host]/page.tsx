@@ -344,7 +344,7 @@ export default async function ListingProfilePage({ params }: { params: Params })
           </p>
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
             <Button asChild size="sm" variant="outline">
-              <Link href={`/listed/${listing.host}/edit`}>Claim &amp; edit</Link>
+              <Link href={`/listed/${listing.host}/edit`} rel="nofollow">Claim &amp; edit</Link>
             </Button>
             <ShareListing url={`${siteConfig.url}/listed/${listing.host}`} name={listing.displayName} />
           </div>

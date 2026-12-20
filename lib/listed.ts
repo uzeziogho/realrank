@@ -591,46 +591,59 @@ export async function getRecentlyEdited(days = 7): Promise<Map<string, string>> 
 }
 
 /** One active listing by host, or null. */
+/** Every column toListing() reads, and nothing else (emails, claim codes and notes stay in the database). */
+const LISTING_COLUMNS =
+  "host, site_url, display_name, tagline, description, category, alternative_to, pricing, platforms, details, owner_verified, created_at, spotlight_started_at, spotlight_until";
+
 export async function getListingByHost(host: string): Promise<Listing | null> {
   if (!isSupabaseConfigured()) return null;
   try {
     const supabase = createServiceClient();
     const { data, error } = await supabase
       .from("listed_sites")
-      .select("*")
+      .select(LISTING_COLUMNS)
       .eq("host", host)
       .eq("is_active", true)
       .maybeSingle();
     if (error) throw error;
-    return data ? toListing(data) : null;
+    return data ? toListing(data as ListedSite) : null;
   } catch (err) {
     console.error("[listed] read one failed:", err);
     return null;
   }
 }
 
-/**
- * One listing for its public page and share image, cached per host for an hour
- * and refreshed at once by any change to the directory (LISTED_TAG). Without
- * this, every refresh of every project page read the full row from Supabase
- * (three times: metadata, page and image), and crawlers revisit thousands of
- * them a day. Edits, the webhook and checks keep using getListingByHost.
- */
-const readPublicListing = unstable_cache(
-  async (host: string): Promise<Listing | null> => {
-    const listing = await getListingByHost(host);
-    // Never cache "not found": a project listed a minute later must show at once.
-    if (!listing) throw new Error("listing-not-found");
-    return listing;
-  },
-  ["public-listing-v1"],
-  { revalidate: 3600, tags: [LISTED_TAG] },
-);
+/** Cache tag for one listing's public page; cleared whenever that listing changes. */
+export function listingTag(host: string): string {
+  return `listing:${host}`;
+}
 
+/** Clear the directory and one listing's own cache after its row changed. */
+export function refreshListing(host: string): void {
+  revalidateTag(LISTED_TAG);
+  revalidateTag(listingTag(host));
+}
+
+/**
+ * One listing for its public page and share image, cached per host for a day
+ * and cleared at once when that listing changes (listingTag, via
+ * refreshListing). Its own tag, not LISTED_TAG: otherwise every verification
+ * or edit of any project emptied the cache of all ~3,700 project pages, and
+ * crawlers then re-read each full row from Supabase (egress).
+ */
 export const getPublicListing = cache(async (host: string): Promise<Listing | null> => {
   if (!isSupabaseConfigured()) return null;
   try {
-    return await readPublicListing(host);
+    return await unstable_cache(
+      async (): Promise<Listing> => {
+        const listing = await getListingByHost(host);
+        // Never cache "not found": a project listed a minute later must show at once.
+        if (!listing) throw new Error("listing-not-found");
+        return listing;
+      },
+      ["public-listing-v2", host],
+      { revalidate: 86_400, tags: [listingTag(host)] },
+    )();
   } catch {
     return getListingByHost(host);
   }
@@ -755,7 +768,7 @@ export async function verifyOwnership(host: string): Promise<VerifyResult> {
       .update({ owner_verified: true, status: "owner_verified", verified_at: new Date().toISOString(), updated_at: new Date().toISOString() })
       .eq("host", host);
     if (error) throw error;
-    revalidateTag(LISTED_TAG);
+    refreshListing(host);
     return { ok: true, verified: true };
   } catch (err) {
     console.error("[listed] verify update failed:", err);
@@ -858,7 +871,7 @@ export async function addBoardSiteToDirectory(input: {
         if ((error as { code?: string }).code !== "23505") throw error; // lost a race → fine, row exists
       }
     }
-    revalidateTag(LISTED_TAG);
+    refreshListing(host);
     return { ok: true, host };
   } catch (err) {
     console.error("[listed] board → directory failed:", err);
@@ -1017,7 +1030,7 @@ export async function activateSpotlight(
       })
       .eq("host", host);
     if (updErr) throw updErr;
-    revalidateTag(LISTED_TAG);
+    refreshListing(host);
     return { ok: true, start: listingStart, until, queued: Date.parse(listingStart) > now, alreadyApplied: false };
   } catch (err) {
     console.error("[listed] spotlight activation failed:", err);
@@ -1067,7 +1080,7 @@ export async function refundSpotlightPayment(paymentId: string): Promise<Spotlig
     ended = true;
   }
   await supabase.from("listed_sites").update({ ...patch, updated_at: nowIso }).eq("host", pay.host);
-  revalidateTag(LISTED_TAG);
+  refreshListing(pay.host);
   return { matched: true, host: pay.host, alreadyRefunded: false, ended, until: patch.spotlight_until };
 }
 
@@ -1144,7 +1157,7 @@ export async function recheckBadge(host: string): Promise<BadgeRecheck> {
       })
       .eq("host", host);
     if (error) throw error;
-    revalidateTag(LISTED_TAG);
+    refreshListing(host);
     return "removed";
   } catch (err) {
     console.error("[listed] badge recheck failed:", err);
@@ -1292,7 +1305,7 @@ export async function verifyListingClaim(
       .update({ claimed_by: userId, claim_code: null, claim_requested_by: null, claim_requested_at: null, updated_at: new Date().toISOString() })
       .eq("host", host);
     if (upErr) throw upErr;
-    revalidateTag(LISTED_TAG);
+    refreshListing(host);
     return { ok: true };
   } catch (err) {
     console.error("[listed] claim verify failed:", err);
@@ -1378,7 +1391,7 @@ export async function updateListing(
     // migration 20261209_listing_edited_at.sql) still saves the edit itself.
     const { error: editedErr } = await supabase.from("listed_sites").update({ edited_at: patch.updated_at }).eq("host", host);
     if (editedErr && !isMissingColumn(editedErr)) console.error("[listed] edited_at write failed:", editedErr);
-    revalidateTag(LISTED_TAG);
+    refreshListing(host);
     return { ok: true };
   } catch (err) {
     console.error("[listed] update failed:", err);

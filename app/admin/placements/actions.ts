@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
-import { activateSpotlight, normalizeHost } from "@/lib/listed";
+import { activateSpotlight, normalizeHost, refreshListing } from "@/lib/listed";
 import { createManualSponsorSlot, endSpotlightNow, updateSponsorSlot, type SlotPatch } from "@/lib/placements";
 import { SPONSOR, cleanSponsorDetails } from "@/lib/sponsor";
 import { markAllNotificationsRead } from "@/lib/admin-log";
@@ -106,6 +106,14 @@ export async function createPageSponsorAction(fd: FormData) {
     note: fd.get("free_test") === "on" ? [FREE_TEST_NOTE, str(fd, "note")].filter(Boolean).join(" · ") : str(fd, "note"),
   });
   if (!result.ok) console.error("[admin] page sponsor not created:", result.error);
+  done();
+}
+
+/** After editing a listing directly in Supabase: show the change now instead of within a day. */
+export async function refreshListingAction(fd: FormData) {
+  await requireAdmin();
+  const host = normalizeHost(str(fd, "host"));
+  if (host) refreshListing(host);
   done();
 }
 
