@@ -182,7 +182,7 @@ function EditForm({ listing }: { listing: Listing }) {
         <input name="tagline" type="text" maxLength={120} defaultValue={listing.tagline ?? ""} className={inputClass} />
       </Field>
 
-      <Field label="Description" hint="What it does, who it's for, and one thing that makes it different.">
+      <Field label="Description" hint="What it does, who it's for, and one thing that makes it different. Two or three full sentences help this page appear in Google search.">
         <textarea
           name="description"
           required
@@ -208,7 +208,7 @@ function EditForm({ listing }: { listing: Listing }) {
           </select>
         </Field>
 
-        <Field label="Pricing">
+        <Field label="Pricing" hint="Helps this page appear in Google search.">
           <select name="pricing" defaultValue={listing.pricing ?? ""} className={inputClass}>
             <option value="">Not specified</option>
             {PRICING_OPTIONS.map((p) => (
@@ -218,7 +218,7 @@ function EditForm({ listing }: { listing: Listing }) {
         </Field>
       </div>
 
-      <Field label="Platforms" hint="Where it runs.">
+      <Field label="Platforms" hint="Where it runs. Helps this page appear in Google search.">
         <div className="flex flex-wrap gap-2">
           {PLATFORM_OPTIONS.map((p) => {
             const on = platforms.includes(p);

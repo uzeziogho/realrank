@@ -22,6 +22,7 @@ import { siteSlug } from "@/lib/site";
 import { SPOTLIGHT, LAUNCH_BOOST, activeSpotlights, recommendedPlan, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { ListingCard } from "@/components/listing-card";
 import { getPublicListing, getListedSites, normalizeHost, altToSlug } from "@/lib/listed";
+import { isIndexableListing } from "@/lib/indexing";
 import { getOutboundClicks, getLeaderboardData } from "@/lib/data";
 import { SitePreview } from "@/components/site-preview";
 import { ImpressionBeacon } from "@/components/impression-beacon";
@@ -52,9 +53,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: `${listing.displayName} — listed on ${siteConfig.name}`,
     description: listing.tagline ?? listing.description ?? `${listing.displayName} is listed on ${siteConfig.name}.`,
     alternates: { canonical: `/listed/${host}` },
-    // Listings are badge-verified at creation, so they index normally. The
-    // guard stays as a defensive fallback for any legacy unverified row.
-    robots: listing.ownerVerified ? undefined : { index: false, follow: false },
+    // Verified pages and filled-in pages index (lib/indexing.ts, the same rule
+    // as the sitemap). The rest stay out of search but let Google follow their
+    // links on to related projects and categories.
+    robots: isIndexableListing(listing) ? undefined : { index: false, follow: true },
   };
 }
 

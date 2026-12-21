@@ -10,15 +10,17 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { hostname } from "@/lib/utils";
 import { categories, siteConfig, PRICING_OPTIONS, PLATFORM_OPTIONS } from "@/lib/config";
 import { enrichListing } from "@/lib/listing-enrich";
+import { isIndexableListing, LISTING_INDEX_STEP } from "@/lib/indexing";
 import { SPOTLIGHT, earliestSpotlightStart, type SpotlightPlan } from "@/lib/spotlight";
 import type { ListedSite } from "@/lib/supabase/types";
 
 /**
  * The open "$0 listing" tier. Anyone can list a project without connecting
  * Search Console; listings live in their own table and on their own /listed
- * board, kept off the verified momentum leaderboard. Listing is free but
- * requires the RealRank badge on the site, so listings are owner-verified at
- * creation (indexed, dofollow) — there is no unverified placeholder tier.
+ * board, kept off the verified momentum leaderboard. Listing is free and needs
+ * no badge (since Oct 7, 2026); adding the badge later makes a listing
+ * owner-verified, with a dofollow link. Whether a page is indexed is decided
+ * by lib/indexing.ts (isIndexableListing).
  * Connecting Search Console is the next rung: it promotes the site into
  * published_sites. All writes go through this module with the service role;
  * the table has no open insert policy.
@@ -302,7 +304,8 @@ async function checkSiteLive(
 
 /**
  * Create a listing. Listing is free and does NOT require the badge: the site is
- * listed immediately as unverified (noindex/nofollow) and the owner can prove
+ * listed immediately as unverified (nofollow link; indexed only if it clears
+ * isIndexableListing) and the owner can prove
  * ownership later with the badge (verifyOwnership) to earn a dofollow verified
  * checkmark. Server-side validation + spam guards (the API route adds a honeypot
  * on top): host must be a real public domain, text within limits, a known
@@ -554,6 +557,58 @@ export async function getListedSites(): Promise<Listing[]> {
     return out.sort((a, b) => Number(b.ownerVerified) - Number(a.ownerVerified));
   } catch (err) {
     console.error("[listed] read failed:", err);
+    return [];
+  }
+}
+
+/**
+ * Unverified listings whose page clears the indexing bar (lib/indexing.ts), for
+ * the sitemap. The bar needs the description, which the directory read leaves
+ * out, so this reads it for likely candidates only and keeps the host list for
+ * a day: a page that qualifies today reaches the sitemap by tomorrow, while its
+ * own robots tag follows the rule at once.
+ */
+const readIndexableHosts = unstable_cache(
+  async (step: number): Promise<string[]> => {
+    if (step <= 0) return [];
+    const rows = await fetchAll((from, to) => {
+      let q = createServiceClient()
+        .from("listed_sites")
+        .select("id, host, display_name, tagline, description, category, pricing, platforms, owner_verified")
+        .eq("is_active", true)
+        .eq("owner_verified", false)
+        .not("category", "is", null);
+      if (step === 1) q = q.not("pricing", "is", null);
+      return q.order("id").range(from, to);
+    });
+    return rows
+      .filter((r) =>
+        isIndexableListing(
+          {
+            host: r.host,
+            displayName: r.display_name,
+            tagline: r.tagline,
+            description: r.description ?? null,
+            category: r.category,
+            pricing: r.pricing ?? null,
+            platforms: r.platforms ?? [],
+            ownerVerified: r.owner_verified,
+          },
+          step,
+        ),
+      )
+      .map((r) => r.host);
+  },
+  ["indexable-listing-hosts-v1"],
+  { revalidate: 86_400 },
+);
+
+export async function getIndexableListedHosts(): Promise<string[]> {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    return await readIndexableHosts(LISTING_INDEX_STEP);
+  } catch (err) {
+    console.error("[listed] indexable hosts read failed:", err);
     return [];
   }
 }

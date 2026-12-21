@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteConfig, categories } from "@/lib/config";
 import { getAllSiteSlugs } from "@/lib/site";
-import { getListedSites, getAlternativeGroups } from "@/lib/listed";
+import { getListedSites, getAlternativeGroups, getIndexableListedHosts } from "@/lib/listed";
 import { getLeaderboardData } from "@/lib/data";
 import { articles } from "@/lib/articles";
 import { countByDay } from "@/lib/listing-dates";
@@ -36,11 +36,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // so one slow or failing source never blocks the others — a cold sitemap fetch
   // takes as long as the slowest read, not their sum, which keeps Googlebot from
   // timing the request out ("Couldn't fetch").
-  const [siteSlugs, listed, altTargets, board, snapshotMonths, categoryMonths] = await Promise.all([
+  const [siteSlugs, listed, filledInHosts, altTargets, board, snapshotMonths, categoryMonths] = await Promise.all([
     getAllSiteSlugs()
       .then((s) => s.slice(0, 5000))
       .catch(() => [] as string[]),
     getListedSites().catch(() => [] as Awaited<ReturnType<typeof getListedSites>>),
+    getIndexableListedHosts().catch(() => [] as string[]),
     getAlternativeGroups().catch(() => [] as Awaited<ReturnType<typeof getAlternativeGroups>>),
     getLeaderboardData("momentum").catch(() => null),
     getSnapshotMonths().catch(() => [] as Awaited<ReturnType<typeof getSnapshotMonths>>),
@@ -63,13 +64,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const altCounts = alternativeCounts(organic);
   const alternativeSlugs = siteSlugs.filter((slug) => (altCounts.get(slug) ?? 0) >= MIN_ALTERNATIVES);
 
-  // Only owner-verified listings are indexable, so only those go in the sitemap.
-  // Count listings per category (same read) to decide which directory roundups
+  // Project pages that index themselves (lib/indexing.ts): every owner-verified
+  // listing plus the filled-in ones the current step lets in. Count listings
+  // per category (same read) to decide which directory roundups
   // (/best/<category>) are full enough to index.
-  const verifiedListedHosts = listed
-    .filter((l) => l.ownerVerified)
-    .map((l) => l.host)
-    .slice(0, 5000);
+  const indexableListedHosts = [
+    ...new Set([...listed.filter((l) => l.ownerVerified).map((l) => l.host), ...filledInHosts]),
+  ].slice(0, 5000);
   const roundupCategories = categories
     .map((c) => c.slug)
     .filter((slug) => isIndexableRoundup(listed.filter((l) => l.category === slug)));
@@ -228,8 +229,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.6,
     })),
-    // Owner-verified listings only (unverified listings are noindex).
-    ...verifiedListedHosts.map((host) => ({
+    // Project pages that clear the indexing bar (the rest are noindex).
+    ...indexableListedHosts.map((host) => ({
       url: `${base}/listed/${host}`,
       lastModified: now,
       changeFrequency: "weekly" as const,

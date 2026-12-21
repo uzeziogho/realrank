@@ -1,6 +1,6 @@
 import type { RankedSite } from "@/lib/types";
 import { hostname } from "@/lib/utils";
-import { showcaseOnly, type ShowcaseFields } from "@/lib/showcase";
+import { showcaseOnly, showcaseReady, type ShowcaseFields } from "@/lib/showcase";
 
 /**
  * Indexability rules for templated pages, shared by each page's metadata and by
@@ -38,6 +38,56 @@ export const MIN_ROUNDUP_READY = 6;
 /** Whether a directory category page clears the bar (page metadata and sitemap). */
 export function isIndexableRoundup(listings: ShowcaseFields[]): boolean {
   return showcaseOnly(listings).length >= MIN_ROUNDUP_READY;
+}
+
+/**
+ * Which project pages (/listed/<host>) Google may index. Owner-verified pages
+ * always may. Other pages open up in steps, so Google never meets thousands of
+ * thin pages at once. Move to the next step only after "Crawled – currently not
+ * indexed" in Search Console stays flat for 2–4 weeks; go back a step (or to 0)
+ * if it climbs. Counts from Dec 21, 2026 (4,367 listings, 255 verified):
+ *   0 — verified only (the rule until Dec 21, 2026)
+ *   1 — plus pricing AND platforms filled in (~500 pages)
+ *   2 — plus pricing OR platforms filled in (~1,050)
+ *   3 — any listing that clears the description bar (~1,550)
+ * Every step also needs the homepage bar (real name, a pitch), a category and a
+ * description of MIN_INDEX_DESCRIPTION+ characters that isn't cut off.
+ */
+export const LISTING_INDEX_STEP: 0 | 1 | 2 | 3 = 1;
+
+/** About two full sentences; the form's own minimum is 100. */
+export const MIN_INDEX_DESCRIPTION = 200;
+
+export interface IndexableListingFields extends ShowcaseFields {
+  description: string | null;
+  category: string | null;
+  pricing: string | null;
+  platforms: string[];
+  ownerVerified: boolean;
+}
+
+/**
+ * A description that fills the 400-character box and stops mid-sentence was
+ * pasted and cut by the form. Ends in . ! ? ) or a closing quote otherwise.
+ */
+export function descriptionCutOff(description: string | null): boolean {
+  const d = description?.trim() ?? "";
+  return d.length >= 395 && !/[.!?)"'”’]$/.test(d);
+}
+
+/** Whether a project page clears the bar (page metadata and sitemap). */
+export function isIndexableListing(l: IndexableListingFields, step: number = LISTING_INDEX_STEP): boolean {
+  if (l.ownerVerified) return true;
+  if (step <= 0) return false;
+  if (!showcaseReady(l)) return false;
+  if (!l.category?.trim()) return false;
+  const desc = l.description?.trim() ?? "";
+  if (desc.length < MIN_INDEX_DESCRIPTION || descriptionCutOff(desc)) return false;
+  const hasPricing = !!l.pricing?.trim();
+  const hasPlatforms = (l.platforms ?? []).length > 0;
+  if (step === 1) return hasPricing && hasPlatforms;
+  if (step === 2) return hasPricing || hasPlatforms;
+  return true;
 }
 
 /** How many same-category compare pairs the sitemap seeds. */
