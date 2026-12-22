@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getDomainRating } from "@/lib/domain-rating";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { SubmitForm } from "@/components/submit-form";
@@ -23,7 +24,7 @@ const PERKS = [
 ];
 
 export default async function SubmitPage() {
-  const [listed, sponsorAds] = await Promise.all([getListedSites(), getPageSponsors("submit")]);
+  const [listed, sponsorAds, dr] = await Promise.all([getListedSites(), getPageSponsors("submit"), getDomainRating()]);
   const count = listed.length;
 
   return (
@@ -46,7 +47,7 @@ export default async function SubmitPage() {
           </p>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          DR 36 under Ahrefs&apos; new DR4 (Dec 2026), up from 11 —{" "}
+          DR {dr} on Ahrefs, up from 11 —{" "}
           <Link href="/blog/ahrefs-dr4-rewards-real-traffic" className="underline-offset-2 hover:underline">
             why it rose while most directories fell
           </Link>

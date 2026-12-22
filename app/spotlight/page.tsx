@@ -9,6 +9,7 @@ import { getListedSites, normalizeHost, type Listing } from "@/lib/listed";
 import { PlanCompare } from "@/components/plan-compare";
 import { SPOTLIGHT, LAUNCH_BOOST, recommendedPlan, activeSpotlights, isSpotlighted, isSpotlightQueued, spotlightAvailability, spotlightCheckoutUrl, shortDate } from "@/lib/spotlight";
 import { siteConfig } from "@/lib/config";
+import { getDomainRating } from "@/lib/domain-rating";
 import { getActiveSites } from "@/lib/data";
 import { hostname } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
  */
 export default async function SpotlightPage({ searchParams }: { searchParams: SearchParams }) {
   const { host: rawHost } = await searchParams;
-  const all = await getListedSites();
+  const [all, dr] = await Promise.all([getListedSites(), getDomainRating()]);
   const { slotsLeft, nextOpens } = spotlightAvailability(all);
   const live = activeSpotlights(all);
 
@@ -57,7 +58,7 @@ export default async function SpotlightPage({ searchParams }: { searchParams: Se
           <SlotsLine slotsLeft={slotsLeft} nextOpens={nextOpens} />
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
-          RealRank is DR 36 under Ahrefs&apos; new DR4 (Dec 2026), up from 11.{" "}
+          RealRank is DR {dr} on Ahrefs, up from 11.{" "}
           <Link href="/blog/ahrefs-dr4-rewards-real-traffic" className="underline-offset-2 hover:underline">
             Why it rose
           </Link>
