@@ -11,7 +11,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { siteConfig } from "@/lib/config";
 
 export const metadata: Metadata = {
-  title: "Connect Search Console",
+  title: "Sign in",
   robots: { index: false, follow: false },
 };
 
@@ -39,6 +39,56 @@ export default async function LoginPage({
   const errorKey = sp.error;
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] ?? "Something went wrong. Please try again." : null;
   const ready = isSupabaseConfigured() && Boolean(process.env.GOOGLE_CLIENT_ID);
+  // Arriving to claim or edit a listing: a plain Google sign-in is enough, so
+  // lead with that instead of asking for Search Console access.
+  const claiming = Boolean(next?.startsWith("/listed/"));
+
+  if (claiming) {
+    return (
+      <div className="container flex min-h-[70vh] items-center justify-center py-16">
+        <div className="w-full max-w-sm text-center">
+          <span className="mx-auto mb-5 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Activity className="size-6" />
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight">Sign in to edit your listing</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in with Google to claim your project and edit its description, pricing and
+            details. We only see your name and email address.
+          </p>
+
+          {errorMessage && (
+            <p className="mt-6 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+              {errorMessage}
+            </p>
+          )}
+
+          <div className="mt-8">
+            {ready ? (
+              <SignupButton next={next} mode="basic" />
+            ) : (
+              <Button size="lg" className="w-full" disabled>
+                Sign in with Google
+              </Button>
+            )}
+          </div>
+
+          <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-primary" />
+            No Search Console access, no password.
+          </p>
+
+          <div className="mx-auto mt-8 max-w-xs border-t border-border pt-5">
+            <p className="text-xs text-muted-foreground">
+              Want a verified rank too? Connecting Search Console (read-only) also signs you in.
+            </p>
+            <div className="mt-3">
+              {ready && <SignupButton next={next} variant="outline" />}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container flex min-h-[70vh] items-center justify-center py-16">

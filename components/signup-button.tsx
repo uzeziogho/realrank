@@ -17,14 +17,27 @@ declare global {
  * sign-up). Fires the clicks.page "signup" event, then follows the link to
  * start Google OAuth. The "read-only · ~30s" reassurance lives beside it.
  */
-export function SignupButton({ next }: { next?: string | null }) {
+export function SignupButton({
+  next,
+  mode = "connect",
+  variant = "default",
+}: {
+  next?: string | null;
+  /** "basic": Google sign-in with name and email only (claiming a listing). */
+  mode?: "connect" | "basic";
+  variant?: "default" | "outline";
+}) {
+  const params = new URLSearchParams();
+  if (mode === "basic") params.set("mode", "basic");
+  if (next) params.set("next", next);
+  const qs = params.toString();
   return (
-    <Button asChild size="lg" className="w-full">
+    <Button asChild size="lg" variant={variant} className="w-full">
       <a
-        href={next ? `/api/auth/google/start?next=${encodeURIComponent(next)}` : "/api/auth/google/start"}
-        onClick={() => window.clicks?.track("signup")}
+        href={`/api/auth/google/start${qs ? `?${qs}` : ""}`}
+        onClick={() => window.clicks?.track(mode === "basic" ? "signin_basic" : "signup")}
       >
-        Connect Search Console
+        {mode === "basic" ? "Sign in with Google" : "Connect Search Console"}
         <ArrowRight className="size-4" />
       </a>
     </Button>

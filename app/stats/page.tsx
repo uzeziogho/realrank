@@ -16,9 +16,9 @@ import { cn, formatCompact, formatGrowth, timeAgo } from "@/lib/utils";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "The RealRank Index — Verified Organic Search Benchmark",
+  title: { absolute: "The RealRank Index — verified organic search benchmark" },
   description:
-    "Is organic search traffic growing or shrinking? The RealRank Index tracks the median website's week-over-week change in verified Google Search Console clicks — with history, growth distribution and a breakdown by category. Free to cite, updated daily.",
+    "Is organic search growing or shrinking? The median site's weekly change in verified Google Search Console clicks, with history and categories. Free to cite.",
   alternates: { canonical: "/stats" },
   openGraph: {
     title: "The RealRank Index — Verified Organic Search Benchmark",

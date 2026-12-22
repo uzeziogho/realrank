@@ -24,20 +24,22 @@ export function createOAuthClient(): OAuth2Client {
 
 /**
  * Build the consent URL. `state` should be a CSRF token tied to the session.
- * We request identity scopes (openid/email/profile) alongside the GSC scope so
- * a single Google consent both signs the user in AND connects Search Console.
+ * "connect" requests identity scopes (openid/email/profile) alongside the GSC
+ * scope so a single Google consent both signs the user in AND connects Search
+ * Console. "basic" asks for identity only: enough to claim and edit a listing,
+ * with no Search Console access and none of the "unverified app" warning that
+ * Google shows for the Search Console scope.
  */
-export function getAuthUrl(state: string): string {
+export function getAuthUrl(state: string, mode: "connect" | "basic" = "connect"): string {
   const client = createOAuthClient();
+  const identity = ["openid", "https://www.googleapis.com/auth/userinfo.email", "https://www.googleapis.com/auth/userinfo.profile"];
+  if (mode === "basic") {
+    return client.generateAuthUrl({ scope: identity, prompt: "select_account", state });
+  }
   return client.generateAuthUrl({
     access_type: "offline", // request a refresh token
     prompt: "consent", // force refresh_token on re-auth
-    scope: [
-      "openid",
-      "https://www.googleapis.com/auth/userinfo.email",
-      "https://www.googleapis.com/auth/userinfo.profile",
-      GSC_SCOPE,
-    ],
+    scope: [...identity, GSC_SCOPE],
     include_granted_scopes: true,
     state,
   });

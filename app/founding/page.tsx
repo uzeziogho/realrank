@@ -14,15 +14,15 @@ export async function generateMetadata(): Promise<Metadata> {
   const founding = await getFoundingInfo();
   if (founding.spotsLeft === 0) {
     return {
-      title: `The Founding ${founding.total} — RealRank's first verified sites`,
+      title: `The Founding ${founding.total}: the first verified sites`,
       description: `The first ${founding.total} sites to prove their traffic on RealRank with Google Search Console, with their live verified rank, growth and clicks.`,
       alternates: { canonical: "/founding" },
     };
   }
   return {
-    title: "Founding Sites — Claim a Founder Spot on RealRank",
+    title: "Founding Sites: claim a founder spot",
     description:
-      "The first 50 sites on RealRank become founding members: a permanent Founder badge, top billing while the board is small, and first-mover discovery. Connect Google Search Console to claim your spot — free.",
+      "The first 50 sites on RealRank get a permanent Founder badge and top billing while the board is small. Connect Google Search Console to claim a spot, free.",
     alternates: { canonical: "/founding" },
   };
 }

@@ -17,6 +17,7 @@ export function Leaderboard({
   view,
   foundingCutoff = null,
   mobileLimit,
+  phoneInsert,
 }: {
   rows: LeaderboardRow[];
   view: RankingView;
@@ -27,6 +28,8 @@ export function Leaderboard({
    * The rest stay in the HTML — crawlable, and visible from `sm` up.
    */
   mobileLimit?: number;
+  /** Phones only: a block shown after the first `after` rows (e.g. the rank checker). */
+  phoneInsert?: { after: number; node: React.ReactNode };
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -48,7 +51,7 @@ export function Leaderboard({
       <ol className="divide-y divide-border/70">
         {rows.map((row, i) => {
           const hideOnMobile = mobileLimit !== undefined && i >= mobileLimit;
-          return row.kind === "organic" ? (
+          const item = row.kind === "organic" ? (
             <OrganicRowItem
               key={row.id}
               row={row}
@@ -59,6 +62,13 @@ export function Leaderboard({
           ) : (
             <SponsoredRowItem key={row.id} row={row} className={hideOnMobile ? "max-sm:hidden" : undefined} />
           );
+          if (!phoneInsert || i !== phoneInsert.after - 1 || i === rows.length - 1) return item;
+          return [
+            item,
+            <li key="phone-insert" className="bg-muted/30 p-4 sm:hidden">
+              {phoneInsert.node}
+            </li>,
+          ];
         })}
       </ol>
     </div>

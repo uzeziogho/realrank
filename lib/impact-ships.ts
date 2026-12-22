@@ -38,6 +38,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-16", goal: "listings", title: "Share card after listing: post in the maker's voice plus Copy post" },
   { date: "2026-12-16", goal: "visits", title: "Monday trending post on X, /listed/trending page, #N trending chip with Share for makers" },
   { date: "2026-12-17", goal: "listings", title: "Category required to list (watch for fewer listings)" },
+  { date: "2026-12-22", goal: "listings", title: "Claim and edit with Google sign-in only (no Search Console warning); pricing and platforms up front on submit" },
   { date: "2026-12-17", goal: "discovery", title: "Category required to list, so new projects reach category pages" },
   { date: "2026-12-17", goal: "visits", title: "Quality bar for prominent spots; adult and gambling sites refused" },
 
@@ -56,6 +57,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-14", goal: "discovery", title: "Homepage leads with discovery (Explore projects, Trending this week); Directory top-level in the nav" },
   { date: "2026-12-18", goal: "discovery", title: "After listing: links to the category page, top 10, fastest-growing and launches" },
   { date: "2026-12-19", goal: "visits", title: "Spotlight lane on every project page" },
+  { date: "2026-12-22", goal: "visits", title: "Phones: leaderboard board-first, folding footer, project count said once" },
 
   // ── Search and AI-answer traffic to realrank.lol ──────────────────────
   { date: "2026-11-10", goal: "search", title: "Fastest-growing hub; self-canonicals; thin-page guards" },
@@ -66,6 +68,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-11", goal: "search", title: "SaaS organic-traffic post rewritten; traffic-channels and rank-tracking posts" },
   { date: "2026-12-17", goal: "search", title: "Evidence-based programmatic pages: category×month snapshots, real alternatives comparisons, no unsupported best/top" },
   { date: "2026-12-21", goal: "search", title: "Filled-in project pages indexable (step 1, ~500 pages), noindex pages now followed" },
+  { date: "2026-12-22", goal: "search", title: "Ten page titles and descriptions tidied; friendly 404 with search" },
 
   // ── Email ─────────────────────────────────────────────────────────────
   { date: "2026-11-19", goal: "email", title: "Comeback emails: weekly report, rank alerts, listing visits" },

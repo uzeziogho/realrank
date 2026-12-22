@@ -85,6 +85,7 @@ export const metadata: Metadata = {
 // clicks.page privacy analytics. Public site key (like a Plausible data-domain),
 // overridable via env so it can be swapped or disabled without a code change.
 const CLICKS_SITE = process.env.NEXT_PUBLIC_CLICKS_SITE || "582t4f0n6t4m";
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "";
 
 export default function RootLayout({
   children,
@@ -96,17 +97,22 @@ export default function RootLayout({
       className={`${GeistSans.variable} ${GeistMono.variable} ${wordmark.variable}`}
     >
       <head>
-        {/* Google Tag Manager (Google Analytics) — Google's install snippet,
-            verbatim, as high in <head> as possible. Loads async: never blocks
-            rendering. Container: GTM-K8FPL73Q. */}
-        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K8FPL73Q" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.dataLayer = window.dataLayer || [];
+        {/* Google Tag Manager — off unless NEXT_PUBLIC_GTM_ID is set (e.g.
+            GTM-K8FPL73Q). The container had nothing published, so it cost a
+            script on every page and sent nothing; set the variable once GA4 is
+            published in it. Google's snippet, verbatim, loads async. */}
+        {GTM_ID && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());`,
-          }}
-        />
+              }}
+            />
+          </>
+        )}
         {/* clicks.page analytics — parser-inserted in <head> so its t.js reads
             data-site reliably. Loads deferred, so it never blocks rendering. */}
         {CLICKS_SITE && (

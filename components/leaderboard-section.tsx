@@ -48,6 +48,7 @@ export async function LeaderboardSection({
   interactive,
   openSlot = false,
   limit,
+  phoneInsert,
 }: {
   data: LeaderboardData;
   view: RankingView;
@@ -61,6 +62,8 @@ export async function LeaderboardSection({
    * chapter of the page's story, with one way on to the full board.
    */
   limit?: number;
+  /** Phones only: a block shown after the first rows (page 1, no search). */
+  phoneInsert?: { after: number; node: React.ReactNode };
 }) {
   const filtered = query
     ? data.organic.filter(
@@ -160,12 +163,12 @@ export async function LeaderboardSection({
       </div>
 
       {/* Category filter (the full board only: on the homepage it's one more row of links before the sites) */}
-      <div className={cn("mb-6 flex flex-wrap gap-2", limit && "hidden")}>
+      <div className={cn("-mx-6 mb-6 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0", limit && "hidden")}>
         {categories.map((c) => (
           <Link
             key={c.slug}
             href={`/category/${c.slug}`}
-            className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+            className="shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
           >
             {c.label}
           </Link>
@@ -214,6 +217,7 @@ export async function LeaderboardSection({
             view={view}
             foundingCutoff={data.founding.cutoff}
             mobileLimit={interactive || limit ? undefined : HOME_MOBILE_ROWS}
+            phoneInsert={!query && safePage === 1 ? phoneInsert : undefined}
           />
 
           {/* Homepage with a limit: one clear way to the rest, on every screen. */}

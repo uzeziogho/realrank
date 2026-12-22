@@ -16,7 +16,7 @@ type SearchParams = Promise<{ host?: string }>;
 
 export const metadata: Metadata = {
   title: "Book a Spotlight",
-  description: `Put your listing at the top of the ${siteConfig.name} directory, its category page and the homepage for ${SPOTLIGHT.days} days: ${SPOTLIGHT.price}, or ${LAUNCH_BOOST.price} with the Launch boost. Clearly labelled, never affecting rank.`,
+  description: `Top of the ${siteConfig.name} directory, its category page and the homepage for ${SPOTLIGHT.days} days: ${SPOTLIGHT.price}, or ${LAUNCH_BOOST.price} with the Launch boost. Labelled; never affects rank.`,
   alternates: { canonical: "/spotlight" },
 };
 
@@ -57,7 +57,7 @@ export default async function SpotlightPage({ searchParams }: { searchParams: Se
           <SlotsLine slotsLeft={slotsLeft} nextOpens={nextOpens} />
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
-          RealRank is DR 34 under Ahrefs&apos; new DR4 (Dec 2026), up from 11.{" "}
+          RealRank is DR 36 under Ahrefs&apos; new DR4 (Dec 2026), up from 11.{" "}
           <Link href="/blog/ahrefs-dr4-rewards-real-traffic" className="underline-offset-2 hover:underline">
             Why it rose
           </Link>

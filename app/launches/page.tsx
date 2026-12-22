@@ -20,7 +20,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Launch Your Site — Ranked by Real Traffic",
   description:
-    "Launch your site on RealRank and get ranked today by real Google Search Console clicks — verified, updated daily. See this week's fastest climbers and the #1 Climber of the Week.",
+    "Launch your site on RealRank and get a rank today from real Google Search Console clicks, updated daily. See this week's fastest climbers.",
   alternates: { canonical: "/launches" },
   openGraph: {
     title: "Launch Your Site — Ranked by Real Traffic",

@@ -9,7 +9,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Kick off the Google OAuth consent flow.
+ * Kick off the Google OAuth consent flow: connect Search Console (default) or,
+ * with ?mode=basic, a plain sign-in that asks only for name and email.
  * A random `state` is set as an httpOnly cookie and echoed back to Google for
  * CSRF protection; the callback verifies they match.
  *
@@ -17,7 +18,10 @@ export const dynamic = "force-dynamic";
  * when configuration is incomplete.
  */
 export async function GET(req: Request) {
-  const next = safeNextPath(new URL(req.url).searchParams.get("next"));
+  const params = new URL(req.url).searchParams;
+  const next = safeNextPath(params.get("next"));
+  // ?mode=basic: identity only, for claiming and editing a listing.
+  const mode = params.get("mode") === "basic" ? "basic" : "connect";
   const missing = [
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
@@ -31,7 +35,7 @@ export async function GET(req: Request) {
 
   try {
     const state = crypto.randomBytes(16).toString("hex");
-    const url = getAuthUrl(state);
+    const url = getAuthUrl(state, mode);
 
     const res = NextResponse.redirect(url);
     res.cookies.set("oauth_state", state, {

@@ -236,6 +236,44 @@ export function SubmitForm({ sponsorAds = [] }: { sponsorAds?: PageSponsorAd[] }
         </select>
       </Field>
 
+      {/* Pricing and platforms stay visible (optional): with a category and a
+          full description they are what lets a project page into Google search
+          (lib/indexing.ts), and each takes one tap. */}
+      <Field label="Pricing" hint="Optional. Helps this page appear in Google search.">
+        <select name="pricing" defaultValue="" className={inputClass}>
+          <option value="">Not specified</option>
+          {PRICING_OPTIONS.map((p) => (
+            <option key={p} value={p}>{PRICING_LABELS[p]}</option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Platforms" hint="Optional. Where it runs; helps this page appear in Google search.">
+        <div className="flex flex-wrap gap-2">
+          {PLATFORM_OPTIONS.map((p) => {
+            const on = platforms.includes(p);
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={on}
+                onClick={() =>
+                  setPlatforms((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))
+                }
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm transition-colors",
+                  on
+                    ? "border-primary bg-primary/10 font-medium text-primary"
+                    : "border-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {PLATFORM_LABELS[p]}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
       {/* Email stays visible (optional): it's how a lister gets their link and
           verify steps, and the only way to reach them again. */}
       <Field label="Email" hint="Optional — we'll send your permanent link, verify steps and occasional updates about your listing.">
@@ -278,41 +316,6 @@ export function SubmitForm({ sponsorAds = [] }: { sponsorAds?: PageSponsorAd[] }
           />
         </Field>
 
-        <Field label="Pricing" hint="Helps this page appear in Google search.">
-          <select name="pricing" defaultValue="" className={inputClass}>
-            <option value="">Not specified</option>
-            {PRICING_OPTIONS.map((p) => (
-              <option key={p} value={p}>{PRICING_LABELS[p]}</option>
-            ))}
-          </select>
-        </Field>
-
-        <Field label="Platforms" hint="Where it runs. Helps this page appear in Google search.">
-          <div className="flex flex-wrap gap-2">
-            {PLATFORM_OPTIONS.map((p) => {
-              const on = platforms.includes(p);
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    setPlatforms((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))
-                  }
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-sm transition-colors",
-                    on
-                      ? "border-primary bg-primary/10 font-medium text-primary"
-                      : "border-border text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {PLATFORM_LABELS[p]}
-                </button>
-              );
-            })}
-          </div>
-        </Field>
-
         <Field label="Details" hint="Key features, integrations, anything else buyers should know.">
           <textarea name="details" maxLength={1000} rows={4} className={textareaClass} />
         </Field>
@@ -326,7 +329,7 @@ export function SubmitForm({ sponsorAds = [] }: { sponsorAds?: PageSponsorAd[] }
           className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronDown className="size-4" />
-          Add pricing, platforms &amp; more{" "}
+          Add an alternative and details{" "}
           <span className="font-normal text-muted-foreground/70">(optional)</span>
         </button>
       )}

@@ -14,7 +14,7 @@ const SPONSOR_CONTACT = siteConfig.email.sponsors;
 
 export const metadata: Metadata = {
   title: "Pricing — listing and ranking are free",
-  description: `${siteConfig.name} is free to list on and free to rank on — rank is earned with verified Google Search Console clicks. Money only buys clearly labelled visibility (Spotlight, ${SPOTLIGHT.price}; Launch boost, ${LAUNCH_BOOST.price}; sponsor slot, ${SPONSOR_PRICE}/month), never a rank, a verified mark or a followed link.`,
+  description: `Listing and ranking on ${siteConfig.name} are free. Money only buys labelled visibility: Spotlight ${SPOTLIGHT.price}, Launch boost ${LAUNCH_BOOST.price}, sponsor row ${SPONSOR_PRICE}/mo. Never a rank.`,
   alternates: { canonical: "/pricing" },
 };
 

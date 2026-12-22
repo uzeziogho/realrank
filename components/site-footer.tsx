@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { TrackedLink } from "@/components/tracked-link";
 import {
@@ -41,50 +42,38 @@ export function SiteFooter() {
         </div>
 
         {/* Same groups, same order, same names as the header menus. */}
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-6">
-          <div>
-            <p className="text-sm font-medium">Projects</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+        {/* Phones: each group folds behind its heading (a CSS-only toggle, so
+            every link stays in the page for crawlers). sm and up: open columns. */}
+        <div className="grid grid-cols-1 border-t border-border/60 sm:grid-cols-3 sm:gap-8 sm:border-0 lg:grid-cols-6">
+          <FooterGroup id="projects" title="Projects">
               {directoryLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="hover:text-foreground">{l.label}</Link>
                 </li>
               ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-medium">Verified sites</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          </FooterGroup>
+          <FooterGroup id="verified-sites" title="Verified sites">
               {boardLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="hover:text-foreground">{l.label}</Link>
                 </li>
               ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-medium">For makers</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          </FooterGroup>
+          <FooterGroup id="for-makers" title="For makers">
               {makerLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="hover:text-foreground">{l.label}</Link>
                 </li>
               ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-medium">Tools</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          </FooterGroup>
+          <FooterGroup id="tools" title="Tools">
               {[...toolLinks, ...memberLinks].map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="hover:text-foreground">{l.label}</Link>
                 </li>
               ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-medium">Company</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          </FooterGroup>
+          <FooterGroup id="company" title="Company">
               {learnLinks.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="hover:text-foreground">{l.label}</Link>
@@ -120,11 +109,8 @@ export function SiteFooter() {
               </li>
               <li><Link href="/privacy" className="hover:text-foreground">Privacy</Link></li>
               <li><Link href="/terms" className="hover:text-foreground">Terms</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-medium">Categories</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          </FooterGroup>
+          <FooterGroup id="categories" title="Categories">
               {categories.map((c) => (
                 <li key={c.slug}>
                   <Link href={`/category/${c.slug}`} className="hover:text-foreground">
@@ -132,8 +118,7 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
-            </ul>
-          </div>
+          </FooterGroup>
         </div>
       </div>
       <div className="container mt-8 border-t border-border/60 pt-6 text-sm text-muted-foreground">
@@ -142,5 +127,23 @@ export function SiteFooter() {
         </p>
       </div>
     </footer>
+  );
+}
+
+function FooterGroup({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <div className="group border-b border-border/60 sm:border-0">
+      <input type="checkbox" id={`footer-${id}`} className="peer sr-only sm:hidden" />
+      <label
+        htmlFor={`footer-${id}`}
+        className="flex cursor-pointer items-center justify-between py-3.5 text-sm font-medium sm:cursor-default sm:py-0"
+      >
+        {title}
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-has-[:checked]:rotate-180 sm:hidden" />
+      </label>
+      <ul className="hidden space-y-2 pb-4 text-sm text-muted-foreground peer-checked:block sm:mt-3 sm:block sm:pb-0">
+        {children}
+      </ul>
+    </div>
   );
 }

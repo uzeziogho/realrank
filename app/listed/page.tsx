@@ -48,7 +48,7 @@ export async function generateMetadata({
   const moreState = (Number.parseInt(pageRaw ?? "1", 10) || 1) > 1 || Boolean(days) || Boolean(sort);
   return {
     title: base,
-    description: `Every project listed on ${siteConfig.name}, the ones people are looking at first, and new ones every day. Open and free to join; connect Search Console to earn a verified, ranked spot on the momentum board.`,
+    description: "Thousands of indie projects, SaaS and AI tools, with the ones people are opening most this week first. Free to list, with new projects every day.",
     alternates: { canonical: "/listed" },
     // Filtered views (category or verified-only) are thin/duplicative of the
     // canonical directory and the indexable /best/<category> roundups — keep

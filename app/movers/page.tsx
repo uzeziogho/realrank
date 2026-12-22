@@ -17,9 +17,9 @@ import type { RankedSite } from "@/lib/types";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Movers & Shakers — This Week's Fastest-Climbing Websites",
+  title: "Movers: this week's fastest-climbing websites",
   description:
-    "The biggest weekly climbers on RealRank's organic-momentum leaderboard — verified by Google Search Console, ranked by real growth, not estimates. See who's heating up.",
+    "The biggest weekly climbers on RealRank's leaderboard, ranked by real growth in verified Google Search Console clicks, not estimates.",
   alternates: { canonical: "/movers" },
 };
 

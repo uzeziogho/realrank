@@ -13,7 +13,7 @@ export const revalidate = 300;
 export async function generateMetadata(): Promise<Metadata> {
   const groups = await getAlternativeGroups();
   return {
-    title: `Indie alternatives to the tools you pay for — the ${siteConfig.name} directory`,
+    title: "Indie alternatives to the tools you pay for",
     description: `Browse free, independent alternatives to the tools you already use — listed by indie makers on ${siteConfig.name}. A community directory, not a paid ranking.`,
     alternates: { canonical: "/alternatives-to" },
     // Thin until listings declare targets — keep it out of the index while empty.

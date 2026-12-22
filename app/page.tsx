@@ -79,8 +79,8 @@ export default async function HomePage() {
                 className="mr-1.5 inline-block size-4 align-[-0.2em] text-primary"
                 aria-hidden="true"
               />
-              {listed.length > 0 ? `${listed.length.toLocaleString("en-US")} projects to explore, and a` : "A"} leaderboard
-              of sites ranked by real Google Search Console clicks. Verified, not votes or estimates.
+              Indie projects to explore, and a leaderboard of sites ranked by real Google
+              Search Console clicks. Verified, not votes or estimates.
             </p>
 
             {/* Visitors first (explore), then makers (list free); site owners get their own line. */}
@@ -88,7 +88,7 @@ export default async function HomePage() {
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button asChild size="lg">
                   <Link href="/listed">
-                    <Compass className="size-4" /> Explore {listed.length > 0 ? `${formatCompact(listed.length)} ` : ""}projects
+                    <Compass className="size-4" /> Explore {listed.length > 0 ? `${listed.length.toLocaleString("en-US")} ` : ""}projects
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
@@ -109,7 +109,7 @@ export default async function HomePage() {
             {/* Proof the board is real and worth joining — the numbers a visitor
                 (and a maker deciding whether to list) actually cares about. */}
             <HeroStats
-              stats={heroStats(data, listed.length, outboundClicks)}
+              stats={heroStats(data, outboundClicks)}
               updated={data.lastUpdated}
             />
           </div>
@@ -176,21 +176,19 @@ const BOARD_PROOF_FLOOR = 100;
 const VISITS_PROOF_FLOOR = 100;
 
 /**
- * The hero numbers that make a maker want to list, biggest first: how big the
- * directory is, and the visits it has sent listed projects (the proof that
- * listing works). Verified sites join once the board is big enough to read as
+ * The hero numbers that make a maker want to list: the visits RealRank has
+ * sent listed projects (the proof that listing works). The directory's size
+ * is already on the Explore button, so it isn't repeated here. Verified sites join once the board is big enough to read as
  * proof. Weak numbers are left out rather than shown, and nothing here repeats
  * the leaderboard right below it.
  */
 function heroStats(
   data: Awaited<ReturnType<typeof getLeaderboardData>>,
-  listedCount: number,
   visits: Map<string, number>,
 ): HeroStat[] {
   const ranked = data.organic.filter((s) => !s.pending).length;
   const sent = [...visits.values()].reduce((a, b) => a + b, 0);
   const out: HeroStat[] = [];
-  if (listedCount > 0) out.push({ value: formatCompact(listedCount), label: "projects in the directory", href: "/listed" });
   if (sent >= VISITS_PROOF_FLOOR) out.push({ value: formatCompact(sent), label: "visits sent to listed projects", href: "/listed" });
   if (ranked >= BOARD_PROOF_FLOOR) out.push({ value: formatCompact(ranked), label: "verified sites ranked", href: "/leaderboard" });
   return out;

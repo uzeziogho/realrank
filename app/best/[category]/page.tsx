@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const thin = !isIndexableRoundup(listed);
   // No "best": the order is what people visit, which is evidence of interest,
   // not a judgement of quality.
-  const title = `${label} tools & indie projects people are visiting (2026)`;
+  const title = `${label} tools and indie projects people visit (2026)`;
   return {
     title,
     description: `${listed.length} ${label} tools and indie projects listed on ${siteConfig.name}, ordered by how many people opened and visited each one this week. Listed free, never a paid ranking.`,

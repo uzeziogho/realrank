@@ -18,7 +18,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Underdogs — Small Sites Punching Above Their Weight",
   description:
-    "Small sites outranking the giants on verified Google Search Console clicks. Ranked by momentum earned per unit of traffic, so a low-traffic site growing fast shows up next to the incumbents.",
+    "Small sites beating the giants on verified Google Search Console clicks, ranked by momentum per unit of traffic so fast-growing small sites stand out.",
   alternates: { canonical: "/underdogs" },
   openGraph: {
     title: "Underdogs — Punching Above Their Weight",

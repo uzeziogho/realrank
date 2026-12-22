@@ -11,7 +11,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "List your project — free",
-  description: `List your project on ${siteConfig.name} for free. Get a permanent link and a spot on the directory, then add a badge to verify — or connect Search Console for a verified, ranked spot.`,
+  description: `List your project on ${siteConfig.name} for free: a permanent page, a spot in the directory and real visitors. Verify with a badge, or rank with Search Console.`,
   alternates: { canonical: "/submit" },
 };
 
@@ -46,7 +46,7 @@ export default async function SubmitPage() {
           </p>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          DR 34 under Ahrefs&apos; new DR4 (Dec 2026), up from 11 —{" "}
+          DR 36 under Ahrefs&apos; new DR4 (Dec 2026), up from 11 —{" "}
           <Link href="/blog/ahrefs-dr4-rewards-real-traffic" className="underline-offset-2 hover:underline">
             why it rose while most directories fell
           </Link>

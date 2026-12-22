@@ -64,6 +64,15 @@ export default async function LeaderboardPage({
   const knownHosts = data.organic.map((s) => hostname(s.siteUrl).toLowerCase());
   const topClicks = data.organic.reduce((m, s) => Math.max(m, s.clicks28d), 0);
   const joined = joinedThisWeek(data.organic);
+  const checker = (
+    <>
+      <RankChecker knownHosts={knownHosts} topClicks={topClicks} totalSites={data.totalSites} />
+      <p className="mt-2 text-xs text-muted-foreground">
+        Check your domain against the board, then connect Google Search Console
+        (read-only) to claim your verified spot.
+      </p>
+    </>
+  );
 
   return (
     <>
@@ -95,13 +104,10 @@ export default async function LeaderboardPage({
 
           <BoardViews className="mt-5" />
 
-          {/* Rank checker — make the visitor the subject before asking for OAuth. */}
-          <div className="mt-6 flex w-full max-w-xl flex-col">
-            <RankChecker knownHosts={knownHosts} topClicks={topClicks} totalSites={data.totalSites} />
-            <p className="mt-2 text-xs text-muted-foreground">
-              Check your domain against the board, then connect Google Search Console
-              (read-only) to claim your verified spot.
-            </p>
+          {/* Rank checker — make the visitor the subject before asking for OAuth.
+              On phones it sits after the top 10 instead, so the board comes first. */}
+          <div className="mt-6 hidden w-full max-w-xl flex-col sm:flex">
+            {checker}
           </div>
         </div>
       </section>
@@ -113,6 +119,7 @@ export default async function LeaderboardPage({
         page={page}
         interactive
         openSlot
+        phoneInsert={{ after: 10, node: checker }}
       />
       <div className="container pb-16">
         <GetOnBoard source="leaderboard" primary="rank" title="Want your site on this board?" />

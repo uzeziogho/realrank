@@ -3,6 +3,7 @@ import { getListedSites } from "@/lib/listed";
 import { countRecentRecipients } from "@/lib/comeback";
 import { lastSpotlightResult } from "@/lib/placements";
 import { formatCompact } from "@/lib/utils";
+import { unstable_cache } from "next/cache";
 
 /**
  * The numbers a buyer asks first ("who will see this?") on the Spotlight and
@@ -19,19 +20,37 @@ import { formatCompact } from "@/lib/utils";
 
 const FLOORS = { laneViews: 500, visitors: 500, visitsSent: 50, sites: 10, emailed: 50, lastVisits: 15 };
 
+/**
+ * The raw figures, read once every 6 hours. These pages render on every visit
+ * and the reads behind them (30 days of traffic, events and every email sent)
+ * were the largest uncached Supabase egress left on the public site.
+ */
+const readAudience = unstable_cache(
+  async () => {
+    const [series, sent, board, listed, laneViews, emailed, last] = await Promise.all([
+      getSiteTrafficSeries(30).catch(() => []),
+      getOutboundClicks(30).catch(() => new Map<string, number>()),
+      getActiveSites().catch(() => ({ sites: [], usingDummyData: false })),
+      getListedSites().catch(() => []),
+      getEventTotal("lane_view", 30).catch(() => 0),
+      countRecentRecipients(30).catch(() => 0),
+      lastSpotlightResult().catch(() => null),
+    ]);
+    return {
+      visitors: series.reduce((n, d) => n + d.visitors, 0),
+      visitsSent: [...sent.values()].reduce((n, v) => n + v, 0),
+      sites: (board.usingDummyData ? 0 : board.sites.length) + listed.length,
+      laneViews,
+      emailed,
+      last,
+    };
+  },
+  ["audience-proof-v1"],
+  { revalidate: 6 * 3600 },
+);
+
 export async function AudienceProof({ className }: { className?: string }) {
-  const [series, sent, board, listed, laneViews, emailed, last] = await Promise.all([
-    getSiteTrafficSeries(30).catch(() => []),
-    getOutboundClicks(30).catch(() => new Map<string, number>()),
-    getActiveSites().catch(() => ({ sites: [], usingDummyData: false })),
-    getListedSites().catch(() => []),
-    getEventTotal("lane_view", 30).catch(() => 0),
-    countRecentRecipients(30).catch(() => 0),
-    lastSpotlightResult().catch(() => null),
-  ]);
-  const visitors = series.reduce((n, d) => n + d.visitors, 0);
-  const visitsSent = [...sent.values()].reduce((n, v) => n + v, 0);
-  const sites = (board.usingDummyData ? 0 : board.sites.length) + listed.length;
+  const { visitors, visitsSent, sites, laneViews, emailed, last } = await readAudience();
 
   const stats = [
     laneViews >= FLOORS.laneViews

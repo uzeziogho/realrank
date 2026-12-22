@@ -37,7 +37,7 @@ export function BoardViews({ className, set }: { className?: string; set?: "dire
   return (
     <nav
       aria-label={which === "directory" ? "Directory views" : "Leaderboard views"}
-      className={cn("flex flex-wrap items-center gap-1.5 overflow-x-auto", className)}
+      className={cn("-mx-6 flex items-center gap-1.5 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0", className)}
     >
       {views.map((v) => {
         const active = "exact" in v && v.exact ? pathname === v.href : pathname === v.href || pathname.startsWith(`${v.href}/`);
