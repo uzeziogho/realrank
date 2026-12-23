@@ -281,7 +281,7 @@ export const articles: Article[] = [
     description:
       "Ahrefs' new DR4 model, rolling out December 1, 2026, weights backlinks by the real organic traffic of the linking site — and launch directories are getting hammered. Here's what changed, why the badge-swap SEO play is losing its value, and what we found measuring organic traffic across indie sites.",
     date: "2026-11-08",
-    updated: "2026-12-01",
+    updated: "2026-12-23",
     keywords: [
       "ahrefs dr4",
       "domain rating update",
@@ -430,6 +430,13 @@ export const articles: Article[] = [
           What it does mean for makers: an <Link href="/submit">owner-verified listing</Link> on
           RealRank is a followed link from a site whose authority rose under DR4, while many launch
           directories&apos; fell.
+        </p>
+        <h2>Update, December 23: DR 57</h2>
+        <p>
+          Three weeks on, Ahrefs shows RealRank at <strong>DR 57</strong>, up from 34 on December 1 and 11
+          before the change. Third-party trackers that follow DR day by day show the same steady climb
+          through December. It&apos;s still one company&apos;s score, not a Google ranking factor, and it can
+          move again. The current number is always on the <Link href="/submit">listing page</Link>.
         </p>
       </>
     ),
