@@ -113,7 +113,7 @@ export async function createPageSponsorAction(fd: FormData) {
 export async function refreshListingAction(fd: FormData) {
   await requireAdmin();
   const host = normalizeHost(str(fd, "host"));
-  if (host) refreshListing(host);
+  if (host) refreshListing(host, { directory: true });
   done();
 }
 

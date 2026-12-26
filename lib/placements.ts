@@ -522,7 +522,7 @@ export async function endSpotlightNow(host: string): Promise<void> {
     .from("listed_sites")
     .update(notStarted ? { spotlight_started_at: null, spotlight_until: null } : { spotlight_until: iso(now) })
     .eq("host", host);
-  refreshListing(host);
+  refreshListing(host, { directory: true });
 }
 
 export type SlotPatch = Partial<

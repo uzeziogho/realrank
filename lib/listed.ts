@@ -494,8 +494,9 @@ const LIST_PAGE = 500;
  * and the whole directory is thousands of rows:
  * - recent: listings from the last two to three days (a few hundred rows),
  *   refreshed every 30 minutes so new projects reach "New today" quickly;
- * - older: everything before that, which rarely changes, refreshed every six
- *   hours (and at once on any edit, through LISTED_TAG).
+ * - older: everything before that, read once a day (the key changes with the
+ *   day boundary), and at once only for Spotlights and admin refreshes
+ *   (refreshListing with { directory: true }).
  * Both are keyed by the same UTC day boundary, so no listing falls between them.
  */
 function listBoundary(now = Date.now()): string {
@@ -519,7 +520,7 @@ const readOlderPage = unstable_cache(
     return (data ?? []).map((row) => toListing(row as unknown as ListedSite));
   },
   ["listed-older-page-v1"],
-  { revalidate: 6 * 3600, tags: [LISTED_TAG] },
+  { revalidate: 86_400, tags: [LISTED_TAG] },
 );
 
 /** Listings created since `boundary` (a few hundred). */
@@ -673,10 +674,21 @@ export function listingTag(host: string): string {
   return `listing:${host}`;
 }
 
-/** Clear the directory and one listing's own cache after its row changed. */
-export function refreshListing(host: string): void {
-  revalidateTag(LISTED_TAG);
+/**
+ * Show a listing's change on its own page (and share images) at once. The rest
+ * of the directory picks it up on its own schedule: within 30 minutes for
+ * listings from the last two days, otherwise at the next daily read.
+ *
+ * `{ directory: true }` also clears the whole directory, for changes that must
+ * show everywhere at once: Spotlights starting, ending or refunded (paid) and the
+ * admin "Refresh a project page" button (removals). It's kept to those because
+ * each clear re-reads every listing from Supabase, often several times at once
+ * as pages re-render, and that was most of the egress (Dec 26: ~600-800 MB a
+ * day while edits and claims each cleared it).
+ */
+export function refreshListing(host: string, opts: { directory?: boolean } = {}): void {
   revalidateTag(listingTag(host));
+  if (opts.directory) revalidateTag(LISTED_TAG);
 }
 
 /**
@@ -1085,7 +1097,7 @@ export async function activateSpotlight(
       })
       .eq("host", host);
     if (updErr) throw updErr;
-    refreshListing(host);
+    refreshListing(host, { directory: true });
     return { ok: true, start: listingStart, until, queued: Date.parse(listingStart) > now, alreadyApplied: false };
   } catch (err) {
     console.error("[listed] spotlight activation failed:", err);
@@ -1135,7 +1147,7 @@ export async function refundSpotlightPayment(paymentId: string): Promise<Spotlig
     ended = true;
   }
   await supabase.from("listed_sites").update({ ...patch, updated_at: nowIso }).eq("host", pay.host);
-  refreshListing(pay.host);
+  refreshListing(pay.host, { directory: true });
   return { matched: true, host: pay.host, alreadyRefunded: false, ended, until: patch.spotlight_until };
 }
 
