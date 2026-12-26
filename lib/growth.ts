@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 
 import { createServiceClient } from "@/lib/supabase/server";
@@ -91,7 +92,8 @@ function seriesFrom(key: GrowthKey, label: string, times: number[], total: numbe
   };
 }
 
-export async function getGrowth(): Promise<Growth> {
+/** Once per request: the analytics page and its action board both ask for it. */
+export const getGrowth = cache(async (): Promise<Growth> => {
   const empty: Growth = { available: false, series: [], weekStarts: [], verifiedListings: 0, accountsWithSite: 0 };
   if (!isSupabaseConfigured()) return empty;
   try {
@@ -128,7 +130,7 @@ export async function getGrowth(): Promise<Growth> {
     console.error("[growth] read failed:", err);
     return empty;
   }
-}
+});
 
 /** Just the last-7-days counts, for the dashboard's admin panel. */
 export async function getGrowthSummary(): Promise<{ listings: number; sites: number; accounts: number } | null> {

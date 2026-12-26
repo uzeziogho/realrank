@@ -2,9 +2,8 @@ import "server-only";
 
 import { showcaseOnly } from "@/lib/showcase";
 import { unstable_cache } from "next/cache";
-import { createServiceClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { fetchAll } from "@/lib/supabase/fetch-all";
+import { eventLabelTotals, outboundHostTotals } from "@/lib/data";
 import { getListedSites, type Listing } from "@/lib/listed";
 import { trendingOrder, trendingScore } from "@/lib/trending";
 import { siteConfig } from "@/lib/config";
@@ -34,27 +33,9 @@ export function lastWeek(now = Date.now()): { from: string; to: string } {
 /** Visits sent and project-page views per host in one week. Pairs: Maps don't survive the cache. */
 const readWeek = unstable_cache(
   async (from: string, to: string): Promise<{ visits: [string, number][]; views: [string, number][] }> => {
-    const supabase = createServiceClient();
-    const [visitRows, viewRows] = await Promise.all([
-      fetchAll((a, b) =>
-        supabase.from("site_outbound_clicks").select("host, day, hits").gte("day", from).lte("day", to).order("host").order("day").range(a, b),
-      ),
-      fetchAll((a, b) =>
-        supabase
-          .from("site_events")
-          .select("label, day, hits")
-          .eq("event", "listing_view")
-          .gte("day", from)
-          .lte("day", to)
-          .order("label")
-          .order("day")
-          .range(a, b),
-      ),
-    ]);
-    const visits = new Map<string, number>();
-    for (const r of visitRows) visits.set(r.host, (visits.get(r.host) ?? 0) + Number(r.hits));
-    const views = new Map<string, number>();
-    for (const r of viewRows) if (r.label) views.set(r.label, (views.get(r.label) ?? 0) + Number(r.hits));
+    // The shared per-host totals (lib/data.ts): views are summed in the database.
+    const [visits, views] = await Promise.all([outboundHostTotals(from, to), eventLabelTotals("listing_view", from, to)]);
+    views.delete("");
     return { visits: [...visits], views: [...views] };
   },
   ["weekly-trending-v1"],

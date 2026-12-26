@@ -506,7 +506,16 @@ export async function getConnectFunnel(days = 30): Promise<ConnectFunnel> {
     const [series, eventsRes, active] = await Promise.all([
       getSiteTrafficSeries(days),
       fetchAll((from, to) =>
-        supabase.from("site_events").select("event, label, hits, day").gte("day", sinceDay).order("day").order("event").order("label").range(from, to),
+        // Only the events counted below: listing views alone add a row per project per day.
+        supabase
+          .from("site_events")
+          .select("event, label, hits, day")
+          .in("event", [...FUNNEL_TOOL_EVENTS, "connect_click"])
+          .gte("day", sinceDay)
+          .order("day")
+          .order("event")
+          .order("label")
+          .range(from, to),
       ).then((data) => ({ data })),
       getActiveSites(),
     ]);
