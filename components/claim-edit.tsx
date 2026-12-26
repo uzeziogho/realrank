@@ -199,7 +199,7 @@ function EditForm({ listing }: { listing: Listing }) {
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Category">
+        <Field label="Category" hint="What it does for people, not what it's built with.">
           <select name="category" defaultValue={listing.category ?? ""} className={inputClass}>
             <option value="">Uncategorized</option>
             {categories.map((c) => (

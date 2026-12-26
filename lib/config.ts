@@ -76,16 +76,25 @@ export const siteConfig = {
 } as const;
 
 /**
- * Category taxonomy. Each becomes a crawlable /category/[slug] page in the sitemap.
+ * Category taxonomy: what a project is for, not what it's built with. Each
+ * becomes a /category/[slug] and /best/[slug] page; both stay noindex until the
+ * category has enough projects (lib/indexing.ts). The order is the order of the
+ * submit picker, pills and footer: specific categories before the broad
+ * catch-alls (SaaS, AI, Media), so makers find the closer fit first.
+ * Games, Design & Creative, Productivity and Marketing & SEO added Dec 26.
  */
 export const categories = [
-  { slug: "saas", label: "SaaS" },
-  { slug: "ecommerce", label: "E-commerce" },
-  { slug: "media", label: "Media & Blogs" },
+  { slug: "games", label: "Games" },
+  { slug: "design", label: "Design & Creative" },
+  { slug: "productivity", label: "Productivity" },
+  { slug: "marketing", label: "Marketing & SEO" },
   { slug: "developer-tools", label: "Developer Tools" },
-  { slug: "ai", label: "AI" },
   { slug: "finance", label: "Finance" },
+  { slug: "ecommerce", label: "E-commerce" },
   { slug: "marketplace", label: "Marketplace" },
+  { slug: "saas", label: "SaaS" },
+  { slug: "ai", label: "AI" },
+  { slug: "media", label: "Media & Blogs" },
 ] as const;
 
 /**

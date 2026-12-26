@@ -56,6 +56,7 @@ export const SHIPS: Ship[] = [
   { date: "2026-12-14", goal: "discovery", title: "Directory: Trending by default, New today strip, Newest by day, day archive" },
   { date: "2026-12-14", goal: "discovery", title: "Homepage leads with discovery (Explore projects, Trending this week); Directory top-level in the nav" },
   { date: "2026-12-18", goal: "discovery", title: "After listing: links to the category page, top 10, fastest-growing and launches" },
+  { date: "2026-12-26", goal: "discovery", title: "Four new categories: Games, Design & Creative, Productivity, Marketing & SEO" },
   { date: "2026-12-19", goal: "visits", title: "Spotlight lane on every project page" },
   { date: "2026-12-22", goal: "visits", title: "Phones: leaderboard board-first, folding footer, project count said once" },
 

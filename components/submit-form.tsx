@@ -223,7 +223,7 @@ export function SubmitForm({ sponsorAds = [] }: { sponsorAds?: PageSponsorAd[] }
         </span>
       </Field>
 
-      <Field label="Category" hint="Where visitors will find it.">
+      <Field label="Category" hint="What it does for people, not what it's built with.">
         <select name="category" required defaultValue="" className={inputClass}>
           <option value="" disabled>
             Choose a category
