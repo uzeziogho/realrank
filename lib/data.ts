@@ -165,8 +165,8 @@ export async function getFoundingMembers(): Promise<FoundingMember[]> {
 
 /**
  * Attach a compact recent daily-click series to each organic row for the inline
- * sparkline. One batched query for all visible rows (call it on a single page's
- * rows, not the whole board). Falls back to a synthetic series in preview mode.
+ * sparkline, from one cached read of every site's recent history (readSparkSeries).
+ * Falls back to a synthetic series in preview mode.
  */
 export async function attachSparklines(
   rows: LeaderboardRow[],
@@ -181,21 +181,8 @@ export async function attachSparklines(
     for (const s of organic) map.set(s.id, synthSpark(s.clicks7d, s.clicks28d, days));
   } else {
     try {
-      const since = new Date();
-      since.setUTCDate(since.getUTCDate() - days);
-      const supabase = createServiceClient();
-      const { data, error } = await supabase
-        .from("site_click_history")
-        .select("site_id, date, clicks")
-        .in("site_id", organic.map((s) => s.id))
-        .gte("date", since.toISOString().slice(0, 10))
-        .order("date", { ascending: true });
-      if (error) throw error;
-      for (const r of data ?? []) {
-        const arr = map.get(r.site_id) ?? [];
-        arr.push(r.clicks);
-        map.set(r.site_id, arr);
-      }
+      const series = new Map(await readSparkSeries(days, new Date().toISOString().slice(0, 10)));
+      for (const s of organic) map.set(s.id, series.get(s.id) ?? []);
     } catch (err) {
       console.error("[data] sparkline read failed:", err);
     }
@@ -848,6 +835,40 @@ export async function getRecentlyJoined(limit = 6): Promise<RecentSite[]> {
  * caller falls back for that request only and the next request retries.
  */
 export const LEADERBOARD_TAG = "leaderboard";
+
+/**
+ * Every site's daily clicks over the last `days` days, oldest first, as
+ * [siteId, clicks[]] pairs (Maps don't survive the cache). One read for the whole
+ * board, refreshed hourly and whenever the board changes (LEADERBOARD_TAG): it
+ * was uncached, so every /leaderboard visit and every homepage or category
+ * rebuild re-read ~1,000 rows (Supabase query stats, Dec 26: 41K calls).
+ * `today` is in the key so the window moves each day.
+ */
+const readSparkSeries = unstable_cache(
+  async (days: number, today: string): Promise<[string, number[]][]> => {
+    const since = new Date(`${today}T00:00:00Z`);
+    since.setUTCDate(since.getUTCDate() - days);
+    const supabase = createServiceClient();
+    const rows = await fetchAll((a, b) =>
+      supabase
+        .from("site_click_history")
+        .select("site_id, date, clicks")
+        .gte("date", since.toISOString().slice(0, 10))
+        .order("site_id")
+        .order("date")
+        .range(a, b),
+    );
+    const out = new Map<string, number[]>();
+    for (const r of rows) {
+      const arr = out.get(r.site_id) ?? [];
+      arr.push(r.clicks);
+      out.set(r.site_id, arr);
+    }
+    return [...out];
+  },
+  ["spark-series-v1"],
+  { revalidate: 3600, tags: [LEADERBOARD_TAG] },
+);
 
 const readBoardRaw = unstable_cache(
   async (): Promise<{ sites: PublishedSite[]; slots: SponsoredSlot[] }> => {

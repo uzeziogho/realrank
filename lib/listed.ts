@@ -143,10 +143,21 @@ async function findNameClash(
 ): Promise<NameClash | null> {
   const key = nameKey(name);
   if (!key) return null;
-  // Every active name, paged past Supabase's 1,000-row cap.
+  // Only names that could match: the key's letters in order with anything
+  // between ("%g%a%i%t%l%e%" for "gaitle"), case-insensitive, then the exact
+  // key check below. Reading every active name (~4,400 rows) on each submission
+  // was the most-called Supabase query (Dec 26). A name whose stored form only
+  // matches after Unicode normalisation (e.g. a ligature) can slip past; rare.
+  const pattern = `%${[...key].join("%")}%`;
   const [listed, board] = await Promise.all([
     fetchAll((from, to) =>
-      supabase.from("listed_sites").select("host, display_name").eq("is_active", true).order("id").range(from, to),
+      supabase
+        .from("listed_sites")
+        .select("host, display_name")
+        .eq("is_active", true)
+        .ilike("display_name", pattern)
+        .order("id")
+        .range(from, to),
     ),
     fetchAll((from, to) =>
       supabase.from("published_sites").select("site_url, display_name").eq("is_active", true).order("id").range(from, to),
