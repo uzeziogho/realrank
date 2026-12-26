@@ -61,9 +61,9 @@ const readCurrent = unstable_cache(
     return (data ?? []).map(toSponsor);
   },
   ["page-sponsors-v1"],
-  // Five minutes: a sponsor starts or ends within one window of its time, and
-  // the row hides itself outside its dates anyway.
-  { revalidate: 300, tags: [TAG] },
+  // An hour: admin changes clear it at once (TAG), and the row hides itself
+  // outside its dates anyway, so a start or end shows within the page's own cache.
+  { revalidate: 3600, tags: [TAG] },
 );
 
 /**

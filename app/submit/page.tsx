@@ -8,7 +8,7 @@ import { siteConfig } from "@/lib/config";
 import { getPageSponsors } from "@/lib/page-sponsors";
 
 // Keep in step with the directory's cache so the social-proof count stays fresh.
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "List your project — free",

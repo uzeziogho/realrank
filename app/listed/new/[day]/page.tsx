@@ -11,7 +11,7 @@ import { categories, categoryLabel, siteConfig } from "@/lib/config";
 import { countByDay, dayLabel, isDay, longDay, utcDay } from "@/lib/listing-dates";
 import { cn } from "@/lib/utils";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 type Params = Promise<{ day: string }>;
 type SearchParams = Promise<{ category?: string; verified?: string }>;

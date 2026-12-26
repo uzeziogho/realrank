@@ -23,7 +23,7 @@ import { formatCompact, siteHref } from "@/lib/utils";
 
 // Revalidate alongside the listings cache; allow new targets to render
 // on-demand as listings add them (no full rebuild needed).
-export const revalidate = 300;
+export const revalidate = 3600;
 export const dynamicParams = true;
 
 /** Visits window shown in the table. */

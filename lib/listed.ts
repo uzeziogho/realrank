@@ -632,7 +632,7 @@ const readRecentlyEdited = unstable_cache(
     return (data ?? []).filter((r) => r.edited_at).map((r) => [r.host, r.edited_at!]);
   },
   ["recently-edited-v1"],
-  { revalidate: 300, tags: [LISTED_TAG] },
+  { revalidate: 1800, tags: [LISTED_TAG] },
 );
 
 export async function getRecentlyEdited(days = 7): Promise<Map<string, string>> {

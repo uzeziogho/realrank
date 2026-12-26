@@ -8,7 +8,7 @@ import { AlternativesBrowser } from "@/components/alternatives-browser";
 import { getAlternativeGroups } from "@/lib/listed";
 import { siteConfig } from "@/lib/config";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const groups = await getAlternativeGroups();

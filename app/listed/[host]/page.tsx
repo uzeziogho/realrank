@@ -32,11 +32,13 @@ import { utcDay } from "@/lib/listing-dates";
 import { formatCompact } from "@/lib/utils";
 import { categoryLabel, siteConfig, VISITS_FLOOR, PRICING_LABELS, PLATFORM_LABELS } from "@/lib/config";
 
-export const revalidate = 300;
+export const revalidate = 21600;
 
-// Render each listing on its first visit, then serve it from cache (refreshed
-// every 5 minutes, or at once when the listing changes). Without this, a
-// dynamic [host] route renders on every request.
+// Render each listing on its first visit, then serve it from cache: at once
+// after the listing changes (its tag), otherwise every 6 hours, which is how
+// late the Spotlight lane and visit counts can be. It was 5 minutes, and ~4,400
+// pages re-rendering on every crawl were the biggest Vercel cost (ISR writes).
+// Without this, a dynamic [host] route renders on every request.
 export async function generateStaticParams() {
   return [];
 }

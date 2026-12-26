@@ -5,7 +5,7 @@ import { getListedSites } from "@/lib/listed";
 import { siteConfig } from "@/lib/config";
 import { countByDay, dayLabel } from "@/lib/listing-dates";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: "New projects by day",
